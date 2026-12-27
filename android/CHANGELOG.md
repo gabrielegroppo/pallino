@@ -19,6 +19,8 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-27
+
 ### Added
 
 - With Pallino Cloud, a ring around your picture says how it is doing: blue connected, grey you're offline, red something is

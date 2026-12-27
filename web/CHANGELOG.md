@@ -5,6 +5,8 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-27
+
 ### Added
 
 - **Pallino Cloud**: un anello intorno alle tue iniziali dice come va: blu collegato, grigio sei offline, rosso qualcosa non va (il server non risponde, o devi accedere di nuovo). Senza Pallino Cloud non c’è.
