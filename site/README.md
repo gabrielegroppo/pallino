@@ -1,42 +1,45 @@
 # Pallino · sito web
 
-Sito statico di Pallino, in inglese e in italiano: [pallino.me](https://pallino.me). HTML, CSS e JavaScript senza dipendenze, build, tracker o risorse esterne.
+Il sito di [Pallino](https://pallino.me/) è statico. HTML, CSS, JavaScript, immagini e caratteri sono tutti in questa cartella. Non servono dipendenze, una build o chiavi di accesso. Non ci sono tracker.
 
-- `index.html`: la pagina principale. I pulsanti *Open the web app* / *Open Pallino* portano alla PWA, [cloud.pallino.me](https://cloud.pallino.me).
-- `docs/index.html` (guida), `docs/writing/` (sintassi di Add e Markdown) e `docs/api/` (API con le chiavi), su [pallino.me/docs](https://pallino.me/docs): pagine a sé, con lo stile dentro. Il riferimento completo dell'API è [`cloud/docs/API.md`](../cloud/docs/API.md); la pagina `api/` ne riassume la parte per le chiavi.
-- `it/index.html` e `it/docs/index.html`: le stesse pagine in italiano, su [pallino.me/it](https://pallino.me/it/). Hanno `data-root="../"` su `<html>` (lo script ne ricava il percorso degli asset) e caricano `strings.it.js` al posto di `strings.js`. Una modifica al testo va fatta in entrambe le lingue; il selettore IT/EN è nell'intestazione e nel footer.
-- Il codice dell'app è open source su [GitHub](https://github.com/GabrieleGroppo/pallino) (AGPL v3): i pulsanti *Download* portano all'APK dell'ultima release.
+## Anteprima
 
-## Dominio
-
-Il sito è pubblicato su GitHub Pages da GitHub Actions ([site.yml](../.github/workflows/site.yml)), quando una release porta su `main` una modifica di questa cartella o lanciando il workflow a mano. Prima di dicembre 2026 era nel repository `openburst/pallino-website`. Con questo tipo di deploy il dominio è quello scritto in Settings → Pages del repository (`pallino.me`), non quello del file `CNAME`, che resta per memoria.
-
-## Anteprima locale
-
-Da questa cartella:
+Dalla cartella `site/` avvia un server locale.
 
 ```sh
-python3 -m http.server 8080
+python3 -m http.server 3000
 ```
 
-Apri http://localhost:8080. Puoi anche aprire direttamente `index.html`.
+Apri [la versione inglese](http://localhost:3000/) o [quella italiana](http://localhost:3000/it/). La web app è un progetto separato e i pulsanti per aprirla portano a [cloud.pallino.me](https://cloud.pallino.me/). Per Android il sito rimanda [all’ultima release su GitHub](https://github.com/GabrieleGroppo/pallino/releases/latest), dove si trova l’APK.
 
-## Testi (strings)
+## Modificare le pagine
 
-Il copy statico è in `index.html`; tutto ciò che scrive JavaScript (nomi e colori degli spazi, le 4 schermate dello showcase, le 7 della webapp, etichette ARIA, pulsante animazioni) sta in `strings.js` (`window.STRINGS`), caricato prima di `script.js`.
+- Le due home sono `index.html` e `it/index.html`. I testi che cambiano durante le interazioni sono in `strings.js` e `strings.it.js`, caricati prima di `script.js`. Mantieni le due versioni allineate.
+- `styles.css` contiene le regole generali, l’apertura della pagina, la sezione sui dati, le FAQ e il visualizzatore. `tour.css` definisce la lista di esempio e le sezioni sulle funzioni. I font sono dichiarati in `fonts.css`.
+- La guida, la sintassi di Add e Markdown e il riepilogo delle API sono in `docs/`, `docs/writing/` e `docs/api/`, con le traduzioni in `it/docs/`. Usano tutte `docs.css`. Il riferimento per le API è [cloud/docs/API.md](../cloud/docs/API.md).
 
-## Contenuti e asset originali
+## Cosa sta nella home
 
-Tutti gli asset grafici provengono dall'app Android e da Pallino Web:
+La home racconta poche cose, quelle che distinguono Pallino: Rambler, gli spazi, Focus, le note accanto alle task, gli assistenti AI. Non è un catalogo delle schermate: il resto si scopre usando l’app, o nella guida. Prima di aggiungere una sezione chiediti quale togliere.
 
-- **Icona Pop** (dicembre 2026, sostituisce Notte; anche la mascotte della sezione Privacy è l'icona): `assets/app-icon.svg`, `assets/favicon.svg`, `assets/favicon.ico`, `assets/apple-touch-icon.png`, `assets/icon-192.png` e `assets/icon-512.png` da `docs/pallino-icon/`.
-- **Wordmark**: `assets/wordmark.svg` ricavato dal tracciato DM Sans Bold `pallino_wordmark.xml` e dal componente `PallinoWordmark` (`#2E2014` con il pallino `#CBAE8B` sulla «i»).
-- **Schermate di Pallino 0.31** (24 dicembre 2026, 1080 × 2424): disegnate dal codice dell’app con Robolectric (grafica nativa, senza emulatore), ramo `feature/new-task-sheet`, dati di `android/demo/pallino-demo.json` (con un profilo inventato, Giulia Conti, e qualche riga in più nella nota della tesi e nella Timeline), tema Pallino chiaro. Barra di stato e barra dei gesti sono aggiunte sopra e sotto. `space-invite` e `api-keys` rendono il solo componente con dati inventati.
-- **Webapp**: sezione *On every screen* a 7 tab (`Tasks`, `Board`, `Add`, `Notes`, `Note`, `Spaces`, `Dark`), rifatta il 24 dicembre 2026 su `dev` di `pallino-web` a `1f6b7ea`, con la demo dell'app, una nota in più e lo stesso profilo inventato, Chromium da Playwright:
-  - `web-*.webp` (2200 × 1375): sul computer, finestra 1440 × 900; tema Pallino chiaro, `web-dark` in Pallino scuro (`web-board` sostituisce `web-home`).
-  - `pwa-*.webp` (1080 × 2424): finestra da telefono 360 × 740 a 3×, con barra di stato (9:41) e barra dei gesti disegnate sopra e sotto.
-- I pulsanti Google Play sono per ora «Coming soon» e bloccati (`.is-locked`, senza link). Quando l’app sarà pubblicata, sostituire gli `<span class="… is-locked">` con `<a href="https://play.google.com/store/apps/details?id=it.gabrielegroppo.pallino">`.
+Le frasi dicono cosa succede a chi usa Pallino, con esempi della stessa giornata che si vede nelle immagini. Quello che c’è solo su Android, o che chiede una chiave o un account, va detto lì accanto.
 
-## Interazioni e accessibilità
+## Verificare le interazioni
 
-Quattro viste interattive nella sezione *Inside the app* (Write, Tasks, Notes, Focus), sette nella sezione *On every screen* (computer e telefono insieme), galleria di 16 schermate di dettaglio, lightbox `<dialog>` per ingrandire qualsiasi schermata, task dimostrativa spuntabile, FAQ espandibili, animazioni allo scorrimento. Le tab supportano frecce, Home ed End; i controlli sono accessibili da tastiera. Le animazioni rispettano `prefers-reduced-motion` e possono essere messe in pausa dal pulsante in basso a destra.
+1. Filtra le attività per spazio e spuntane una. Le spunte restano quando cambi filtro e il conteggio si riferisce alla lista visibile. Ricaricando la pagina si torna ai dati di esempio.
+2. Scendi fino a Rambler: il filmato parte da solo, una volta, e si ferma sull’ultima schermata. Il pulsante lo ferma, lo fa ripartire e lo fa rivedere. Con `prefers-reduced-motion` non parte finché non lo chiedi.
+3. Apri una schermata, sfoglia le altre con le frecce e prova lo zoom. Con lo zoom attivo le frecce spostano l’immagine. Esc chiude il visualizzatore e riporta il focus alla schermata di partenza.
+4. Prova il menu su schermi piccoli, le FAQ e il cambio lingua su ciascuna pagina. Il sito rispetta `prefers-reduced-motion`.
+
+## Immagini e caratteri
+
+- L’icona Pop e le favicon derivano da [docs/pallino-icon](../docs/pallino-icon/). Il marchio `assets/wordmark.svg` riprende il tracciato DM Sans Bold di `pallino_wordmark.xml` e del componente `PallinoWordmark`. Le illustrazioni del sito sono in `assets/study.svg`, `assets/paper-plane.svg` e `assets/sunrise.svg`.
+- I file WOFF2 di DM Sans e Newsreader e le relative licenze SIL Open Font License sono in `assets/fonts/`.
+- Le immagini in `assets/screenshots/` hanno una versione per lingua, `-it` e `-en`, e raccontano tutte lo stesso giorno: mercoledì 23 dicembre 2026. I dati sono inventati, quelli di `PoolSample` nei test di Android.
+- `android-tasks`, `android-focus` e `android-notes` (1080 × 2400) sono di Pallino 0.34.0, ottenute con Robolectric. Le barre di sistema le disegna il sito.
+- `web-tasks` e `web-note` (2200 × 1375) sono di Pallino Web 0.29.0, acquisite con Playwright e Chromium.
+- `rambler` (648 × 1440, H.264, circa 22 secondi, senza audio) è composto dai fotogrammi della schermata vera di Rambler, alla quale le parole e le letture dell’AI sono state date da un copione. Il WebP con lo stesso nome è l’ultimo fotogramma, che si vede prima dell’avvio.
+
+## Pubblicazione
+
+[site.yml](../.github/workflows/site.yml) pubblica la cartella `site/` su GitHub Pages. La CI richiama il workflow quando la cartella cambia su `main`. È disponibile anche l’avvio manuale. Il dominio `pallino.me` è configurato in Settings → Pages del repository.
