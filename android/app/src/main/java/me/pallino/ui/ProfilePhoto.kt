@@ -4,17 +4,21 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.core.graphics.scale
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -34,6 +39,7 @@ import java.io.File
 import java.nio.file.Files
 import me.pallino.data.orNullLogged
 import me.pallino.data.attachments.ImageReduction
+import me.pallino.logic.sync.CloudLink
 
 /**
  * The profile photo: a square JPEG of [SIZE] px in the app's files, shown in Profile and on the button of the user's page
@@ -85,15 +91,27 @@ fun ProfilePhotoImage(size: Dp): Boolean {
     return true
 }
 
-/** The user's photo, or their initials, as a button: their page. */
+/** The ring's colour, and what it says read aloud; null without an account, as there is no ring. */
+private fun CloudLink.ring(): Pair<Color, String>? = when (this) {
+    CloudLink.Off -> null
+    CloudLink.Offline -> Ink.Outline to "Offline"
+    CloudLink.Trouble -> Ink.Danger to "Not syncing with Pallino Cloud"
+    CloudLink.Online -> Ink.Online to "Connected to Pallino Cloud"
+}
+
+/** The user's photo, or their initials, as a button: their page. The ring around it says how Pallino Cloud is doing ([cloud]). */
 @Composable
-fun ProfileButton(initials: String, onClick: () -> Unit, description: String = "Profile", action: String = "Open Profile") {
+fun ProfileButton(initials: String, onClick: () -> Unit, description: String = "Profile", action: String = "Open Profile", cloud: CloudLink = CloudLink.Off) {
+    val ring = cloud.ring()
+    val colour by animateColorAsState(ring?.first ?: Color.Transparent, label = "Pallino Cloud")
     Box(
         Modifier
             .size(48.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = action, onClick = onClick)
-            .semantics { contentDescription = description },
+            .semantics { contentDescription = description; ring?.let { stateDescription = it.second } }
+            .padding(1.dp)
+            .border(2.dp, colour, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(38.dp).background(Ink.NeutralContainer, CircleShape), contentAlignment = Alignment.Center) {

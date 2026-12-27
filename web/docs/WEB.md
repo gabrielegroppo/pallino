@@ -1097,7 +1097,9 @@ con `WEB_DIR` (branch `ccr-70a9ec08-i5pknj` di pallino-cloud), anche per le imma
   (prima di accedere il segreto resta per la scheda). I membri diventano persone dello spazio, per assegnare loro task;
   «me» viaggia come la propria membership.
 - **History** di una nota (menu ⋯): le versioni del testo tenute dal server, da guardare e rimettere.
-- La barra laterale dice sotto il nome *Synced*, *Syncing…*, *Offline: will sync* o *Sign in again*.
+- La barra laterale dice sotto il nome *Synced*, *Syncing…*, *Offline: will sync*, *Server unreachable*, *Not synced* o
+  *Sign in again*, e l'anello intorno alle iniziali lo dice con un colore (`CloudLink` nel core): blu, grigio senza rete,
+  rosso se la rete c'è ma non si sincronizza.
 
 ### Come è fatto
 

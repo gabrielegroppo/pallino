@@ -19,6 +19,18 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- With Pallino Cloud, a ring around your picture says how it is doing: blue connected, grey you're offline, red something is
+  wrong (the server can't be reached, or you have to sign in again). Without Pallino Cloud there is no ring.
+
+### Changed
+
+- Tasks, Notes and Timeline have the same top: the page's name and, under it, the day, the month or how many notes. With a
+  space chosen, its colour is at the very top and fades towards the list. The icon beside the title is gone. How much is
+  overdue or for today is on the list's own titles, and how long the day's tasks take is beside their times in Timeline.
+- In Timeline a small calendar page at the top right takes you back to today, in place of a tap on the month.
+
 ## [0.33.0] - 2026-12-26
 
 ### Added

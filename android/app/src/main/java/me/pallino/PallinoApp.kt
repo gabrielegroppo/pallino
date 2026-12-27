@@ -113,7 +113,8 @@ open class PallinoApp : Application(), androidx.work.Configuration.Provider {
             onDevice = MlKitAiProvider(this),
             cloud = aiApis.mapValues { (service, api) -> CloudAiProvider(service, aiVaults.getValue(service), api) { uri -> photoJpeg(uri) } },
         )
-        AppContainer(data, account, ai, CheckedAiKeyRepository(aiVaults, aiApis), contentSync = contentSync, sharing = sharing, noteVersions = versions, scheduler = syncScheduler, push = push, network = NetworkMonitor(this).changes(), drafts = FileCaptureDraftRepository(File(noBackupFilesDir, "add-draft.json")),
+        val network = NetworkMonitor(this)
+        AppContainer(data, account, ai, CheckedAiKeyRepository(aiVaults, aiApis), contentSync = contentSync, sharing = sharing, noteVersions = versions, scheduler = syncScheduler, push = push, network = network.changes(), online = network.online(), drafts = FileCaptureDraftRepository(File(noBackupFilesDir, "add-draft.json")),
             noteCursors = FileNoteCursorRepository(File(noBackupFilesDir, "note-cursors.json")),
             noteModes = FileNoteModeRepository(File(noBackupFilesDir, "note-modes.json")),
             attachments = attachments, blobs = blobs, blobScheduler = blobScheduler, keys = keys,

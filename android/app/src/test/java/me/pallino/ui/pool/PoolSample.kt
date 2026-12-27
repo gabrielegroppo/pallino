@@ -1,6 +1,7 @@
 package me.pallino.ui.pool
 
 import me.pallino.logic.pool.ReadSpokenTasks
+import me.pallino.logic.sync.CloudLink
 import androidx.lifecycle.SavedStateHandle
 import me.pallino.data.ai.AiMode
 import me.pallino.data.ai.AiProvider
@@ -26,6 +27,7 @@ import me.pallino.ui.tasks.TaskCommands
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -82,12 +84,13 @@ internal class PoolSample(empty: Boolean = false, private val ai: AiProvider? = 
     }
     val trash = FakeTrashRepository()
     val saved = SavedStateHandle()
+    val cloud = MutableStateFlow(CloudLink.Off)
 
     val celebrations = Celebrations(clock)
 
     fun model(scope: CoroutineScope, messages: Messages, dispatcher: CoroutineDispatcher = Dispatchers.Default) = PoolViewModel(
         tasks, notes, spaces, projects, settings, FakeTodayRepository(today, now), trash, messages,
-        TaskCommands(tasks, messages, clock, celebrations), ReadSpokenTasks(settings, ai, clock), scope, saved, clock, dispatcher,
+        TaskCommands(tasks, messages, clock, celebrations), ReadSpokenTasks(settings, ai, clock), scope, saved, clock, dispatcher, cloud = cloud,
     )
 
     fun notesModel(messages: Messages, dispatcher: CoroutineDispatcher = Dispatchers.Default) = PoolNotesViewModel(notes, projects, settings, FakeTodayRepository(today, now), messages, ZoneOffset.UTC, dispatcher)

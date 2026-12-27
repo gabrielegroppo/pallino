@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -42,15 +41,14 @@ import me.pallino.ui.AppIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 import me.pallino.ui.theme.Ink
 
-/** A page beside the others: its name, read aloud, and its icon. */
+/** A page beside the others: its name and its icon. */
 private class Mark(val name: String, val icon: ImageVector)
 
 /** The pages in the order of [PoolPages]. */
 private val PAGES = listOf(Mark("Timeline", AppIcons.Timeline), Mark("Tasks", AppIcons.ListCheck), Mark("Notes", AppIcons.NoteDoc))
 
-/** The icon of page [page] of [PoolPages], at its top: it says which one it is, also read aloud. */
-@Composable
-internal fun PageMark(page: Int, tint: Color = Ink.Text) = Icon(PAGES[page].icon, PAGES[page].name, tint = tint, modifier = Modifier.size(22.dp))
+/** What page [page] of [PoolPages] is called, at its top. */
+internal fun pageName(page: Int): String = PAGES[page].name
 
 /** How long they stay once the page is there, in milliseconds: the time to see where one is. */
 private const val STAY = 1_000L

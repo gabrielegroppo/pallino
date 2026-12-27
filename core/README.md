@@ -12,6 +12,7 @@ Android consumes the JVM 17 artifact of this Kotlin Multiplatform module through
 - [MergeText](src/commonMain/kotlin/me/pallino/logic/notes/MergeText.kt) joins two versions of a note's text so that nothing written is lost, and says what changes in an editor. [NumberedList](src/commonMain/kotlin/me/pallino/logic/notes/NumberedList.kt) finds the items of a numbered list and their numbers. [NoteTexts](src/jsMain/kotlin/NoteTexts.kt) exports both. When to call them as one types is each editor's.
 - [contracts/note-projects.json](contracts/note-projects.json) says which project a note is in and what choosing another, none or another space does to its tags and text. The rule is still written twice, in the app and in the web: both are tested with it.
 - [QrCode](src/commonMain/kotlin/me/pallino/logic/sharing/QrCode.kt) makes the QR code of an invitation, and [QrImage](src/jsMain/kotlin/QrImage.kt) exports it. Drawing it is the client's.
+- [CloudLink](src/commonMain/kotlin/me/pallino/logic/sync/CloudLink.kt) says how Pallino Cloud is doing, for the ring around the user's picture; [CloudLinks](src/jsMain/kotlin/CloudLinks.kt) exports it. [contracts/cloud-link.json](contracts/cloud-link.json) has its cases. Each host says whether there is a network and how the last sync went.
 - What is exported to JavaScript weighs on the web's start (`npm run check:size`: 40 KB compressed at most). Export only what the web calls.
 - Add portable parser cases in `src/commonTest`. Add regression examples and their expected saved fields to [contracts/add.json](contracts/add.json). Android tests read that file as a test resource. Web tests use a copy produced with the same build. The fixtures are excluded from the APK and the browser bundle.
 
@@ -27,7 +28,7 @@ scripts/check.sh
 
 ## On the web
 
-The export in `core/build/web/` contains `dist/add.mjs`, `dist/add.d.mts`, `contracts/add.json`, `contracts/recurrence.json`, `contracts/reminders.json`, `contracts/tidy.json`, `contracts/note-projects.json` and the license. Pallino Web imports it from there as `$core`: `npm run core` runs the export, and `dev`, `check`, `test` and `build` run it first, so nothing generated is committed or copied. It needs a JDK and no Android SDK (`--configure-on-demand` configures this module alone).
+The export in `core/build/web/` contains `dist/add.mjs`, `dist/add.d.mts`, `contracts/add.json`, `contracts/recurrence.json`, `contracts/reminders.json`, `contracts/tidy.json`, `contracts/note-projects.json`, `contracts/cloud-link.json` and the license. Pallino Web imports it from there as `$core`: `npm run core` runs the export, and `dev`, `check`, `test` and `build` run it first, so nothing generated is committed or copied. It needs a JDK and no Android SDK (`--configure-on-demand` configures this module alone).
 
 ```sh
 cd web
