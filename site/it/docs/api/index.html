@@ -27,12 +27,18 @@
 
   <h2 id="start">Per iniziare</h2>
   <ol>
-    <li>Accedi a Pallino Cloud dall’app Android.</li>
-    <li>Vai in <b>Profilo → Pallino Cloud → API keys → New</b>. Dai alla chiave un nome, una scadenza e, per ogni spazio, le azioni che può fare.</li>
+    <li>Accedi a Pallino Cloud, dall’app Android o dalla web app.</li>
+    <li>Tocca le tue iniziali e apri <b>Connections</b>, poi crea una chiave con <b>New</b>. Dai alla chiave un nome, una scadenza e, per ogni spazio, le azioni che può fare.</li>
     <li>Copia il segreto, <code>pallino_…</code>: viene mostrato <b>una sola volta</b>. Il server ne conserva solo l’impronta SHA-256.</li>
     <li>Mandalo come <code>Authorization: Bearer pallino_…</code> alle route sotto <code>/v1/agent/</code>.</li>
   </ol>
   <p>L’indirizzo di base è <code>https://cloud.pallino.me</code>, o il tuo server. Una chiave non raggiunge mai più del suo account: perdere l’accesso a uno spazio lo toglie da ogni chiave, ed eliminare l’account le revoca tutte. Cambiare la password no. Un account ha al massimo 20 chiavi; si revocano dalla stessa schermata.</p>
+
+  <h2 id="mcp">Collegare un assistente AI</h2>
+  <p>Pallino Cloud ha un server <a href="https://modelcontextprotocol.io">MCP</a> all’indirizzo <code>https://cloud.pallino.me/mcp</code>. Un assistente che usa MCP ci entra con una chiave, e può fare solo quello che la chiave permette. In Claude Code:</p>
+  <pre tabindex="0"><code>claude mcp add --transport http pallino https://cloud.pallino.me/mcp --header "Authorization: Bearer pallino_…"</code></pre>
+  <p>Su claude.ai aggiungi un connettore personalizzato con lo stesso indirizzo e metti la chiave fra le intestazioni della richiesta, se il tuo account ha questa opzione. Poi prova a chiedere “Cosa ho da fare questa settimana?”.</p>
+  <p class="muted">Quello che l’assistente legge arriva a chi lo gestisce. Dai alla chiave solo gli spazi che ti servono, e in uno spazio condiviso pensa anche agli altri.</p>
 
   <h2 id="permissions">Permessi</h2>
   <p>Ogni chiave ha, per ogni spazio, un elenco di azioni per tipo di record. Ogni azione diversa da <code>read</code> e <code>create</code> chiede anche <code>read</code>. Una modifica chiede tutte le azioni dei campi che tocca: <code>{"done": true, "due": "…"}</code> chiede sia <code>complete</code> sia <code>reschedule</code>, altrimenti non cambia nulla.</p>
@@ -134,7 +140,7 @@ curl -X PATCH -H &quot;Authorization: Bearer $KEY&quot; -H &quot;Content-Type: a
   </ul>
 
   <h2 id="clients">Il resto dell’API</h2>
-  <p>L’app Android e la web app usano lo stesso server con una sessione, non con una chiave: account (<code>/v1/auth/…</code>, <code>/v1/users/me</code>), spazi, inviti e membri, sincronizzazione di task, note e progetti (<code>POST /v1/sync</code>), versioni delle note, immagini, avvisi di modifica (<code>GET /v1/events</code>, server-sent events) e registrazione per le push. Sono tutti descritti nel documento OpenAPI; il loro contratto completo sarà pubblicato con il codice del server.</p>
+  <p>L’app Android e la web app usano lo stesso server con una sessione, non con una chiave: account (<code>/v1/auth/…</code>, <code>/v1/users/me</code>), spazi, inviti e membri, sincronizzazione di task, note e progetti (<code>POST /v1/sync</code>), versioni delle note, immagini, avvisi di modifica (<code>GET /v1/events</code>, server-sent events) e registrazione per le push. Sono tutti descritti nel documento OpenAPI, e per intero in <a href="https://github.com/GabrieleGroppo/pallino/blob/main/cloud/docs/API.md">API.md</a>.</p>
 </main>
 <footer>
   <a href="../../../it/">pallino.me</a>

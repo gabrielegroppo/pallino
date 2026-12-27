@@ -22,7 +22,7 @@ Designed and built by [**Gabriele Groppo**](https://github.com/GabrieleGroppo): 
 
 </div>
 
-![Pallino on the web: the tasks of every space by day, and one open beside them](site/assets/screenshots/web-tasks.webp)
+![Pallino on the web: the tasks of every space by day, and one open beside them](site/assets/screenshots/web-tasks-en.webp)
 
 <p align="center">
   <img src="docs/preview/1_tasks.png" width="19%" alt="Tasks from every space, by day">

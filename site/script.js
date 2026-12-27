@@ -1,7 +1,6 @@
 'use strict';
 
 const text = window.STRINGS;
-const images = (document.documentElement.dataset.root || '') + 'assets/screenshots/';
 
 document.querySelector('#year').textContent = new Date().getFullYear();
 
@@ -54,91 +53,36 @@ tasks.forEach(task => {
   });
 });
 
-// Each tab list controls a single panel whose pictures and caption change together.
-function wireTabs(selector, show) {
-  const row = document.querySelector(selector);
-  const tabs = [...row.querySelectorAll('[role="tab"]')];
-  const panel = document.getElementById(tabs[0].getAttribute('aria-controls'));
-  function select(chosen) {
-    if (chosen.getAttribute('aria-selected') === 'true') return;
-    tabs.forEach(tab => {
-      tab.setAttribute('aria-selected', String(tab === chosen));
-      tab.tabIndex = tab === chosen ? 0 : -1;
-    });
-    panel.setAttribute('aria-labelledby', chosen.id);
-    show(chosen, panel);
-  }
-  tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => select(tab));
-    tab.addEventListener('keydown', event => {
-      const vertical = row.getAttribute('aria-orientation') === 'vertical';
-      let next;
-      if (event.key === 'ArrowRight' || (vertical && event.key === 'ArrowDown')) next = (index + 1) % tabs.length;
-      if (event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp')) next = (index + tabs.length - 1) % tabs.length;
-      if (event.key === 'Home') next = 0;
-      if (event.key === 'End') next = tabs.length - 1;
-      if (next === undefined) return;
-      event.preventDefault();
-      tabs[next].focus();
-      select(tabs[next]);
-    });
-  });
+// Rambler starts when it comes into view, once. Without this script the video has the browser's controls.
+const video = document.querySelector('.rambler-screen video');
+const toggle = document.querySelector('.video-toggle');
+let started = false;
+function start() {
+  started = true;
+  video.play().catch(() => {}); // Refused, for example to save power: the button is there.
 }
-
-function setShot(button, file, caption) {
-  const image = button.querySelector('img');
-  button.dataset.image = images + file;
-  button.dataset.caption = caption;
-  button.setAttribute('aria-label', text.zoomLabel(caption));
-  image.alt = caption;
-  image.src = button.dataset.image;
+function updateToggle() {
+  const playing = !video.paused && !video.ended;
+  toggle.classList.toggle('playing', playing);
+  toggle.querySelector('span').textContent =
+    playing ? toggle.dataset.pause : video.ended ? toggle.dataset.again : toggle.dataset.play;
 }
-
-function androidFile(key) {
-  return key === 'focus' ? 'focus.webp' : `android-${key}.png`;
-}
-
-wireTabs('.android-tabs', (tab, panel) => {
-  const key = tab.dataset.screen;
-  const screen = text.android[key];
-  const focus = key === 'focus';
-  // Focus is from the earlier gallery and already includes both system bars.
-  panel.classList.toggle('has-bars', focus);
-  const button = panel.querySelector('.screenshot-open');
-  const image = button.querySelector('img');
-  image.width = focus ? 1080 : 540;
-  image.height = focus ? 2424 : 1199;
-  setShot(button, androidFile(key), screen.caption);
-  document.querySelector('#android-copy').textContent = screen.copy;
+video.controls = false;
+toggle.hidden = false;
+toggle.addEventListener('click', () => {
+  if (video.paused || video.ended) start();
+  else video.pause();
 });
-
-wireTabs('.web-tabs', (tab, panel) => {
-  const key = tab.dataset.webScreen;
-  const screen = text.web[key];
-  setShot(panel.querySelector('.web-window button'), `web-${key}.webp`, screen.desktop);
-  setShot(panel.querySelector('.pixel button'), `pwa-${key}.webp`, screen.phone);
-  document.querySelector('#web-caption').textContent = screen.copy;
-});
-
-// Leave the sixteen secondary Android screenshots unloaded until requested.
-const gallery = document.querySelector('.tour-gallery');
-function populateGallery() {
-  const grid = gallery.querySelector('.tour-gallery-grid');
-  if (!gallery.open || grid.childElementCount) return;
-  for (const [file, caption] of Object.entries(text.gallery)) {
-    const button = document.createElement('button');
-    button.className = 'screenshot-open';
-    const img = new Image(1080, 2424);
-    img.loading = 'lazy';
-    button.append(img, caption);
-    setShot(button, file + '.webp', caption);
-    grid.append(button);
-  }
+['play', 'pause', 'ended'].forEach(type => video.addEventListener(type, updateToggle));
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    if (!started) start();
+  }, { threshold: .6 }).observe(video);
 }
-gallery.addEventListener('toggle', populateGallery);
-populateGallery();
 
-// The hero, tabs and gallery use the same keyboard-accessible native viewer.
+// The pictures of the page open, in their order, in a native viewer that works from the keyboard.
 const viewer = document.querySelector('#screenshot-viewer');
 const viewerImage = viewer.querySelector('.viewer-image');
 const stage = viewer.querySelector('.viewer-stage');
@@ -178,20 +122,9 @@ document.addEventListener('click', event => {
   const trigger = event.target.closest('.screenshot-open');
   if (!trigger) return;
   imageTrigger = trigger;
-  const group = trigger.closest('.hero-preview, .web-pair, .tour-gallery-grid');
-  if (group) {
-    const buttons = [...group.querySelectorAll('.screenshot-open')];
-    collection = buttons.map(button => button.dataset);
-    index = buttons.indexOf(trigger);
-  } else {
-    // The Android tabs share one picture. Browsing here leaves the page as it was.
-    const tabs = [...document.querySelectorAll('.android-tabs [data-screen]')];
-    collection = tabs.map(({ dataset: { screen } }) => ({
-      image: images + androidFile(screen),
-      caption: text.android[screen].caption
-    }));
-    index = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
-  }
+  const buttons = [...document.querySelectorAll('.screenshot-open')];
+  collection = buttons.map(button => button.dataset);
+  index = buttons.indexOf(trigger);
   showImage(0);
   viewer.showModal();
   document.body.classList.add('viewer-open');
