@@ -1,144 +1,88 @@
 'use strict';
 
-/**
- * UI strings that are rendered or updated by script.js.
- * Static copy lives in index.html; everything that JavaScript writes into the page
- * (space names, showcase tabs, ARIA labels, viewer labels) comes from here so it can be
- * edited or localised in one place.
- */
+// Text updated by script.js. The first view of each tour is also in the page.
 window.STRINGS = {
-  locale: 'en',
-
-  motion: {
-    pause: 'Pause animations',
-    resume: 'Resume animations'
-  },
-
-  viewer: {
-    zoomLabel: caption => `Enlarge: ${caption}`,
-    screenAlt: caption => `${caption}. Screenshot of the Pallino app.`
-  },
-
-  // Space palettes mirror Pallino's Colors.kt (main, container, background, dark ink).
-  spaces: {
-    blue: {
-      name: 'University', task: 'Send the draft', project: '#Thesis',
-      main: '#2f5fd0', container: '#dce6fb', bg: '#f4f7fe', ink: '#14307a'
-    },
-    orange: {
-      name: 'Personal', task: 'Renew the passport', project: '#Home',
-      main: '#b25400', container: '#fde5cf', bg: '#fff8f2', ink: '#5e2c00'
-    },
-    pink: {
-      name: 'Rotaract', task: 'Book the venue', project: '#Dinner',
-      main: '#b3135f', container: '#fadcea', bg: '#fef6fa', ink: '#670a37'
-    },
-    green: {
-      name: 'Projects', task: 'Plan the road trip', project: '#Trip',
-      main: '#1b7f3b', container: '#d5f0dc', bg: '#f3fbf5', ink: '#0b4220'
-    },
-    purple: {
-      name: 'Ideas', task: 'Outline the study notes', project: '#Study',
-      main: '#6a3fc8', container: '#e6ddfa', bg: '#f8f5fe', ink: '#341a73'
-    }
-  },
-
-  // Interactive showcase (the four tabs in "Inside the app").
-  screens: {
-    capture: {
-      number: '01 / Write',
-      title: 'A thought?<br>Catch it on the fly.',
-      description: 'Press + and write it, or tap the chips: date, time, priority, project, person, reminder. The sheet stays open for the next one.',
-      points: [
-        'Reads days, times, deadlines and duration as you write',
-        'Projects (#), people (@) and reminders (;) in a single sentence',
-        'No symbol to learn: every chip writes it for you'
-      ],
-      image: 'add',
-      caption: 'New task · day, time, priority, project and duration read as you type'
-    },
+  zoomLabel: text => `Enlarge · ${text}`,
+  completed: (done, total) => `${done} of ${total} done`,
+  android: {
     tasks: {
-      number: '02 / Tasks',
-      title: 'One list.<br>One line.',
-      description: 'Every task of every space, under the headings you choose. The line at the bottom finds what is there and starts what is missing.',
-      points: [
-        'By day, project, priority or person',
-        'Each task in the colour and shape of its space, with its subtasks counted (e.g. 0/3)',
-        'Filters for when, priority, status and person, kept under a name'
-      ],
-      image: 'tasks',
-      caption: 'Tasks · every space in one list, by day'
-    },
-    notes: {
-      number: '03 / Notes',
-      title: 'Scattered ideas.<br>Finally together.',
-      description: 'A swipe from your tasks. The notes are listed like them, the last written first, in the colours and projects you already use.',
-      points: [
-        'Plain Markdown, written where you read it, with checklists and pictures',
-        'A page for each day, a tap away with Today',
-        'Link tasks to a note and see them from its top'
-      ],
-      image: 'notes',
-      caption: 'Notes · the last written first, with their space and project'
-    },
-    focus: {
-      number: '04 / Focus',
-      title: 'Find your rhythm.<br>The rest can wait.',
-      description: 'When everything feels important, pull the list down for long. Only what is urgent, late or for today stays, until you close it.',
-      points: [
-        'Ranked by priority, deadlines, date and the prompt of each space',
-        'Subtasks say which task they belong to',
-        'Review today one task at a time: done, tomorrow, skip or discard'
-      ],
-      image: 'focus',
-      caption: 'Focus · only what can’t wait, with Review today'
-    }
-  },
-
-  // Web app section (“On every screen”): a desktop screenshot (web-*.webp, 2200×1375) and the installed PWA on a
-  // phone (pwa-*.webp, 1080×2424) for each tab.
-  web: {
-    tasks: {
-      desktop: 'web-tasks', phone: 'pwa-tasks',
-      caption: 'Your days in a list, and the task you open right beside it.',
-      desktopAlt: 'Web app · tasks by day, with a task open beside the list',
-      phoneAlt: 'Web app on a phone · tasks by day'
-    },
-    board: {
-      desktop: 'web-board', phone: 'pwa-board',
-      caption: 'The same tasks as a board: by status, day, project, priority or person.',
-      desktopAlt: 'Web app · tasks on a board, a column for each project',
-      phoneAlt: 'Web app on a phone · tasks divided by project'
+      caption: 'Tasks from all spaces grouped by day',
+      copy: 'Your list opens with tasks grouped by day. Tap Project to see what’s left on your thesis, or Person to see who’s doing what.'
     },
     add: {
-      desktop: 'web-add', phone: 'pwa-add',
-      caption: 'One line is enough: date, time, priority, project and duration are read as you type.',
-      desktopAlt: 'Web app · a task written in one line, with what Pallino understood',
-      phoneAlt: 'Web app on a phone · a task written in one line, with what Pallino understood'
+      caption: 'A new task with the date, priority and duration highlighted',
+      copy: 'Tap + and write “Send the draft tomorrow at 10 #Thesis”. Pallino picks out the day, time and project. You can write in English or Italian.'
+    },
+    rambler: {
+      caption: 'Four tasks dictated to Rambler, ready to review',
+      copy: 'Dictate several tasks in one go. With AI on, saying “Friday, no, Monday” corrects the date. Review the cards and choose which ones to save.'
+    },
+    timeline: {
+      caption: 'The week and the free time between two tasks',
+      copy: 'Swipe right from your list. The Timeline shows your tasks in time order and how much room you have between them.'
     },
     notes: {
-      desktop: 'web-notes', phone: 'pwa-notes',
-      caption: 'The notes you wrote last come first, with their projects one tap away.',
-      desktopAlt: 'Web app · the notes, the last written first',
-      phoneAlt: 'Web app on a phone · the notes, the last written first'
+      caption: 'Thesis notes with a checklist of sources to read',
+      copy: 'Swipe left for notes. Keep the outline, sources and reading list in the same project as your thesis tasks.'
+    },
+    focus: {
+      caption: 'Overdue and urgent tasks alongside today’s list',
+      copy: 'Pull down on your list and hold. Focus keeps just the tasks that are overdue, urgent or on your list for today.'
+    }
+  },
+  web: {
+    board: {
+      desktop: 'Board with one column per project',
+      phone: 'Tasks grouped by project on a phone',
+      copy: 'On your computer, drag a task from one column to another.'
+    },
+    tasks: {
+      desktop: 'Task details open next to the list',
+      phone: 'Today’s list on a phone',
+      copy: 'Open the details on the right without losing your place in the list.'
+    },
+    add: {
+      desktop: 'A task written on one line on a computer',
+      phone: 'A task written on one line on a phone',
+      copy: 'Pallino highlights the dates and times it recognises as you type.'
+    },
+    notes: {
+      desktop: 'Notes with their projects in the sidebar',
+      phone: 'Recent notes on a phone',
+      copy: 'The notes you edited most recently come first.'
     },
     note: {
-      desktop: 'web-note', phone: 'pwa-note',
-      caption: 'A note opens beside the others, with its Markdown drawn as you write.',
-      desktopAlt: 'Web app · a note with headings, code, lists and a quote, open beside the others',
-      phoneAlt: 'Web app on a phone · a note with headings, code and a list'
+      desktop: 'A note with headings, code and a quotation',
+      phone: 'A note with headings, code and a list on a phone',
+      copy: 'Write in Markdown and see the formatting take shape on the same page.'
     },
-    spaces: {
-      desktop: 'web-space', phone: 'pwa-space',
-      caption: 'Choose a space, and both tasks and notes are only its own.',
-      desktopAlt: 'Web app · the tasks of a space, with its projects in the sidebar',
-      phoneAlt: 'Web app on a phone · the tasks of a space'
+    space: {
+      desktop: 'A space with its projects in the sidebar',
+      phone: 'Tasks in one space on a phone',
+      copy: 'Choose a space to see just its tasks and notes.'
     },
     dark: {
-      desktop: 'web-dark', phone: 'pwa-dark',
-      caption: 'Easy on the eyes: every theme has its dark side, and it can follow your device.',
-      desktopAlt: 'Web app · notes in the dark theme',
-      phoneAlt: 'Web app on a phone · notes in the dark theme'
+      desktop: 'Notes in the dark theme on a computer',
+      phone: 'Notes in the dark theme on a phone',
+      copy: 'Choose the dark theme or follow your device settings.'
     }
+  },
+  gallery: {
+    projects: 'Tasks by project',
+    spaces: 'Switching spaces',
+    timeline: 'The week ahead',
+    speak: 'Spoken tasks',
+    note: 'A Markdown note',
+    'note-tasks': 'Tasks linked to a note',
+    themes: 'Theme settings',
+    'task-detail': 'Details and subtasks',
+    review: 'Today’s review',
+    filters: 'Saved filters',
+    search: 'Task search',
+    'space-invite': 'Invite by QR code',
+    'space-people': 'People and projects',
+    'space-prompt': 'Space instructions',
+    'api-keys': 'API key permissions',
+    profile: 'Profile and progress'
   }
 };
