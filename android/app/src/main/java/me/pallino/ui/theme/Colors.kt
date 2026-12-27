@@ -129,6 +129,8 @@ object Ink {
     /** Messages at the top and the locked microphone, with white on them in both themes. */
     val Toast get() = Appearance.youLight?.inverseSurface ?: n.toast
     val Danger get() = you?.error ?: n.danger
+    /** In step with Pallino Cloud: the same blue in every theme, lighter in the dark. */
+    val Online get() = if (dark) Color(0xFF7BA2F5) else Color(0xFF2F5FD0)
     /** The word pallino on sheets and pages (not on a space's header): the brand's brown, white in the dark. */
     val Wordmark get() = if (dark) Color.White else Brand.Brown
 }

@@ -11,8 +11,12 @@ import me.pallino.data.sync.ContentSyncRepository
 import me.pallino.data.sync.SyncCheck
 import me.pallino.data.sync.SyncScheduler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -34,7 +38,9 @@ class KeepInSyncTest {
         override fun observeRefused() = kotlinx.coroutines.flow.flowOf(emptyList<me.pallino.data.sync.RefusedProject>())
         override suspend fun check(): SyncCheck { checks++; return check ?: if (pending.value || head != seen) SyncCheck.Due else SyncCheck.UpToDate }
         override fun observePending() = pending
-        override fun observeEvents() = events
+        /** What each listening says before it ends; null: [events], without an end. */
+        var listening: (() -> Flow<SpaceEvent>)? = null
+        override fun observeEvents() = listening?.invoke() ?: events
         override suspend fun forgetAccount() = Unit
         /** What a sync answers; null: synced. */
         var result: SyncSpacesResult? = null
@@ -138,5 +144,59 @@ class KeepInSyncTest {
         val scheduler = Scheduler()
         assertEquals(SyncSpacesResult.NotSignedIn, KeepInSync(FakeAccountRepository(), sync, backgroundScope, scheduler).once())
         assertEquals(0, scheduler.queued)
+    }
+
+    private val unreachable = SyncSpacesResult.Failed(CloudError.Unreachable)
+
+    @Test fun theListeningLostTwiceAsksWhetherTheServerIsThereAndItsReturnClearsTheTrouble() = runTest {
+        val lost = SpaceEvent.Lost(CloudError.Unreachable)
+        val sync = Sync().apply { result = unreachable; listening = { flowOf(lost) } }
+        val keep = KeepInSync(account(), sync, backgroundScope)
+        keep.listen(); runCurrent()
+        // a connection cut short: nothing to say yet
+        assertEquals(0, sync.calls)
+        assertNull(keep.trouble.value)
+        advanceTimeBy(KeepInSync.FIRST_WAIT_MS); runCurrent()
+        assertEquals(1, sync.calls)
+        assertEquals(CloudError.Unreachable, keep.trouble.value)
+        // the server is back, with nothing new
+        sync.result = null
+        sync.listening = { flowOf(SpaceEvent.RevisionChanged(sync.seen)) }
+        advanceTimeBy(2 * KeepInSync.FIRST_WAIT_MS); runCurrent()
+        assertNull(keep.trouble.value)
+    }
+    @Test fun anotherNetworkOrAnotherAccountStartsWithNoTrouble() = runTest {
+        val sync = Sync().apply { result = unreachable }
+        val network = MutableSharedFlow<Unit>()
+        val account = account()
+        val keep = KeepInSync(account, sync, backgroundScope, network = network)
+        keep.start(); keep.listen(); runCurrent()
+        keep.once()
+        assertEquals(CloudError.Unreachable, keep.trouble.value)
+        sync.result = null
+        network.emit(Unit); runCurrent()
+        assertNull(keep.trouble.value)
+        sync.result = SyncSpacesResult.Failed(CloudError.SessionEnded)
+        keep.once()
+        assertEquals(CloudError.SessionEnded, keep.trouble.value)
+        account.account.value = CloudAccount.SignedOut; runCurrent()
+        assertNull(keep.trouble.value)
+    }
+    @Test fun theRingFollowsTheAccountTheNetworkAndTheLastSync() = runTest {
+        val account = FakeAccountRepository()
+        val online = MutableStateFlow(true)
+        val trouble = MutableStateFlow<CloudError?>(null)
+        val link = ObserveCloudLink(account, online, trouble)
+        assertEquals(CloudLink.Off, link().first())
+        account.account.value = ada
+        assertEquals(CloudLink.Online, link().first())
+        trouble.value = CloudError.Unreachable
+        assertEquals(CloudLink.Trouble, link().first())
+        online.value = false
+        assertEquals(CloudLink.Offline, link().first())
+        online.value = true
+        trouble.value = null
+        account.account.value = CloudAccount.Expired("https://example.test", "a@example.test")
+        assertEquals(CloudLink.Trouble, link().first())
     }
 }

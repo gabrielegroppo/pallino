@@ -62,6 +62,7 @@ import me.pallino.logic.pool.tagKey
 import me.pallino.logic.pool.wholeLineOf
 import me.pallino.logic.pool.wordsOf
 import me.pallino.logic.projectSlug
+import me.pallino.logic.sync.CloudLink
 import me.pallino.logic.tasks.descendantsOf
 import me.pallino.ui.common.Messages
 import me.pallino.ui.spaces.PEOPLE_FULL
@@ -73,12 +74,14 @@ import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -144,6 +147,8 @@ data class PoolUiState(
     val swipeLeft: SwipeAction = SwipeAction.Off,
     val capture: CapturePreferences = CapturePreferences(),
     val initials: String = "",
+    /** How Pallino Cloud is doing: the ring around the user's picture. */
+    val cloud: CloudLink = CloudLink.Off,
     val today: LocalDate = LocalDate.ofEpochDay(0),
     /** The task just written, for the list to go to it. */
     val added: TaskId? = null,
@@ -235,6 +240,7 @@ class PoolViewModel(
     private val clock: Clock = Clock.systemDefaultZone(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     leftOnAdd: LeftOnAdd? = null,
+    cloud: Flow<CloudLink> = flowOf(CloudLink.Off),
 ) : ViewModel() {
     val draft = PoolDraft()
 
@@ -272,10 +278,10 @@ class PoolViewModel(
 
     private val shown = combine(data, place, page.map { it.filters }.distinctUntilChanged()) { d, at, f -> d?.let { shownOf(it, it.pool.stillThere(at), f) } }.flowOn(dispatcher)
 
-    val uiState: StateFlow<PoolUiState> = combine(shown, reading, page, data) { s, r, p, d ->
+    val uiState: StateFlow<PoolUiState> = combine(shown, reading, page, data, cloud) { s, r, p, d, link ->
         if (s == null || d == null) PoolUiState()
         else s.copy(
-            filters = p.filters, showDone = p.showDone, reading = r, picked = p.picked, added = p.added,
+            filters = p.filters, showDone = p.showDone, reading = r, picked = p.picked, added = p.added, cloud = link,
             opened = p.opened?.let { o -> d.pool.tasks.firstOrNull { it.id == o.id } }?.let { t ->
                 d.pool.space(t.space)?.let { PoolTask(t, it, d.pool.subtasksOf(t.id)) }
             },
@@ -662,6 +668,7 @@ class PoolViewModel(
                     ReadSpokenTasks(container.settings, container.ai, container.clock),
                     container.appScope, createSavedStateHandle(), container.clock,
                     leftOnAdd = container.drafts?.let { LeftOnAdd(it, container.notes, container.spaces, container.settings) },
+                    cloud = container.observeCloudLink?.invoke() ?: flowOf(CloudLink.Off),
                 )
             }
         }

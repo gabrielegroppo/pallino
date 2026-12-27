@@ -2,6 +2,7 @@ package me.pallino.logic.sync
 
 import me.pallino.data.account.AccountRepository
 import me.pallino.data.account.CloudAccount
+import me.pallino.data.account.CloudError
 import me.pallino.data.push.PushRegistrar
 import me.pallino.data.spaces.SpaceEvent
 import me.pallino.data.spaces.SyncSpacesResult
@@ -12,6 +13,9 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
@@ -45,11 +49,17 @@ class KeepInSync(
     private val push: PushRegistrar? = null,
     private val network: Flow<Unit>? = null,
 ) {
+    private val _trouble = MutableStateFlow<CloudError?>(null)
+
+    /** Why the last sync didn't work, until one does; null too while there is nothing to say yet. */
+    val trouble: StateFlow<CloudError?> = _trouble.asStateFlow()
+
     /** Starts following the account and the changes here; once, from the app. */
     @OptIn(FlowPreview::class)
     fun start() {
         scope.launch {
             account.observeAccount().map { it as? CloudAccount.SignedIn }.distinctUntilChanged().collect { who ->
+                _trouble.value = null
                 if (who == null) scheduler?.cancel() else {
                     // with a push too: one that doesn't arrive (the phone asleep, a token gone) is then made up for
                     scheduler?.periodic(PERIOD)
@@ -86,20 +96,31 @@ class KeepInSync(
      */
     fun listen() {
         if (listening?.isActive == true) return
-        if (watchingNetwork?.isActive != true) watchingNetwork = scope.launch { network?.collect { listening?.cancel(); listening = null; listen(); now() } }
+        if (watchingNetwork?.isActive != true) watchingNetwork = scope.launch {
+            network?.collect {
+                // what couldn't be reached may be now
+                if (_trouble.value == CloudError.Unreachable) _trouble.value = null
+                listening?.cancel(); listening = null; listen(); now()
+            }
+        }
         listening = scope.launch {
             var wait = FIRST_WAIT_MS
+            var losses = 0
             while (isActive) {
                 account.observeAccount().first { it is CloudAccount.SignedIn }
                 var lost = false
                 sync.observeEvents().conflate().collect { event ->
+                    if (event !is SpaceEvent.Lost) losses = 0
                     when (event) {
-                        is SpaceEvent.RevisionChanged -> if (event.revision > sync.revision() && runSync() is SyncSpacesResult.Synced) wait = FIRST_WAIT_MS
+                        // the account is there again after some trouble: a sync says whether it is over
+                        is SpaceEvent.RevisionChanged -> if ((event.revision > sync.revision() || trouble.value != null) && runSync() is SyncSpacesResult.Synced) wait = FIRST_WAIT_MS
                         SpaceEvent.Changed -> if (runSync() is SyncSpacesResult.Synced) wait = FIRST_WAIT_MS
                         is SpaceEvent.Lost -> lost = true
                     }
                 }
                 if (lost) {
+                    // once is a connection cut short; twice, a sync says whether the account can still be reached
+                    if (++losses == 2) runSync()
                     delay(wait)
                     wait = (wait * 2).coerceAtMost(MAX_WAIT_MS)
                 } else {
@@ -133,6 +154,7 @@ class KeepInSync(
 
     private suspend fun runSync(): SyncSpacesResult {
         val result = sync.sync()
+        _trouble.value = (result as? SyncSpacesResult.Failed)?.error
         if (result is SyncSpacesResult.Failed) scheduler?.enqueue()
         // the token may be new since the last time; the periodic check stays either way
         if (result is SyncSpacesResult.Synced) push?.register()

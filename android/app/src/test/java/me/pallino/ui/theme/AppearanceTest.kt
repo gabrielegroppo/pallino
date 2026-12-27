@@ -57,6 +57,8 @@ class AppearanceTest {
             assertTrue("Accent on the page, dark=$dark", contrast(Ink.Accent, Ink.Surface) >= 3f)
             assertTrue("Outline, $theme dark=$dark", contrast(Ink.Outline, Ink.Surface) >= 3f)
             assertTrue("white on a message, $theme dark=$dark", contrast(Color.White, Ink.Toast) >= 7f)
+            // the ring around the user's picture
+            assertTrue("Online, $theme dark=$dark", contrast(Ink.Online, Ink.Surface) >= 3f)
         }
     }
 

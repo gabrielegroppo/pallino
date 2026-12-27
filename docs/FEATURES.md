@@ -736,6 +736,12 @@ dots), e in fondo la versione installata
 offline restano con Pallino. L'accesso prende il nome dall'account e propone la guida interattiva al primo avvio.
 Offline puoi collegarti in seguito dalle impostazioni. Il ripristino di un backup resta disponibile.
 
+**L'anello intorno alla foto** (o alle iniziali), in alto nelle task e sul web, dice come va Pallino Cloud: nessun anello
+senza account, **blu** collegato, **grigio** senza rete, **rosso** se la rete c'è ma non si sincronizza (il server non
+risponde o rifiuta, o la sessione è finita). La regola è `CloudLink` nel core. L'esito è quello dell'ultimo sync: se il
+collegamento in diretta cade due volte di fila se ne fa uno, così il rosso arriva in pochi secondi anche senza toccare
+nulla. Un Wi-Fi che per Android non porta a internet vale come nessuna rete.
+
 **Pallino Cloud**: il pulsante nel benvenuto e l'interruttore nelle impostazioni (icona della nuvola) aprono
 l'accesso o la creazione di un account
 (email, password di almeno 15 caratteri, nome e cognome). Il backend è Pallino Cloud, in [`cloud/`](../cloud/README.md)

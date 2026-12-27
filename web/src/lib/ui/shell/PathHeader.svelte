@@ -41,7 +41,7 @@
 		{#if said}<p>{said}</p>{/if}
 	</div>
 	{@render actions?.()}
-	{#if phone.current}<a class="you" href="/you" aria-label="You: numbers, spaces and settings">{vm.initials}</a>{/if}
+	{#if phone.current}<a class="you" href="/you" data-cloud={vm.link} aria-label={`You: numbers, spaces and settings${vm.cloud ? ` · ${vm.cloud}` : ''}`}>{vm.initials}</a>{/if}
 </header>
 
 <style>
@@ -143,6 +143,8 @@
 		display: grid;
 		place-items: center;
 		flex: none;
+		/* the ring is around it */
+		overflow: visible;
 	}
 	.you:hover {
 		text-decoration: none;

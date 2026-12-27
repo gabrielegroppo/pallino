@@ -361,7 +361,7 @@ internal fun Top(page: Int, state: PoolUiState, title: String, said: String, mod
         }
         if (said.isNotEmpty()) Text(said, color = Ink.Muted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    if (onUser != null) ProfileButton(state.initials, onUser, action = "Open")
+    if (onUser != null) ProfileButton(state.initials, onUser, action = "Open", cloud = state.cloud)
 }
 
 /** The name of the space chosen, or today. */

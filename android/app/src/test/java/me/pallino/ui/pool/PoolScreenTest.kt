@@ -1,6 +1,7 @@
 package me.pallino.ui.pool
 
 import me.pallino.logic.pool.PoolPlace
+import me.pallino.logic.sync.CloudLink
 import me.pallino.data.ProjectId
 import me.pallino.data.Project
 import me.pallino.ui.theme.Appearance
@@ -1035,6 +1036,23 @@ class PoolScreenTest {
         rule.onNodeWithContentDescription("Nothing to do").assertIsDisplayed()
         rule.onNodeWithText("Buy milk #groceries").assertDoesNotExist()
         shot("8-first")
+    }
+
+    @Test fun theRingAroundThePictureSaysHowPallinoCloudIsDoing() {
+        val s = PoolSample()
+        show(s)
+        val state = SemanticsProperties.StateDescription
+        rule.onNodeWithContentDescription("Profile").assert(SemanticsMatcher.keyNotDefined(state))
+        for ((link, said) in listOf(CloudLink.Online to "Connected to Pallino Cloud", CloudLink.Offline to "Offline", CloudLink.Trouble to "Not syncing with Pallino Cloud")) {
+            for (theme in listOf(ThemeMode.Light, ThemeMode.Dark)) {
+                Appearance.theme = theme
+                s.cloud.value = link
+                until { model.uiState.value.cloud == link }
+                rule.onNodeWithContentDescription("Profile").assert(SemanticsMatcher.expectValue(state, said))
+                shot("24-ring-${link.name}-${theme.name}")
+            }
+        }
+        Appearance.theme = ThemeMode.System
     }
 
     @Test fun withLargeTextNothingIsLost() {
