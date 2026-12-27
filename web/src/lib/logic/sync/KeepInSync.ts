@@ -43,8 +43,8 @@ export interface KeepInSyncDeps {
 	listen: (onEvent: (e: StreamEvent) => void, signal: AbortSignal) => Promise<void>;
 	/** Called after each write to the database here, with the tables it wrote. */
 	onLocalChange: (listener: (tables: Set<string>) => void) => () => void;
-	/** The tab came to the front, the network came back. */
-	onWake: (listener: () => void) => () => void;
+	/** The tab came to the front, or the network came back ([network]). */
+	onWake: (listener: (network: boolean) => void) => () => void;
 	timers?: { set: (f: () => void, ms: number) => unknown; clear: (t: unknown) => void };
 }
 
@@ -95,8 +95,10 @@ export class KeepInSync {
 				if (!this.signedIn || !SYNCED_TABLES.some((t) => tables.has(t))) return;
 				this.later(KeepInSync.DEBOUNCE_MS);
 			}),
-			this.deps.onWake(() => {
+			this.deps.onWake((network) => {
 				if (!this.signedIn) return;
+				// what couldn't be reached may be now
+				if (network && this.status.value.error?.kind === 'unreachable') this.set({ error: null });
 				this.retryMs = KeepInSync.FIRST_RETRY_MS;
 				void this.runSync();
 				if (!this.listening) this.listen();
@@ -210,12 +212,14 @@ export class KeepInSync {
 		this.listening = control;
 		void (async () => {
 			let wait = KeepInSync.FIRST_WAIT_MS;
+			let losses = 0;
 			while (!control.signal.aborted && this.signedIn) {
 				let lost = false;
 				await this.deps.listen((e) => {
 					if (e.kind === 'open') {
 						this.set({ live: true });
 						wait = KeepInSync.FIRST_WAIT_MS;
+						losses = 0;
 						// whatever happened while it wasn't listening
 						void this.runSync();
 					} else if (e.kind === 'revision') {
@@ -227,6 +231,8 @@ export class KeepInSync {
 				}, control.signal);
 				this.set({ live: false });
 				if (control.signal.aborted) return;
+				// once is a connection cut short; twice, a sync says whether the account can still be reached
+				if (lost && ++losses === 2) void this.runSync();
 				await new Promise((r) => this.timers.set(r as () => void, lost ? wait : KeepInSync.FIRST_WAIT_MS / 2));
 				if (lost) wait = Math.min(wait * 2, KeepInSync.MAX_WAIT_MS);
 			}

@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name":"no account", "signedIn":false, "ended":false, "network":true, "failed":false, "expected":"off" },
+    { "name":"no account and no network", "signedIn":false, "ended":false, "network":false, "failed":false, "expected":"off" },
+    { "name":"in step", "signedIn":true, "ended":false, "network":true, "failed":false, "expected":"online" },
+    { "name":"no network", "signedIn":true, "ended":false, "network":false, "failed":false, "expected":"offline" },
+    { "name":"no network, and so the last sync failed", "signedIn":true, "ended":false, "network":false, "failed":true, "expected":"offline" },
+    { "name":"the server doesn't answer", "signedIn":true, "ended":false, "network":true, "failed":true, "expected":"trouble" },
+    { "name":"the session ended", "signedIn":true, "ended":true, "network":true, "failed":false, "expected":"trouble" },
+    { "name":"the session ended, seen without a network", "signedIn":true, "ended":true, "network":false, "failed":false, "expected":"offline" }
+  ]
+}

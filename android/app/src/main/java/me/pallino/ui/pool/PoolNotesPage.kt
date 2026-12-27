@@ -48,7 +48,6 @@ import me.pallino.logic.pool.slug
 import me.pallino.ui.AppIcons
 import me.pallino.ui.notes.markdownText
 import me.pallino.ui.theme.Ink
-import me.pallino.ui.theme.bg
 import me.pallino.ui.theme.ink
 
 /** The notes at the right of the tasks, of the space and project chosen in the [pool], and what its line looks for in them. */
@@ -63,16 +62,17 @@ private fun PoolNotesPage(state: PoolNotesUiState, pool: PoolUiState, list: Lazy
     state.found?.let {
         return FoundNotes(it, state, pool.reading?.finding?.takeIf { f -> f.kind != PoolFinding.Kind.Near }?.tasks.orEmpty().size, onTasks) { n -> spaceOf(n)?.let { s -> PoolNoteRow(n, s, state.words) { onOpen(n.id) } } }
     }
-    val tint = pool.space?.bg ?: Ink.Surface
     LazyVerticalStaggeredGrid(
         // two on a phone, more where there is room; larger letters want wider cards
-        StaggeredGridCells.Adaptive(CARD_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)), Modifier.fillMaxSize().background(tint).statusBarsPadding().background(Ink.Surface), list,
+        StaggeredGridCells.Adaptive(CARD_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)), Modifier.fillMaxSize().spaceGlowAbove(pool.space) {
+            list.layoutInfo.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 }?.let { list.firstVisibleItemScrollOffset / it.size.height.toFloat() } ?: 1f
+        }.statusBarsPadding().background(Ink.Surface), list,
         contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = 72.dp), verticalItemSpacing = GAP, horizontalArrangement = Arrangement.spacedBy(GAP),
     ) {
         item("top", span = StaggeredGridItemSpan.FullLine) {
-            Column(Modifier.edgeToEdge(SIDE).background(tint)) {
-                Top(PoolPages.NOTES, pool, pool.space?.name ?: "Notes", notesSaid(state.count), Modifier)
-                NoteChips(state, pool, Modifier, onAction, onNotes)
+            Column(Modifier.edgeToEdge(SIDE).spaceGlow(pool.space)) {
+                PageHead(PoolPages.NOTES, pool.space, notesSaid(state.count))
+                NoteChips(state, pool, onAction, onNotes)
             }
         }
         if (state.count == 0) item("none", span = StaggeredGridItemSpan.FullLine) {
@@ -97,9 +97,9 @@ private fun Modifier.edgeToEdge(side: Dp) = layout { measurable, constraints ->
 
 /** What the notes can be narrowed to: a project, and the filters at the end. */
 @Composable
-private fun NoteChips(state: PoolNotesUiState, pool: PoolUiState, modifier: Modifier, onAction: (PoolAction) -> Unit, onNotes: (PoolNotesAction) -> Unit) {
+private fun NoteChips(state: PoolNotesUiState, pool: PoolUiState, onAction: (PoolAction) -> Unit, onNotes: (PoolNotesAction) -> Unit) {
     var filtering by rememberSaveable { mutableStateOf(false) }
-    ChipsRow(modifier, filtered = state.filters.any, onFilters = { filtering = true }) {
+    ChipsRow(filtered = state.filters.any, onFilters = { filtering = true }) {
         pool.tag?.let { t -> item("tag") { TagChip(t, pool, onAction, counted = false) } }
         if (pool.tag == null) items(pool.tags.filter { t -> t.projects.any { it.id in state.projects } }, key = { "#" + it.key }) { t ->
             Chip("#" + t.slug, { onAction(PoolAction.Went(pool.place.copy(tag = t.key))) }, ink = pool.spaceOf(t)?.ink ?: Ink.Text, said = "Only #${t.slug}")
