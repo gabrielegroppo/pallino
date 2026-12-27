@@ -5,11 +5,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.alpha
 import me.pallino.logic.prioLabel
 import me.pallino.logic.projectSlug
 import me.pallino.logic.timeWordFor
-import me.pallino.ui.pool.PageMark
+import me.pallino.ui.pool.PageHead
+import me.pallino.ui.pool.spaceGlow
+import me.pallino.ui.pool.spaceGlowAbove
 import me.pallino.ui.pool.PoolBeside
 import me.pallino.ui.pool.PoolPages
 import me.pallino.ui.pool.SpaceMark
@@ -155,20 +159,22 @@ fun TimelineScreen(
     }
     CompositionLocalProvider(LocalHours provides hours) {
         Column(Modifier.fillMaxSize().background(Ink.Surface)) {
-            val planned = plan.plannedMinutes.takeIf { it > 0 }?.let { "${durationLabel(it)} planned" }.orEmpty()
-            MonthBar(day, planned, toToday, beside)
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)) {
+            Column(Modifier.spaceGlowAbove(selectedSpace).statusBarsPadding().spaceGlow(selectedSpace)) {
+                PageHead(PoolPages.TIMELINE, selectedSpace, day.format(month)) { TodayButton(state.today, toToday) }
+                // the project chosen, under the name as on the pages beside
+                Box(Modifier.padding(horizontal = 16.dp)) { beside.chosen() }
                 // the week of the day shown, and the month under its handle
                 DayPicker(days, day, state.today, state::openOn, h) { onAction(TimelineAction.DayPicked(it)) }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.Line))
+            val under by remember { derivedStateOf { scroll.value > 0 } }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(if (under) Ink.Line else Color.Transparent))
 
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp),
+                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
             ) {
                 fun space(t: Task) = state.spaces[t.space] ?: Space("", 7, id = t.space)
                 if (plan.isEmpty) {
@@ -182,13 +188,15 @@ fun TimelineScreen(
                         modifier = Modifier.fillMaxWidth().padding(vertical = if (alone) 64.dp else 24.dp, horizontal = 24.dp),
                     )
                 }
+                // how long the tasks take, on the line of their times
+                val planned = plan.plannedMinutes.takeIf { it > 0 }?.let { "${durationLabel(it)} planned" }.orEmpty()
                 if (plan.allDay.isNotEmpty()) {
                     SectionTitle("All day")
                     plan.allDay.forEach { e -> AllDayRow(e, day, state) { openEvent(context, e) } }
                 }
                 if (plan.anytime.isNotEmpty()) {
                     var expanded by rememberSaveable(day, selectedSpace?.id, state.project?.id) { mutableStateOf(false) }
-                    SectionTitle("Anytime", left = plan.anytime.count { !it.done }, expanded = expanded) { expanded = !expanded }
+                    SectionTitle("Anytime", planned.takeIf { plan.timed.isEmpty() }.orEmpty(), left = plan.anytime.count { !it.done }, expanded = expanded) { expanded = !expanded }
                     if (expanded) plan.anytime.forEach { t ->
                         AnytimeRow(t, space(t), state, onOpen = { onOpenTask(t.id) }) { onAction(TimelineAction.Toggled(t.id)) }
                     }
@@ -196,7 +204,7 @@ fun TimelineScreen(
                 if (plan.timed.isNotEmpty()) {
                     val first = plan.timed.first().start
                     val last = plan.timed.maxOf { it.end?.takeIf { e -> e > it.start } ?: it.start }
-                    SectionTitle("Timeline", "${hours.full(first)} – ${hours.full(last)}")
+                    SectionTitle("Timeline", listOf("${hours.full(first)} – ${hours.full(last)}", planned).filter { it.isNotEmpty() }.joinToString(" · "))
                     Spacer(Modifier.height(8.dp))
                     plan.timeline.forEachIndexed { i, item ->
                         val top = i == 0
@@ -222,22 +230,8 @@ fun TimelineScreen(
     }
 }
 
+/** The month of the day shown, under the page's name. */
 private val month = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.ENGLISH)
-
-/** The month of the week shown (tapped, it goes back to today), what is planned on the [day], what the tasks are narrowed to. */
-@Composable
-private fun MonthBar(day: LocalDate, planned: String, onToday: () -> Unit, beside: PoolBeside) = Row(
-    Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 10.dp, top = 8.dp).heightIn(min = 48.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-) {
-    PageMark(PoolPages.TIMELINE)
-    Text(
-        day.format(month), color = Ink.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Go to today", onClick = onToday).semantics { heading() },
-    )
-    Text(planned, color = Ink.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-    beside.chosen()
-}
 
 private val clock = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 private val clockShort = DateTimeFormatter.ofPattern("h:mm", Locale.ENGLISH)
@@ -270,7 +264,7 @@ private fun SectionTitle(title: String, detail: String = "", left: Int = 0, expa
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(title, color = Ink.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(detail, color = Ink.Muted, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(detail, color = Ink.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (expanded != null) {
             TasksLeft(left, Ink.Muted)
             Icon(if (expanded) AppIcons.ChevronUp else AppIcons.ChevronDown, null, tint = Ink.Muted, modifier = Modifier.size(20.dp))

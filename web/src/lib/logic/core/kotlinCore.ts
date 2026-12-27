@@ -3,6 +3,7 @@ import {
 	QrImage,
 	RepeatSchedule,
 	TaskReminders,
+	cloudLink,
 	mergeNoteWords,
 	mergeText,
 	mostQrBytes,
@@ -16,7 +17,7 @@ import { DEFAULT_DAY_PARTS } from '$lib/data/settings/AppSettings';
 import { emptyTask, type Recurrence, type Reminder, type RepeatUnit } from '$lib/data/tasks/Task';
 import { dateLabel, dateOf, isValidDate, lengthOfMonth, partsOf, weekdayName } from '../time';
 import type { TaskMark } from '../tasks/TaskLanguage';
-import type { ParsedTask, TaskCore } from './TaskCore';
+import type { CloudLink, ParsedTask, TaskCore } from './TaskCore';
 
 const yearOf = (day: number) => partsOf(day).year;
 const calendarDay = (y: number, m: number, d: number) => (isValidDate(y, m, d) ? dateOf(y, m, d) : null);
@@ -117,6 +118,7 @@ function reading(text: string, p: AddReading): ParsedTask {
 
 /** The shared core, as the web's [TaskCore]. */
 export const kotlinCore: TaskCore = {
+	cloudLink: (signedIn, ended, network, failed) => cloudLink(signedIn, ended, network, failed) as CloudLink,
 	notes: {
 		merge: mergeText,
 		mergeWords: mergeNoteWords,

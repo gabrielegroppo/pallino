@@ -6,8 +6,10 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
 
 ## Com'è
 
-- **Una pagina sola**, senza titolo: in alto la sua icona, la data (o lo spazio scelto), che cosa c'è oggi in due parole e
-  le iniziali; sotto, le task.
+- **La testa è la stessa** nelle tre pagine (`PageHead`): il nome della pagina e, sotto, la data nelle task, il mese in
+  Timeline, quante sono nelle note. Con uno spazio scelto la testa resta com'è e dietro ha il suo colore, più forte in
+  cima e sfumato fino alla lista: il nome sembrava un tasto e toglieva il posto alla data, e la forma è già in basso e su
+  ogni riga. A destra le task hanno le iniziali e Timeline il giorno di oggi, che ci riporta; le note niente.
 - **Dove si è**: mentre si passa da una pagina all'altra, sopra la riga compaiono le tre icone, con quella della pagina
   accesa; un secondo dopo non ci sono più. Con la tastiera aperta il dito non cambia pagina.
 - **La lista** ha le task di tutti gli spazi, divise come si vuole: *Day*, *Project*, *Priority* e, se si condivide uno
@@ -81,7 +83,7 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
 - **A destra** (il dito verso sinistra) ci sono le note, a schede su due colonne (di più dove c'è posto), l'ultima scritta
   per prima. Una scheda ha come si chiama la nota, i suoi primi blocchi e, in fondo, la forma dello spazio con il
   `#progetto` (o il nome dello spazio) e il giorno, corto: *Today*, *Tue*, *18 Dec*. Si chiama con il nome che le è stato
-  dato o, senza, con la sua prima riga; se comincia con una lista, la lista basta. In alto c'è *Notes*, o lo spazio scelto, senza le iniziali (stanno sulle task).
+  dato o, senza, con la sua prima riga; se comincia con una lista, la lista basta. In alto non ci sono le iniziali (stanno sulle task).
   Lì la riga in basso cerca soltanto, nel testo intero delle note, e quello che trova è a righe, con le parole evidenziate;
   lo spazio e il progetto scelti sono gli stessi. Il + ne apre una vuota a
   tutto schermo, e se resta vuota non si tiene. Quello che si cerca si cerca anche fra le task (e al contrario): un bottone
@@ -146,7 +148,7 @@ un'altra (`savedTaskFilters`): le altre versioni le ignorano.
 `logic/pool/`: che cosa vuol dire una riga (`PoolLine`), che cosa c'è e dove va (`Pool`), come si divide (`PoolSection`), i
 numeri (`PoolStats`). `ui/pool/`: la lista (`PoolScreen`), la riga (`PoolLineBar`), il
 riquadro del + (`NewTaskSheet`), la voce (`Rambler`, con `RamblerPage`, `RamblerCard` e `RamblerCardSheet`), gli spazi in basso (`SpaceSwitch`), la pagina dietro le iniziali (`PoolProfilePage`), quello che la Timeline riceve dalla lista (`PoolBeside`), le
-note a destra (`PoolNotesPage`, con le schede di `PoolNoteCard` e il suo `PoolNotesViewModel`), le icone delle pagine (`PageMarks`) e la testa delle
+note a destra (`PoolNotesPage`, con le schede di `PoolNoteCard` e il suo `PoolNotesViewModel`), le icone delle pagine (`PageMarks`), la loro testa (`PageHead`) e quella delle
 altre (`PageTitle`). `ui/notes/NotePage.kt`: una nota. `ui/focus/FocusMode.kt`: Focus. `ui/App.kt` apre il pool per primo.
 
 Le pagine di prima (Home, Tasks, Search, Add, l'elenco delle note a schede) non sono più nel codice: sono nella storia di

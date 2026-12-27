@@ -19,6 +19,8 @@ function harness(results: SyncResult[] = []) {
 	let syncs = 0;
 	let cursor = 0;
 	let hear: ((e: StreamEvent) => void) | null = null;
+	let hangUp = () => {};
+	let wake: ((network: boolean) => void) | null = null;
 	/** While set, a sync goes on until it is let go. */
 	let held: Promise<void> | null = null;
 	const keeper = new KeepInSync({
@@ -31,9 +33,9 @@ function harness(results: SyncResult[] = []) {
 		},
 		pending: async () => pending,
 		cursor: async () => cursor,
-		listen: (onEvent) => ((hear = onEvent), new Promise(() => {})),
+		listen: (onEvent) => ((hear = onEvent), new Promise((r) => (hangUp = r))),
 		onLocalChange: (l) => ((changed = l), () => {}),
-		onWake: () => () => {},
+		onWake: (l) => ((wake = l), () => {}),
 		timers: {
 			set: (f, ms) => {
 				const t = { at: now + ms, f, id: nextId++ };
@@ -56,6 +58,13 @@ function harness(results: SyncResult[] = []) {
 		setPending: (v: boolean) => (pending = v),
 		setCursor: (v: number) => (cursor = v),
 		hear: (e: StreamEvent) => hear?.(e),
+		/** The listening is lost: the network went, or the server. */
+		async lose() {
+			hear?.({ kind: 'lost' });
+			hangUp();
+			await flush();
+		},
+		wake: (network: boolean) => wake?.(network),
 		/** The next syncs go on until what this gives is called. */
 		hold() {
 			let release = () => {};
@@ -176,6 +185,39 @@ describe('KeepInSync', () => {
 		letGo();
 		expect(await asked).toEqual({ kind: 'notSignedIn' });
 		expect(h.syncs).toBe(1);
+	});
+
+	it('the listening lost once says nothing; twice, a sync says whether the server is there', async () => {
+		const unreachable: SyncResult = { kind: 'failed', error: { kind: 'unreachable' } };
+		const h = harness([{ kind: 'synced' }, unreachable]);
+		h.keeper.start();
+		h.account.value = SIGNED_IN;
+		await h.flush();
+		await h.lose();
+		expect([h.syncs, h.keeper.status.value.error]).toEqual([1, null]);
+		await h.advance(KeepInSync.FIRST_WAIT_MS);
+		await h.lose();
+		expect([h.syncs, h.keeper.status.value.error]).toEqual([2, { kind: 'unreachable' }]);
+		// it is back: the listening opens again, and a sync clears it
+		await h.advance(2 * KeepInSync.FIRST_WAIT_MS);
+		h.hear({ kind: 'open' });
+		await h.flush();
+		expect([h.syncs, h.keeper.status.value.error]).toEqual([3, null]);
+	});
+
+	it('the network coming back forgets that the server was not reached without it; the tab coming back does not', async () => {
+		const h = harness([{ kind: 'failed', error: { kind: 'unreachable' } }]);
+		h.keeper.start();
+		h.account.value = SIGNED_IN;
+		await h.flush();
+		const letGo = h.hold();
+		h.wake(false);
+		expect(h.keeper.status.value.error).toEqual({ kind: 'unreachable' });
+		h.wake(true);
+		expect(h.keeper.status.value.error).toBeNull();
+		letGo();
+		await h.flush();
+		expect(h.keeper.status.value.phase).toBe('idle');
 	});
 
 	it('signing out stops everything', async () => {

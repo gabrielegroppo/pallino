@@ -40,6 +40,8 @@
 	--handle: #d3c8bb;
 	--neutral-container: #ede4d8;
 	--danger: #b3261e;
+	/* in step with Pallino Cloud: the same blue in every theme, lighter in the dark */
+	--online: #2f5fd0;
 	--toast: #1e1712;
 	--scrim: rgba(22, 18, 15, 0.55);
 	/* a chosen neutral control on the page (a segment, the main button of a dialog) */
@@ -102,6 +104,7 @@
 	--handle: #4e443b;
 	--neutral-container: #3a3129;
 	--danger: #ff8a80;
+	--online: #7ba2f5;
 	--toast: #3d342c;
 	--backdrop: #110e0b;
 	--outline: #7e7266;
@@ -379,6 +382,29 @@ input[type='checkbox'].toggle:checked {
 input[type='checkbox'].toggle:checked::after {
 	transform: translateX(18px) scale(1.2);
 	background: var(--on-pick, var(--on-accent));
+}
+
+/* the ring around the user's initials says how Pallino Cloud is doing (CloudLink); without an account there is none */
+[data-cloud] {
+	position: relative;
+}
+[data-cloud]::after {
+	content: '';
+	position: absolute;
+	inset: -4px;
+	border: 2px solid var(--ring, transparent);
+	border-radius: 50%;
+	pointer-events: none;
+	transition: border-color 0.2s ease;
+}
+[data-cloud='online'] {
+	--ring: var(--online);
+}
+[data-cloud='offline'] {
+	--ring: var(--outline);
+}
+[data-cloud='trouble'] {
+	--ring: var(--danger);
 }
 
 /* a row that scrolls sideways, without a bar: chips and tabs on a narrow screen */

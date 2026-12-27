@@ -148,7 +148,7 @@ internal fun TourPages(
                     val enterFocus = { focus = FocusVisit.Open }
                     PullForFocus(enterFocus, Modifier.weight(1f).fillMaxWidth()) {
                         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                            TourHeading(at, space?.name ?: "Tasks")
+                            PageHead(at, space, daySaid(today))
                             val hours24 = DateFormat.is24HourFormat(LocalContext.current)
                             for (section in poolSections(tasks.filter { space == null || it.space == space.id }, today)) {
                                 SectionLine(section.label(today)) { TasksLeft(section.tasks.size, Ink.Muted, section.isDone) }
@@ -263,15 +263,6 @@ private fun SwipeHint(label: String, direction: Direction, happy: Boolean, onCli
 }
 
 @Composable
-private fun TourHeading(page: Int, title: String) = Row(
-    Modifier.padding(start = 24.dp, top = 12.dp, bottom = 12.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-) {
-    PageMark(page)
-    Text(title, color = Ink.Text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-}
-
-@Composable
 private fun TourNotes(spaces: List<Space>, space: Space?, today: LocalDate) {
     val zone = LocalClock.current.zone
     val notes = remember {
@@ -282,7 +273,7 @@ private fun TourNotes(spaces: List<Space>, space: Space?, today: LocalDate) {
     }
     var open by remember { mutableStateOf<NoteHeader?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TourHeading(PoolPages.NOTES, space?.name ?: "Notes")
+        PageHead(PoolPages.NOTES, space, notesSaid(notes.size))
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for ((i, note) in notes.withIndex()) {
                 if (space == null || note.space == space.id) Box(Modifier.weight(1f)) {

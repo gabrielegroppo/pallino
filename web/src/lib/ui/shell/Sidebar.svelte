@@ -26,6 +26,7 @@
 		{ id: 'notes', label: 'Notes', icon: 'notes' }
 	] as const;
 	const said = $derived([vm.settings.firstName, vm.settings.lastName].filter(Boolean).join(' ') || 'You');
+	const youAre = $derived(vm.cloud ? `${said} · ${vm.cloud}` : said);
 	const fold = $derived(folded ? 'Open the sidebar' : 'Fold the sidebar');
 </script>
 
@@ -72,8 +73,8 @@
 		<button class="row quiet" onclick={openNewSpace} title={folded ? 'New space' : undefined}><Icon name="plus" size={18} /><span class="name">New space</span></button>
 	</div>
 
-	<a class="you" href="/you" aria-current={page.url.pathname === '/you' ? 'page' : undefined} title={folded ? said : undefined} aria-label={folded ? said : undefined}>
-		<span class="face" aria-hidden="true">{vm.initials}</span>
+	<a class="you" href="/you" aria-current={page.url.pathname === '/you' ? 'page' : undefined} title={folded ? youAre : undefined} aria-label={folded ? youAre : undefined}>
+		<span class="face" data-cloud={vm.link} aria-hidden="true">{vm.initials}</span>
 		<span class="who"><span class="name">{said}</span>{#if vm.cloud}<small>{vm.cloud}</small>{/if}</span>
 	</a>
 </nav>
