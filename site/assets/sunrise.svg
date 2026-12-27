@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="87" viewBox="0 0 200 87">
+  <title>Sunrise</title>
+  <defs>
+    <filter id="ink" x="-7%" y="-8%" width="114%" height="116%" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".054 .085" numOctaves="3" seed="12" result="fibres"/>
+      <feDisplacementMap in="SourceGraphic" in2="fibres" scale="2.25" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#ink)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <g stroke="#f8bb53" stroke-width="2.8">
+      <path d="M56 52 42 46m23-8L51 24m29 6-4-10M98 25l1-20m18 24 6-13m9 20 15-14m-5 30 14-7"/>
+      <path d="M48 51l-6-4m17-16-5-7m43-8 1-10m23 17 2-7m13 20 10-13" stroke-width="1.25"/>
+      <path d="M65 64C68 27 123 20 135 63Q103 59 65 64Z" fill="#f3b74e"/>
+    </g>
+    <path d="M85 50q2-4 5-1m16 0q2-4 5 0M95 53q3 6 8 0" stroke="#382a20" stroke-width="2.25"/>
+    <path d="M81 55l5-1m24 0 5 1" stroke="#ed7545" stroke-width="3.3"/>
+    <g stroke="#fff0d9" stroke-width="2.5">
+      <path d="M8 67Q93 58 193 66M44 74q41-3 72-1m15 2 25-1M78 83l38-1"/>
+      <path d="M13 68q31-5 55-4m28-1q19-3 53 0M60 75q22-4 43-2m33-1 45-1" stroke-width="1.2"/>
+    </g>
+  </g>
+</svg>

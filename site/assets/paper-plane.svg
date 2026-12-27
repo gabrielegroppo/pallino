@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="235" viewBox="0 0 300 235">
+  <title>Paper plane</title>
+  <defs>
+    <filter id="ink" x="-7%" y="-7%" width="114%" height="114%" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".054 .085" numOctaves="3" seed="12" result="fibres"/>
+      <feDisplacementMap in="SourceGraphic" in2="fibres" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 .99  0 0 0 0 .97  0 0 0 0 .93  0 0 0 .63 -.19"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+      <feComposite in2="SourceGraphic" operator="over"/>
+    </filter>
+    <pattern id="hatch" width="4" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(33)">
+      <path d="M1 0v6" stroke="#382a20" stroke-width="1.1" opacity=".7"/>
+    </pattern>
+  </defs>
+  <g filter="url(#ink)" stroke="#382a20" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" fill="none">
+    <path d="M10 175C30 215 98 208 88 179c-7-21-35-15-30 8 8 37 53 37 79-30" stroke-width="2.55" stroke-dasharray="7 7.5"/>
+    <g filter="url(#paper)">
+      <!-- Far wing and the two folds below the nose. -->
+      <path fill="#82a2e4" d="M54 68Q178 46 278 26L126 104Q90 89 54 68Z"/>
+      <path fill="#5376c0" d="M126 104Q202 63 278 26L139 150Z"/>
+      <path fill="url(#hatch)" stroke="none" d="m127 106 122-65-110 105Z"/>
+      <path fill="#ed8051" d="m139 150 14-37L278 26Z"/>
+      <path stroke-width="1.35" d="m146 141 24-23m-28 25 14-15"/>
+      <path stroke="none" fill="#fff3d4" d="m72 67 11-2 21 25-11-6ZM89 63l5-1 20 31-4-1Z"/>
+      <path d="M56 69q21 13 70 35l148-76" stroke-width="1.55"/>
+      <!-- Near wing with a coral band and a narrow pinstripe. -->
+      <path fill="#fff7df" d="M152 113Q219 66 278 26q-27 56-59 132Z"/>
+      <path fill="#f57d4b" stroke="none" d="m170 123 61-61-48 70Zm18 12 38-52-33 55Z"/>
+      <path fill="#f9cb6a" stroke="none" d="m198 141 20-30-14 34Z"/>
+      <path d="M154 112q61-42 124-86m-125 87 66 45q30-69 56-126" stroke-width="1.85"/>
+      <path d="m231 119 23-49m-96 43 29 19m6-53 40-26m-159 14 90-18" stroke-width="1.1" opacity=".68"/>
+      <path d="M206 148l19-19-8 26Z" fill="url(#hatch)" stroke="none"/>
+    </g>
+    <!-- Pencil strokes along the flight path. -->
+    <path d="m109 113-24 13m26-3-13 9m72 10-12 15m30-13-5 9" stroke-width="2.35"/>
+    <path d="M91 32q12 0 13-15 2 14 13 16-11 0-13 14-1-12-13-15Z" fill="#f6bd51" stroke-width="1.95"/>
+    <path d="M246 160q10-1 11-14 1 12 12 15-10 0-11 13-2-12-12-14Z" fill="#f6bd51" stroke-width="1.95"/>
+    <path d="M37 121q8-1 9-10 0 10 8 11-7 0-8 9-1-9-9-10Z" fill="#f6bd51" stroke-width="1.7"/>
+  </g>
+</svg>

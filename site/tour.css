@@ -1,0 +1,259 @@
+.day-tour, .feature {
+  padding-block: clamp(56px, 6.4vw, 96px);
+}
+
+.day-tour, .feature {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.17fr;
+  gap: 7%;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
+.day-intro p, .feature-text p, .notes-tour p {
+  color: var(--muted);
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.55;
+  text-wrap: pretty;
+  margin: 20px 0 0;
+}
+
+.day-intro .day-hint {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--ink);
+  font: italic 500 clamp(20px, 1.6vw, 24px)/1.2 "Newsreader", Georgia, serif;
+  text-wrap: balance;
+  margin-top: 30px;
+}
+
+.day-hint svg { width: 64px; height: auto; flex: none; }
+
+/* An example day. The shapes and colours come from Web's spaceShapes and palettes. */
+.day-sheet {
+  background: #fffcf8;
+  border: 1px solid var(--line);
+  padding: clamp(20px, 2.5vw, 36px);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px -22px #59412227, 0 4px 12px #59412208;
+  min-width: 0;
+}
+
+[data-space="0"] { --space: #2f5fd0; --tint: #dce6fb; }
+[data-space="1"] { --space: #b25400; --tint: #fde5cf; }
+[data-space="2"] { --space: #b3135f; --tint: #fadcea; }
+
+.day-header, .day-task, .space-filter, .space-filter button {
+  display: flex;
+  align-items: center;
+}
+
+.day-header { justify-content: space-between; }
+.day-header h3 { font-size: 26px; letter-spacing: -.04em; margin: 0; }
+.day-count, .day-task time { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.space-filter { margin: 16px 0 12px; flex-wrap: wrap; gap: 6px; }
+
+.space-filter button {
+  gap: 6px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 50px;
+  background: #f2ede5;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 580;
+  line-height: 1.2;
+  transition: background .18s, color .18s;
+}
+
+.space-filter svg { width: 15px; height: 15px; fill: var(--space); stroke: none; }
+.space-filter [aria-pressed="false"]:hover {
+  background: var(--tint, #ece4d9);
+}
+.space-filter [aria-pressed="true"] {
+  color: white;
+  background: var(--space, var(--ink));
+}
+
+.space-filter [aria-pressed="true"] svg { fill: currentColor; }
+
+/* Keep the ruled page the same height when looking at one space. */
+.day-list {
+  --row: 54px;
+  min-height: calc(5 * var(--row));
+  display: flex;
+  flex-direction: column;
+}
+.day-list::after {
+  content: "";
+  flex: 1;
+  background: repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), #eae4da calc(var(--row) - 1px) var(--row));
+}
+
+.day-task {
+  width: 100%;
+  min-height: var(--row);
+  gap: 14px;
+  text-align: left;
+  background: transparent;
+  padding: 5px 0;
+  border: none;
+  border-bottom: 1px solid #eae4da;
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -.015em;
+}
+
+.day-task[hidden] { display: none; }
+.day-task time { margin-left: auto; font-size: .85em; }
+.day-task svg { width: 24px; height: 24px; flex: none; overflow: visible; }
+.day-task use { fill: var(--tint); stroke: var(--space); transition: fill .16s; }
+.day-task path { stroke: transparent; stroke-width: 2.5; }
+.day-task[aria-pressed="true"] span { color: var(--muted); text-decoration: line-through; }
+.day-task[aria-pressed="true"] use { fill: var(--space); }
+.day-task[aria-pressed="true"] path { stroke: white; }
+@media (hover:hover) {
+  .day-task[aria-pressed="false"]:hover path { stroke: var(--space); }
+}
+
+/* What Pallino does that others don't: words on one side, the app on the other. */
+.tinted { background: #f1ebe2; }
+.day-tour + .feature { padding-top: clamp(16px, 2vw, 30px); }
+.feature { grid-template-columns: 1.12fr 1fr; }
+.feature-reversed { grid-template-columns: 1fr 1.12fr; }
+.feature-reversed .feature-phone { grid-area: 1 / 1; }
+.feature-text .feature-note { font-size: 15px; line-height: 1.5; margin-top: 26px; }
+.feature-text .guide { margin-top: 18px; }
+.feature-text .guide + .feature-note { margin-top: 6px; }
+.feature-phone { display: grid; justify-items: center; gap: 18px; }
+.feature-phone .pixel { width: clamp(232px, 21vw, 274px); }
+.pixel video { display: block; width: 100%; height: auto; }
+
+/* Each picture goes up to the bars drawn around it. */
+.rambler-screen .pixel-display { background: #f3eee7; }
+.focus-screen .pixel-display { background: #ece4d9; }
+.notes-screen .pixel-status { background: #dfe7fb; }
+
+.video-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 50px;
+  font-size: 15px;
+  font-weight: 590;
+}
+.video-toggle[hidden] { display: none; }
+.video-toggle:hover { background: #e6dccf; }
+.video-toggle svg { width: 18px; height: 18px; }
+.video-toggle .play { fill: currentColor; }
+.video-toggle.playing .play, .video-toggle:not(.playing) .pause { display: none; }
+.video-toggle .pause { stroke-width: 3.4; }
+
+/* What matters in a space, as written there. */
+.space-words { display: grid; gap: 12px; margin-top: 30px; }
+.space-words figure { background: var(--tint); border-radius: 18px; padding: 16px 20px 18px; }
+.space-words figcaption { display: flex; align-items: center; gap: 8px; color: var(--space); font-size: 15px; font-weight: 640; }
+.space-words figcaption svg { width: 17px; height: 17px; fill: var(--space); stroke: none; }
+.space-words blockquote {
+  margin: 6px 0 0;
+  font: italic 500 clamp(19px, 1.6vw, 22px)/1.3 "Newsreader", Georgia, serif;
+  text-wrap: pretty;
+}
+
+/* Notes, on the web and on the phone */
+.notes-tour { padding-block: clamp(56px, 6.4vw, 96px); text-align: center; }
+.notes-tour p { max-width: 41em; margin-inline: auto; text-wrap: balance; }
+.web-pair {
+  display: grid;
+  grid-template-columns: 78fr 22fr;
+  gap: 3%;
+  max-width: 1080px;
+  margin: 48px auto 0;
+  align-items: center;
+}
+.web-pair .pixel { width: 100%; }
+.web-window {
+  border-radius: clamp(10px, 1.6vw, 20px);
+  background: #f4efe9;
+  border: 1px solid #d5cbbd;
+  box-shadow: 0 24px 55px -20px #49322232, 0 4px 12px #4932220d;
+  overflow: hidden;
+}
+.web-bar {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  font-size: clamp(11px, 1vw, 14px);
+  color: var(--muted);
+  padding: .8em 1.25em;
+  border-bottom: 1px solid var(--line);
+}
+.web-bar i { width: .7em; height: .7em; border-radius: 50%; background: #e99885; }
+.web-bar i:nth-child(2) { background: #e6be72; }
+.web-bar i:nth-child(3) { background: #89b397; }
+.web-bar span { display: inline-flex; gap: .4em; align-items: center; margin-inline: auto; padding-right: 3.45em; }
+.web-bar svg { width: 1em; height: 1em; }
+
+/* An assistant, and what its key allows */
+.assistant-example { display: grid; gap: 12px; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.45; }
+.assistant-example > p { max-width: 86%; margin: 0; padding: 13px 19px; border-radius: 22px; text-wrap: pretty; }
+.ask { justify-self: end; background: var(--ink); color: var(--paper); border-bottom-right-radius: 6px !important; }
+.answer { justify-self: start; background: #efe8dd; border-bottom-left-radius: 6px !important; }
+.key-card {
+  margin-top: 18px;
+  background: #fffcf8;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: clamp(18px, 2vw, 26px);
+  box-shadow: 0 24px 60px -22px #59412227, 0 4px 12px #59412208;
+}
+.key-card h3 { font-size: 19px; letter-spacing: -.03em; margin: 0 0 8px; }
+.key-card ul { list-style: none; margin: 0; padding: 0; }
+.key-card li { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 8px 0; }
+.key-card li + li { border-top: 1px solid #eae4da; }
+.key-card svg { width: 20px; height: 20px; fill: var(--space); stroke: none; }
+.key-card b { font-weight: 560; font-size: 16px; }
+.key-card span { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin-left: auto; }
+.key-card i { font-style: normal; font-size: 14px; font-weight: 560; color: var(--space); background: var(--tint); padding: 4px 11px; border-radius: 50px; }
+.key-card em { font-style: normal; font-size: 14px; color: var(--muted); }
+
+@media (max-width: 1000px) {
+  .space-filter button { padding: 9px 10px; font-size: 13px; }
+  .day-tour, .feature { grid-template-columns: 1fr 1.2fr; gap: 5%; }
+  .feature:has(.feature-phone) { grid-template-columns: 1.2fr 1fr; }
+  .feature-reversed:has(.feature-phone) { grid-template-columns: 1fr 1.2fr; }
+  .day-hint svg { width: 40px; }
+}
+
+@media (max-width: 800px) {
+  .day-tour, .feature, .feature:has(.feature-phone) { grid-template-columns: 1fr; gap: 36px; max-width: 540px; }
+  .day-intro .day-hint { margin-top: 18px; }
+  .day-hint svg { transform: rotate(85deg); width: 36px; }
+  .feature-reversed .feature-phone { grid-area: auto; }
+  .feature-phone .pixel { width: min(268px, 74vw); }
+  .web-pair { margin-top: 34px; }
+}
+
+@media (max-width: 570px) {
+  .day-sheet { padding: 18px 15px; border-radius: 18px; }
+  .day-header h3 { font-size: 22px; }
+  .day-count { font-size: 13px; }
+  .day-task { gap: 9px; font-size: 15px; }
+  .day-task svg { width: 21px; height: 21px; }
+  .day-list { min-height: 0; }
+  .space-filter { gap: 4px; }
+  .space-filter button { font-size: 13px; padding: 10px 8px; gap: 4px; }
+  .space-filter svg { width: 13px; height: 13px; }
+  .web-pair { display: block; }
+  .web-pair .pixel { width: min(56vw, 230px); margin: 22px auto 0; }
+}
+
+@media (max-width: 410px), (min-width: 801px) and (max-width: 910px) {
+  .space-filter { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .space-filter button { justify-content: center; }
+}
