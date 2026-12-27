@@ -243,7 +243,7 @@ swipe la porta alla settimana prima o dopo. Sotto, una **maniglia**: tirata giù
 per i mesi prima e dopo (anche con uno swipe) e gli stessi punti; un giorno toccato si apre e il mese resta aperto,
 per guardarne un altro: la maniglia, spinta su o toccata, lo richiude. A oggi si torna
 toccandolo, cerchiato, o da qualunque settimana e mese con il **foglio di calendario** in alto a destra, che ha il numero di
-oggi. Con uno spazio scelto il mese è accanto ai giorni ("Dec"): un tocco lo apre. Un nuovo giorno riparte da oggi. Gli
+oggi. Un nuovo giorno riparte da oggi. Gli
 eventi dei calendari si leggono una settimana alla volta. Le ripetizioni compaiono
 solo al loro prossimo giorno. Nella barra in basso va dopo Focus; chi aveva già scelto l'ordine delle schede la trova in
 fondo e la sposta o la nasconde da Profilo → *Navigation*.

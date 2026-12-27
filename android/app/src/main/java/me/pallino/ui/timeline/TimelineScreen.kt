@@ -12,6 +12,8 @@ import me.pallino.logic.prioLabel
 import me.pallino.logic.projectSlug
 import me.pallino.logic.timeWordFor
 import me.pallino.ui.pool.PageHead
+import me.pallino.ui.pool.spaceGlow
+import me.pallino.ui.pool.spaceGlowAbove
 import me.pallino.ui.pool.PoolBeside
 import me.pallino.ui.pool.PoolPages
 import me.pallino.ui.pool.SpaceMark
@@ -89,7 +91,6 @@ import me.pallino.ui.AppIcons
 import me.pallino.ui.common.TopOnNewChoice
 import me.pallino.ui.theme.Ink
 import me.pallino.ui.theme.PageHeader
-import me.pallino.ui.theme.bg
 import me.pallino.ui.theme.container
 import me.pallino.ui.theme.ink
 import me.pallino.ui.theme.main
@@ -158,12 +159,13 @@ fun TimelineScreen(
     }
     CompositionLocalProvider(LocalHours provides hours) {
         Column(Modifier.fillMaxSize().background(Ink.Surface)) {
-            val tint = selectedSpace?.bg ?: Ink.Surface
-            PageHead(PoolPages.TIMELINE, selectedSpace, day.format(month), Modifier.background(tint).statusBarsPadding()) { TodayButton(state.today, toToday) }
-            // the project chosen, under the name as on the pages beside
-            Box(Modifier.fillMaxWidth().background(tint).padding(horizontal = 16.dp)) { beside.chosen() }
-            // the week of the day shown, and the month under its handle; a space's name has the place of the month's
-            DayPicker(days, day, state.today, state::openOn, h, tint, monthToo = selectedSpace != null) { onAction(TimelineAction.DayPicked(it)) }
+            Column(Modifier.spaceGlowAbove(selectedSpace).statusBarsPadding().spaceGlow(selectedSpace)) {
+                PageHead(PoolPages.TIMELINE, selectedSpace, day.format(month)) { TodayButton(state.today, toToday) }
+                // the project chosen, under the name as on the pages beside
+                Box(Modifier.padding(horizontal = 16.dp)) { beside.chosen() }
+                // the week of the day shown, and the month under its handle
+                DayPicker(days, day, state.today, state::openOn, h) { onAction(TimelineAction.DayPicked(it)) }
+            }
             val under by remember { derivedStateOf { scroll.value > 0 } }
             Box(Modifier.fillMaxWidth().height(1.dp).background(if (under) Ink.Line else Color.Transparent))
 

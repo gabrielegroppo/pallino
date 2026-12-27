@@ -18,28 +18,27 @@ private val DarkSurface = Color(0xFF16120F)
  * The tones a space is drawn with. [main] is the same in both themes; the dark theme's tones are mixed from it
  * and the dark page ([Ink.Surface]), and stay at 6.5:1 or more for text (checked for every palette).
  */
-data class Palette(val main: Color, val container: Color, val bg: Color, val dark: Color) {
+data class Palette(val main: Color, val container: Color, val dark: Color) {
     val darkContainer = lerp(DarkSurface, main, 0.30f)
-    val darkBg = lerp(DarkSurface, main, 0.14f)
     val darkInk = lerp(main, Color.White, 0.55f)
 }
 
 val Palettes = listOf(
-    Palette(Color(0xFF2F5FD0), Color(0xFFDCE6FB), Color(0xFFF4F7FE), Color(0xFF14307A)), // blue
-    Palette(Color(0xFFB25400), Color(0xFFFDE5CF), Color(0xFFFFF8F2), Color(0xFF5E2C00)), // orange
-    Palette(Color(0xFFB3135F), Color(0xFFFADCEA), Color(0xFFFEF6FA), Color(0xFF670A37)), // magenta
-    Palette(Color(0xFF1B7F3B), Color(0xFFD5F0DC), Color(0xFFF3FBF5), Color(0xFF0B4220)), // green
-    Palette(Color(0xFF6A3FC8), Color(0xFFE6DDFA), Color(0xFFF8F5FE), Color(0xFF341A73)), // purple
-    Palette(Color(0xFF00787A), Color(0xFFCDEFEF), Color(0xFFF1FAFA), Color(0xFF003F40)), // teal
-    Palette(Color(0xFFC62828), Color(0xFFFADBD8), Color(0xFFFEF5F4), Color(0xFF6B1010)), // red
-    Palette(Color(0xFF505866), Color(0xFFE2E5EA), Color(0xFFF6F7F9), Color(0xFF262B33)), // slate
+    Palette(Color(0xFF2F5FD0), Color(0xFFDCE6FB), Color(0xFF14307A)), // blue
+    Palette(Color(0xFFB25400), Color(0xFFFDE5CF), Color(0xFF5E2C00)), // orange
+    Palette(Color(0xFFB3135F), Color(0xFFFADCEA), Color(0xFF670A37)), // magenta
+    Palette(Color(0xFF1B7F3B), Color(0xFFD5F0DC), Color(0xFF0B4220)), // green
+    Palette(Color(0xFF6A3FC8), Color(0xFFE6DDFA), Color(0xFF341A73)), // purple
+    Palette(Color(0xFF00787A), Color(0xFFCDEFEF), Color(0xFF003F40)), // teal
+    Palette(Color(0xFFC62828), Color(0xFFFADBD8), Color(0xFF6B1010)), // red
+    Palette(Color(0xFF505866), Color(0xFFE2E5EA), Color(0xFF262B33)), // slate
 )
 
 /** Imports and shared spaces can exceed the number of colours available in the picker. */
 private fun extraPalette(index: Int): Palette {
     val hue = ((index * 137.508 + 195) % 360).toFloat()
     val main = Color.hsv(hue, 0.88f - (index % 4) * 0.08f, 0.45f + (index % 3) * 0.025f)
-    return Palette(main, lerp(main, Color.White, 0.82f), lerp(main, Color.White, 0.95f), lerp(main, Color.Black, 0.45f))
+    return Palette(main, lerp(main, Color.White, 0.82f), lerp(main, Color.Black, 0.45f))
 }
 
 private val Space.tones get() = Palettes.getOrNull(palette) ?: extraPalette((palette - Palettes.size).coerceAtLeast(0))
@@ -47,13 +46,10 @@ private val Space.tones get() = Palettes.getOrNull(palette) ?: extraPalette((pal
 /** The space's colour: headers, dots, filled buttons (with white on them). */
 val Space.main get() = tones.main
 
-/** A tint for chips, cards and the chosen tab: pale on the light page, deep on the dark one. */
+/** A tint for chips, cards and the top of the pages, where it fades: pale on the light page, deep on the dark one. */
 val Space.container get() = if (Appearance.dark) tones.darkContainer else tones.container
 
-/** A fainter tint, for large areas. */
-val Space.bg get() = if (Appearance.dark) tones.darkBg else tones.bg
-
-/** Text and icons in the space's colour on [container], [bg] or the page. */
+/** Text and icons in the space's colour on [container] or the page. */
 val Space.ink get() = if (Appearance.dark) tones.darkInk else tones.dark
 
 /** A deep shade, for text on a white pill drawn over [main]: the same in both themes, like the pill. */

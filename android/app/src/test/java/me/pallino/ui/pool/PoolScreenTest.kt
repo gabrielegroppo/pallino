@@ -212,10 +212,9 @@ class PoolScreenTest {
         shot("3-spaces")
         rule.onNodeWithText("Rotaract").performClick()
         inSpace("Rotaract")
-        // its name is where the day was
+        // the top stays as it was, in its colour: only read aloud it says its name
         rule.onNode(hasText("Tasks") and isHeading()).assertIsDisplayed()
-        rule.onNodeWithText("Rotaract").assertIsDisplayed()
-        rule.onAllNodesWithText("Wednesday 23 December").assertCountEquals(0)
+        rule.onNode(hasText("Wednesday 23 December") and hasContentDescription("Rotaract, Wednesday 23 December")).assertIsDisplayed()
         rule.onAllNodesWithText("Finish chapter 3").assertCountEquals(0)
         rule.onNodeWithContentDescription("Profile").assertIsDisplayed()
         // gone to one, the others are away
@@ -250,8 +249,7 @@ class PoolScreenTest {
         until { rule.onAllNodesWithText("The days", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(s.club.id, s.task("Buy balloons").space)
         swipe(right = false)
-        rule.onNode(hasText("Tasks") and isHeading()).assertIsDisplayed()
-        rule.onNodeWithText("Rotaract").assertIsDisplayed()
+        rule.onNode(hasText("Wednesday 23 December") and hasContentDescription("Rotaract, Wednesday 23 December")).assertIsDisplayed()
         rule.onNodeWithText("Buy balloons").assertIsDisplayed()
         // a project opened from the days shows its tasks; the days then are of it, until its name is taken off
         swipe(right = true)
@@ -428,9 +426,8 @@ class PoolScreenTest {
         space("All spaces").performClick()
         rule.onNodeWithText("University").performClick()
         inSpace("University")
-        // the space's name is where how many they are was
-        until { rule.onAllNodesWithText("3 notes").fetchSemanticsNodes().isEmpty() }
-        rule.onNodeWithText("University").assertIsDisplayed()
+        shows("2 notes")
+        rule.onNode(hasText("2 notes") and hasContentDescription("University, 2 notes")).assertIsDisplayed()
         rule.onAllNodesWithText("The plumber's number is on the boiler itself.").assertCountEquals(0)
         shot("17-notes-space")
         back()

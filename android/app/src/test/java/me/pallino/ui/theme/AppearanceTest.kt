@@ -80,6 +80,21 @@ class AppearanceTest {
         Appearance.noteFont = NoteFont.Theme
     }
 
+    /** The day under a page's name and the ring at its right are on the space's colour, where it is at its strongest. */
+    @Test
+    fun theTopOfAPageReadsOnEverySpaceColour() {
+        listOf(ThemeMode.Light, ThemeMode.Dark).forEach { theme ->
+            Appearance.theme = theme
+            Palettes.indices.forEach { i ->
+                assertTrue("name, palette $i, $theme", contrast(Ink.Text, Space("S", i).container) >= 7f)
+                assertTrue("day, palette $i, $theme", contrast(Ink.Muted, Space("S", i).container) >= 4.5f)
+                // Pallino Cloud's ring around the user's picture: connected, and something is wrong
+                assertTrue("connected, palette $i, $theme", contrast(Ink.Online, Space("S", i).container) >= 4f)
+                assertTrue("trouble, palette $i, $theme", contrast(Ink.Danger, Space("S", i).container) >= 4f)
+            }
+        }
+    }
+
     @Test
     fun everySpaceColourReadsInTheDarkTheme() {
         assertEquals(PALETTE_COUNT, Palettes.size)
@@ -87,7 +102,6 @@ class AppearanceTest {
         Palettes.indices.forEach { i ->
             val s = Space("S", i)
             assertTrue("ink on container, palette $i", contrast(s.ink, s.container) >= 6.5f)
-            assertTrue("ink on bg, palette $i", contrast(s.ink, s.bg) >= 6.5f)
             assertTrue("ink on the page, palette $i", contrast(s.ink, Ink.Surface) >= 6.5f)
             assertTrue("ink on a chip, palette $i", contrast(s.ink, Ink.Chip) >= 6.5f)
             assertTrue("text on container, palette $i", contrast(Ink.Text, s.container) >= 7f)

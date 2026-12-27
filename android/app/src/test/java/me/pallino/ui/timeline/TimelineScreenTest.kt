@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeRight
@@ -103,13 +104,9 @@ class TimelineScreenTest {
         rule.onNodeWithContentDescription("Now, 11:40 AM").assertDoesNotExist()
     }
 
-    @Test fun aSpaceHasThePlaceOfTheMonthWhichIsBesideItsDays() {
+    @Test fun aSpaceIsReadAloudBeforeTheMonth() {
         rule.setContent { PallinoTheme { TimelineScreen(TimelineSamples.state(day.atTime(11, 40), space = TimelineSamples.university), {}, beside = beside) } }
-        rule.onNodeWithText("University").assertIsDisplayed()
-        months("November 2026", 0)
-        rule.onNodeWithContentDescription("November 2026").performClick()
-        months("November 2026", 1)
-        rule.onNodeWithContentDescription("Previous month").assertIsDisplayed()
+        rule.onNode(hasText("November 2026") and hasContentDescription("University, November 2026")).assertIsDisplayed()
     }
 
     @Test fun theOtherSpacesTakeTheirTimeButCannotBeTicked() {
@@ -122,7 +119,7 @@ class TimelineScreenTest {
             }
         }
         // the tasks don't say the space they are all in; the others' have the shape of theirs
-        rule.onAllNodesWithText("University").assertCountEquals(1) // at the top
+        rule.onAllNodesWithText("University").assertCountEquals(0)
         rule.onAllNodesWithContentDescription("Personal").onFirst().assertExists()
         rule.onAllNodesWithText("#Thesis").onFirst().assertExists()
         rule.onNodeWithContentDescription("Done: Write chapter 3").assertExists()

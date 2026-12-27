@@ -92,7 +92,6 @@ import me.pallino.ui.SwipeRow
 import me.pallino.ui.Toaster
 import me.pallino.ui.common.EmptyDesert
 import me.pallino.ui.theme.Ink
-import me.pallino.ui.theme.bg
 import me.pallino.ui.theme.container
 import me.pallino.ui.theme.ink
 import me.pallino.ui.theme.main
@@ -295,7 +294,6 @@ private fun PoolList(
     onAction: (PoolAction) -> Unit,
 ) {
     val today = LocalToday.current
-    val tint = state.space?.bg ?: Ink.Surface
     val ahead = headRows(state)
     LaunchedEffect(state.added, state.sections) {
         val at = state.added?.let { rowOf(state, it, ahead) } ?: return@LaunchedEffect
@@ -303,12 +301,16 @@ private fun PoolList(
         list.animateScrollToItem((at - 2).coerceAtLeast(0))
         onAction(PoolAction.AddedShown)
     }
-    PullForFocus(onFocus, Modifier.fillMaxSize().background(tint).statusBarsPadding()) {
+    PullForFocus(onFocus, Modifier.fillMaxSize().spaceGlowAbove(state.space) {
+        list.layoutInfo.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 }?.let { list.firstVisibleItemScrollOffset / it.size.toFloat() } ?: 1f
+    }.statusBarsPadding()) {
         LazyColumn(Modifier.fillMaxSize().background(Ink.Surface), list, contentPadding = PaddingValues(bottom = 72.dp)) {
             item("top") {
-                PageHead(PoolPages.TASKS, state.space, daySaid(state.today), Modifier.background(tint), end = { ProfileButton(state.initials, onUser, action = "Open", cloud = state.cloud) })
+                Column(Modifier.spaceGlow(state.space)) {
+                    PageHead(PoolPages.TASKS, state.space, daySaid(state.today)) { ProfileButton(state.initials, onUser, action = "Open", cloud = state.cloud) }
+                    if (!state.isNew) GroupingsRow(state, onAction)
+                }
             }
-            if (!state.isNew) item("groupings") { GroupingsRow(state, onAction, Modifier.background(tint)) }
             if (state.isNew) item("new") { NothingToDo(Modifier.fillParentMaxHeight(0.7f)) }
             else if (state.filters.any && state.sections.isEmpty()) item("clear") { NothingFiltered("No task is like that here.") { onAction(PoolAction.Filtered(TaskFilters())) } }
             else if (state.sections.all { it.isDone }) item("clear") { NothingToDo() }
@@ -324,8 +326,8 @@ private fun PoolList(
 
 /** How many rows are over the first section. */
 private fun headRows(state: PoolUiState): Int =
-    // the top, then what the list is divided by or, with nothing written yet, the picture that says so
-    2 + (if (!state.isNew && state.sections.all { it.isDone }) 1 else 0)
+    // the top, then the picture that says there is nothing to do
+    1 + (if (state.isNew || state.sections.all { it.isDone }) 1 else 0)
 
 private fun shownRows(s: PoolSection, state: PoolUiState): Int = if (s.isDone && !state.showDone) 0 else s.tasks.size
 
@@ -347,9 +349,9 @@ private fun railStops(state: PoolUiState, ahead: Int): List<RailStop> {
 
 /** What the list can be divided by, the one it is standing out; before them the project it is narrowed to, which a tap leaves. */
 @Composable
-private fun GroupingsRow(state: PoolUiState, onAction: (PoolAction) -> Unit, modifier: Modifier) {
+private fun GroupingsRow(state: PoolUiState, onAction: (PoolAction) -> Unit) {
     var filtering by rememberSaveable { mutableStateOf(false) }
-    ChipsRow(modifier, filtered = state.filters.any, onFilters = { filtering = true }) {
+    ChipsRow(filtered = state.filters.any, onFilters = { filtering = true }) {
         state.tag?.let { t -> item("tag") { TagChip(t, state, onAction) } }
         items(state.groupings, key = { it.key }) { g ->
             val on = g == state.grouping
@@ -361,7 +363,7 @@ private fun GroupingsRow(state: PoolUiState, onAction: (PoolAction) -> Unit, mod
 
 /** The chips over a list, which scroll, and at their right the way to its filters, under the user's picture. */
 @Composable
-internal fun ChipsRow(modifier: Modifier, filtered: Boolean, onFilters: () -> Unit, chips: LazyListScope.() -> Unit) = Row(modifier.fillMaxWidth().padding(end = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun ChipsRow(filtered: Boolean, onFilters: () -> Unit, chips: LazyListScope.() -> Unit) = Row(Modifier.fillMaxWidth().padding(end = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = chips)
     FilterButton(filtered, onFilters)
 }

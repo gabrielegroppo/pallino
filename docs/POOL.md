@@ -7,8 +7,9 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
 ## Com'è
 
 - **La testa è la stessa** nelle tre pagine (`PageHead`): il nome della pagina e, sotto, la data nelle task, il mese in
-  Timeline, quante sono nelle note. Con uno spazio scelto lì c'è il suo nome, e la testa ha il suo colore. A destra le task
-  hanno le iniziali e Timeline il giorno di oggi, che ci riporta; le note niente.
+  Timeline, quante sono nelle note. Con uno spazio scelto la testa resta com'è e dietro ha il suo colore, più forte in
+  cima e sfumato fino alla lista: il nome sembrava un tasto e toglieva il posto alla data, e la forma è già in basso e su
+  ogni riga. A destra le task hanno le iniziali e Timeline il giorno di oggi, che ci riporta; le note niente.
 - **Dove si è**: mentre si passa da una pagina all'altra, sopra la riga compaiono le tre icone, con quella della pagina
   accesa; un secondo dopo non ci sono più. Con la tastiera aperta il dito non cambia pagina.
 - **La lista** ha le task di tutti gli spazi, divise come si vuole: *Day*, *Project*, *Priority* e, se si condivide uno

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -63,7 +62,6 @@ import androidx.compose.ui.unit.sp
 import me.pallino.logic.dateLabel
 import me.pallino.logic.mondayOf
 import me.pallino.ui.AppIcons
-import me.pallino.ui.theme.Appearance
 import me.pallino.ui.theme.Header
 import me.pallino.ui.theme.Ink
 import kotlinx.coroutines.launch
@@ -109,13 +107,11 @@ internal fun rememberDayPickerState(shown: LocalDate): DayPickerState {
  * The days at the top of Timeline: the week of the day [shown], from Monday, swiped to the weeks before and after it;
  * pulled down by its handle (or with a tap on it), the month, with its arrows. A day tapped is shown, and the month
  * stays open to look at another one: the handle closes it. A dot under a day: open tasks on it ([openOn]). Today is
- * circled while another day is shown: a tap on it goes back to it, as [TodayButton] does from any week. Behind the days there is [tint], the page's top; with
- * [monthToo] the week has the name of its month before it, which opens the month.
+ * circled while another day is shown: a tap on it goes back to it, as [TodayButton] does from any week.
  */
 @Composable
 internal fun DayPicker(
-    state: DayPickerState, shown: LocalDate, today: LocalDate, openOn: (LocalDate) -> Int, h: Header, tint: Color, monthToo: Boolean,
-    onPick: (LocalDate) -> Unit,
+    state: DayPickerState, shown: LocalDate, today: LocalDate, openOn: (LocalDate) -> Int, h: Header, onPick: (LocalDate) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     // a day picked elsewhere (the month, the tab tapped again): its week comes along
@@ -124,15 +120,12 @@ internal fun DayPicker(
     LaunchedEffect(state.monthly) { if (state.monthly) state.months.scrollToPage(monthPage(shown)) }
     Column(Modifier.fillMaxWidth()) {
         AnimatedContent(
-            state.monthly, Modifier.background(tint).padding(horizontal = 12.dp),
+            state.monthly, Modifier.padding(horizontal = 12.dp),
             transitionSpec = { (fadeIn() + expandVertically()) togetherWith (fadeOut() + shrinkVertically()) using SizeTransform(clip = true) },
             label = "days",
         ) { open ->
             if (open) Month(state.months, shown, today, openOn, h, onPick) { by -> scope.launch { state.months.goTo(state.months.currentPage + by) } }
-            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (monthToo) MonthName(shown, h) { state.monthly = true }
-                Week(state.weeks, shown, today, openOn, h, Modifier.weight(1f), onPick)
-            }
+            else Week(state.weeks, shown, today, openOn, h, onPick)
         }
         Handle(state.monthly, h) { state.monthly = it }
     }
@@ -159,21 +152,10 @@ internal fun TodayButton(today: LocalDate, onClick: () -> Unit) = Box(
     }
 }
 
-/** The month of the day [shown], short: a tap opens it. */
-@Composable
-private fun MonthName(shown: LocalDate, h: Header, onOpen: () -> Unit) = Column(
-    Modifier.widthIn(min = 42.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Open the month", onClick = onOpen)
-        .semantics { contentDescription = shown.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " ${shown.year}" },
-    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-) {
-    Text(shown.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), color = h.fg, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-    Icon(AppIcons.ChevronDown, null, tint = h.fg.copy(alpha = 0.8f), modifier = Modifier.size(14.dp))
-}
-
 /** Monday to Sunday, a week a page. */
 @Composable
-private fun Week(pager: PagerState, shown: LocalDate, today: LocalDate, openOn: (LocalDate) -> Int, h: Header, modifier: Modifier, onPick: (LocalDate) -> Unit) {
-    HorizontalPager(pager, modifier, key = { it }) { page ->
+private fun Week(pager: PagerState, shown: LocalDate, today: LocalDate, openOn: (LocalDate) -> Int, h: Header, onPick: (LocalDate) -> Unit) {
+    HorizontalPager(pager, Modifier.fillMaxWidth(), key = { it }) { page ->
         val monday = weekOf(page)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             (0L..6L).map(monday::plusDays).forEach { d ->
