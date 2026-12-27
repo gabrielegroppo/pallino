@@ -36,6 +36,12 @@ jobs:
           if [ "$on" != true ]; then
             echo "::notice::The site isn't published: turn Pages on (Settings, Pages, Source: GitHub Actions), then run this workflow by hand"
           fi
+      # Browsers keep styles and scripts for hours and the pages for minutes: with the same address, who has been here
+      # before sees a new page in its old styles. So each publication gives them an address of its own.
+      - name: New addresses for styles and scripts
+        run: |
+          find site -name '*.html' -exec sed -i -E "s#(href|src)=\"([^\":?]+\.(css|js))\"#\1=\"\2?v=${GITHUB_SHA::8}\"#g" {} +
+          grep -q "styles.css?v=${GITHUB_SHA::8}\"" site/index.html
       - if: steps.pages.outputs.on == 'true'
         uses: actions/configure-pages@v6
       - if: steps.pages.outputs.on == 'true'

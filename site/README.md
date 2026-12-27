@@ -43,3 +43,5 @@ Le frasi dicono cosa succede a chi usa Pallino, con esempi della stessa giornata
 ## Pubblicazione
 
 [site.yml](../.github/workflows/site.yml) pubblica la cartella `site/` su GitHub Pages. La CI richiama il workflow quando la cartella cambia su `main`. È disponibile anche l’avvio manuale. Il dominio `pallino.me` è configurato in Settings → Pages del repository.
+
+I browser tengono fogli di stile e script per ore, le pagine solo per pochi minuti. Per questo il workflow aggiunge ai loro indirizzi il commit pubblicato (`styles.css?v=…`): chi torna sul sito non vede una pagina nuova con lo stile vecchio. Nei file di questa cartella gli indirizzi restano semplici.
