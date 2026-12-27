@@ -6,7 +6,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,9 +33,9 @@ internal fun ComposeTestRule.goFromPool(page: String) {
     onNodeWithText("Profile and settings").performScrollTo().performClick()
 }
 
-/** One is on [page], as the icon at its top says; what is left of another is out of sight. */
+/** One is on [page], as its title says read aloud; what is left of another is out of sight. */
 internal fun ComposeTestRule.onPage(page: String) {
-    fun inSight(p: String) = onAllNodes(hasContentDescription(p) and !isSelectable()).fetchSemanticsNodes().any { it.boundsInRoot.width > 0f }
+    fun inSight(p: String) = onAllNodes(hasContentDescription(p, substring = true) and isHeading()).fetchSemanticsNodes().any { it.boundsInRoot.width > 0f }
     waitUntil(10_000) { listOf("Timeline", "Tasks", "Notes").all { p -> inSight(p) == (p == page) } }
     waitForIdle()
 }

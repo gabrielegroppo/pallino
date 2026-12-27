@@ -9,7 +9,7 @@ import androidx.compose.ui.draw.alpha
 import me.pallino.logic.prioLabel
 import me.pallino.logic.projectSlug
 import me.pallino.logic.timeWordFor
-import me.pallino.ui.pool.PageMark
+import me.pallino.ui.pool.pageHeading
 import me.pallino.ui.pool.PoolBeside
 import me.pallino.ui.pool.PoolPages
 import me.pallino.ui.pool.SpaceMark
@@ -230,10 +230,10 @@ private fun MonthBar(day: LocalDate, planned: String, onToday: () -> Unit, besid
     Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 10.dp, top = 8.dp).heightIn(min = 48.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
 ) {
-    PageMark(PoolPages.TIMELINE)
+    val title = day.format(month)
     Text(
-        day.format(month), color = Ink.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Go to today", onClick = onToday).semantics { heading() },
+        title, color = Ink.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Go to today", onClick = onToday).pageHeading(PoolPages.TIMELINE, title),
     )
     Text(planned, color = Ink.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     beside.chosen()

@@ -350,13 +350,12 @@ private fun railStops(state: PoolUiState, ahead: Int): List<RailStop> {
 internal fun Top(page: Int, state: PoolUiState, title: String, said: String, modifier: Modifier, onUser: (() -> Unit)? = null) = Row(
     modifier.fillMaxWidth().padding(start = 24.dp, end = 10.dp, top = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
 ) {
-    PageMark(page, tint = state.space?.ink ?: Ink.Text)
     Column(Modifier.weight(1f)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             state.space?.let { SpaceMark(it, 15.dp) }
             Text(
                 title, color = state.space?.ink ?: Ink.Text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.pageHeading(page, title),
             )
         }
         if (said.isNotEmpty()) Text(said, color = Ink.Muted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

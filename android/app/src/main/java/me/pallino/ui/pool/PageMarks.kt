@@ -29,11 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -48,9 +48,11 @@ private class Mark(val name: String, val icon: ImageVector)
 /** The pages in the order of [PoolPages]. */
 private val PAGES = listOf(Mark("Timeline", AppIcons.Timeline), Mark("Tasks", AppIcons.ListCheck), Mark("Notes", AppIcons.NoteDoc))
 
-/** The icon of page [page] of [PoolPages], at its top: it says which one it is, also read aloud. */
-@Composable
-internal fun PageMark(page: Int, tint: Color = Ink.Text) = Icon(PAGES[page].icon, PAGES[page].name, tint = tint, modifier = Modifier.size(22.dp))
+/** On the [title] of page [page] of [PoolPages], which is often a day or a space: read aloud, it says which page it is too. */
+internal fun Modifier.pageHeading(page: Int, title: String) = semantics {
+    heading()
+    contentDescription = PAGES[page].name.let { if (it == title) it else "$it, $title" }
+}
 
 /** How long they stay once the page is there, in milliseconds: the time to see where one is. */
 private const val STAY = 1_000L

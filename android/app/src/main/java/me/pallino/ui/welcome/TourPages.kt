@@ -263,13 +263,10 @@ private fun SwipeHint(label: String, direction: Direction, happy: Boolean, onCli
 }
 
 @Composable
-private fun TourHeading(page: Int, title: String) = Row(
-    Modifier.padding(start = 24.dp, top = 12.dp, bottom = 12.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-) {
-    PageMark(page)
-    Text(title, color = Ink.Text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-}
+private fun TourHeading(page: Int, title: String) = Text(
+    title, color = Ink.Text, fontWeight = FontWeight.Bold, fontSize = 22.sp,
+    modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 12.dp).pageHeading(page, title),
+)
 
 @Composable
 private fun TourNotes(spaces: List<Space>, space: Space?, today: LocalDate) {

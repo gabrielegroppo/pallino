@@ -24,6 +24,10 @@ Tests, docs, refactors and CI get no line.
 - With Pallino Cloud, a ring around your picture says how it is doing: blue connected, grey you're offline, red something is
   wrong (the server can't be reached, or you have to sign in again). Without Pallino Cloud there is no ring.
 
+### Changed
+
+- Tasks, Notes and Timeline no longer have an icon beside their title.
+
 ## [0.33.0] - 2026-12-26
 
 ### Added

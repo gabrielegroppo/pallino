@@ -6,8 +6,8 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
 
 ## Com'è
 
-- **Una pagina sola**, senza titolo: in alto la sua icona, la data (o lo spazio scelto), che cosa c'è oggi in due parole e
-  le iniziali; sotto, le task.
+- **Una pagina sola**, senza titolo: in alto la data (o lo spazio scelto), che cosa c'è oggi in due parole e le iniziali;
+  sotto, le task.
 - **Dove si è**: mentre si passa da una pagina all'altra, sopra la riga compaiono le tre icone, con quella della pagina
   accesa; un secondo dopo non ci sono più. Con la tastiera aperta il dito non cambia pagina.
 - **La lista** ha le task di tutti gli spazi, divise come si vuole: *Day*, *Project*, *Priority* e, se si condivide uno
