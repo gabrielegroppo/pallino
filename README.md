@@ -29,7 +29,7 @@ Designed and built by [**Gabriele Groppo**](https://github.com/GabrieleGroppo): 
   <img src="docs/preview/2_new_task.png" width="19%" alt="The sheet to write a task: its words become a day, a priority and a duration">
   <img src="docs/preview/3_rambler.png" width="19%" alt="Four tasks said in one go, as cards to check before adding them">
   <img src="docs/preview/4_timeline.png" width="19%" alt="The week, and the day's tasks at their hours">
-  <img src="docs/preview/5_notes.png" width="19%" alt="Notes with their checklists, each in its project">
+  <img src="docs/preview/5_notes.png" width="19%" alt="The notes of one space, with its colour at the top">
   <br><sub>On Android: tasks, writing one with the +, saying them to Rambler, Timeline, notes</sub>
 </p>
 
