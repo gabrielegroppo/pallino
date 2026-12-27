@@ -55,6 +55,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescriptionExactly
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasText
@@ -175,8 +176,9 @@ class PoolScreenTest {
 
     @Test fun theListIsDividedByWhatIsChosenAndAProjectOpensFromItsTitle() {
         show(PoolSample())
+        // the page says its name, and under it the day
+        rule.onNode(hasText("Tasks") and isHeading()).assertIsDisplayed()
         rule.onNodeWithText("Wednesday 23 December").assertIsDisplayed()
-        rule.onNodeWithText("1 overdue, 2 today").assertIsDisplayed()
         rule.onNodeWithText("Overdue").assertIsDisplayed()
         rule.onAllNodesWithText("Check the figures").assertCountEquals(0) // under its task
         shot("1-pool")
@@ -210,9 +212,10 @@ class PoolScreenTest {
         shot("3-spaces")
         rule.onNodeWithText("Rotaract").performClick()
         inSpace("Rotaract")
-        // its name is where the day was, over what there is to do in it
-        rule.onNode(hasText("Rotaract") and isHeading()).assertIsDisplayed()
-        rule.onNodeWithText("Nothing for today").assertIsDisplayed()
+        // its name is where the day was
+        rule.onNode(hasText("Tasks") and isHeading()).assertIsDisplayed()
+        rule.onNodeWithText("Rotaract").assertIsDisplayed()
+        rule.onAllNodesWithText("Wednesday 23 December").assertCountEquals(0)
         rule.onAllNodesWithText("Finish chapter 3").assertCountEquals(0)
         rule.onNodeWithContentDescription("Profile").assertIsDisplayed()
         // gone to one, the others are away
@@ -247,7 +250,8 @@ class PoolScreenTest {
         until { rule.onAllNodesWithText("The days", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(s.club.id, s.task("Buy balloons").space)
         swipe(right = false)
-        rule.onNode(hasText("Rotaract") and isHeading()).assertIsDisplayed()
+        rule.onNode(hasText("Tasks") and isHeading()).assertIsDisplayed()
+        rule.onNodeWithText("Rotaract").assertIsDisplayed()
         rule.onNodeWithText("Buy balloons").assertIsDisplayed()
         // a project opened from the days shows its tasks; the days then are of it, until its name is taken off
         swipe(right = true)
@@ -401,6 +405,8 @@ class PoolScreenTest {
         rule.waitForIdle()
         shows("3 notes")
         rule.onNode(hasText("Notes") and isHeading()).assertIsDisplayed()
+        // the user is on the tasks, where the app opens
+        rule.onAllNodesWithContentDescription("Profile").assertCountEquals(0)
         rule.onAllNodesWithText("Wednesday 23 December").assertCountEquals(0)
         // two cards beside each other, each with its project and its day
         val (left, right) = listOf("The tables go in the appendix.", "Levi").map { rule.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().boundsInRoot }
@@ -422,7 +428,9 @@ class PoolScreenTest {
         space("All spaces").performClick()
         rule.onNodeWithText("University").performClick()
         inSpace("University")
-        shows("2 notes")
+        // the space's name is where how many they are was
+        until { rule.onAllNodesWithText("3 notes").fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithText("University").assertIsDisplayed()
         rule.onAllNodesWithText("The plumber's number is on the boiler itself.").assertCountEquals(0)
         shot("17-notes-space")
         back()
@@ -1020,7 +1028,7 @@ class PoolScreenTest {
         rule.onNodeWithText("Show 1 task").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Finish chapter 3").assertDoesNotExist()
-        rule.onNodeWithText("1 task, filtered").assertIsDisplayed()
+        rule.onNode(hasContentDescriptionExactly("Filters") and hasStateDescription("On")).assertIsDisplayed()
         shot("23-filtered")
         // tapped again it is off, held it can go
         rule.onNodeWithContentDescription("Filters").performClick()

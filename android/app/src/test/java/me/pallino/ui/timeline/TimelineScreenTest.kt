@@ -44,8 +44,8 @@ class TimelineScreenTest {
     private val day = TimelineSamples.day
     private val beside = PoolBeside(space = null, projects = null) {}
 
-    /** A tap on the month at the top: back to today. */
-    private fun toToday() = rule.onNode(hasClickLabel("Go to today")).performClick()
+    /** The button at the top right, from any day, week or month. */
+    private fun toToday() = rule.onNodeWithContentDescription("Go to today").performClick()
 
     /** The month opened under its handle says which it is, as the top of the page does already. */
     private fun months(name: String, times: Int) = rule.onAllNodesWithText(name).assertCountEquals(times)
@@ -68,8 +68,9 @@ class TimelineScreenTest {
     @Test fun theDayReadsFromTheTopDown() {
         val actions = mutableListOf<TimelineAction>()
         rule.setContent { PallinoTheme { TimelineScreen(TimelineSamples.state(day.atTime(11, 40)), actions::add, beside = beside) } }
-        // The calendar already shows the day. The bar keeps just the planned time.
-        rule.onNodeWithText("7 h 5 min planned").assertExists()
+        // the page's name over the month; how long the tasks take is on the line of their times
+        rule.onNodeWithText("November 2026").assertIsDisplayed()
+        rule.onNodeWithText("7 h 5 min planned", substring = true).assertExists()
         rule.onNodeWithText("Wed 25 Nov", substring = true).assertDoesNotExist()
         rule.onNodeWithText("Anytime").performClick()
         // why each task with no time is today's
@@ -97,9 +98,18 @@ class TimelineScreenTest {
     @Test fun anotherDayHasNoNowNorWhatIsLeftBehind() {
         rule.setContent { PallinoTheme { TimelineScreen(TimelineSamples.state(day.atTime(11, 40), day.plusDays(1)), {}, beside = beside) } }
         rule.onNodeWithText("Board meeting").assertExists()
-        rule.onNodeWithText("1 h 30 min planned").assertExists()
+        rule.onNodeWithText("1 h 30 min planned", substring = true).assertExists()
         rule.onNodeWithText("Pay the rent").assertDoesNotExist()
         rule.onNodeWithContentDescription("Now, 11:40 AM").assertDoesNotExist()
+    }
+
+    @Test fun aSpaceHasThePlaceOfTheMonthWhichIsBesideItsDays() {
+        rule.setContent { PallinoTheme { TimelineScreen(TimelineSamples.state(day.atTime(11, 40), space = TimelineSamples.university), {}, beside = beside) } }
+        rule.onNodeWithText("University").assertIsDisplayed()
+        months("November 2026", 0)
+        rule.onNodeWithContentDescription("November 2026").performClick()
+        months("November 2026", 1)
+        rule.onNodeWithContentDescription("Previous month").assertIsDisplayed()
     }
 
     @Test fun theOtherSpacesTakeTheirTimeButCannotBeTicked() {
@@ -112,7 +122,7 @@ class TimelineScreenTest {
             }
         }
         // the tasks don't say the space they are all in; the others' have the shape of theirs
-        rule.onAllNodesWithText("University").assertCountEquals(0)
+        rule.onAllNodesWithText("University").assertCountEquals(1) // at the top
         rule.onAllNodesWithContentDescription("Personal").onFirst().assertExists()
         rule.onAllNodesWithText("#Thesis").onFirst().assertExists()
         rule.onNodeWithContentDescription("Done: Write chapter 3").assertExists()
@@ -186,7 +196,7 @@ class TimelineScreenTest {
         // back to today with a tap on it, the day circled
         rule.onNode(hasClickLabel("Show Wed 25 Nov")).performClick()
         assertEquals(day, picked.last())
-        // a swipe to the right shows the week before; today out of sight, the month tapped goes back to its week
+        // a swipe to the right shows the week before; today out of sight, its button goes back to its week
         rule.onNode(hasClickLabel("Show Mon 23 Nov")).performTouchInput { swipeRight(startX = centerX, endX = centerX + width * 5, durationMillis = 300) }
         rule.onNode(hasClickLabel("Show Mon 16 Nov")).assertIsDisplayed()
         rule.onNode(hasClickLabel("Show Wed 25 Nov")).assertIsNotDisplayed()
@@ -211,7 +221,7 @@ class TimelineScreenTest {
         // and a tap on the handle opens it again, on the day shown
         rule.onNode(hasClickLabel("Show the month")).performClick()
         months("October 2026", 2)
-        // the month at the top tapped, with the month open, goes to today's month and shows today
+        // the button, with the month open, goes to today's month and shows today
         toToday()
         months("November 2026", 2)
         assertEquals(day, picked.last())

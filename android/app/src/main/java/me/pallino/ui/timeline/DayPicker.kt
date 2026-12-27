@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -44,10 +46,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -58,6 +65,7 @@ import me.pallino.logic.mondayOf
 import me.pallino.ui.AppIcons
 import me.pallino.ui.theme.Appearance
 import me.pallino.ui.theme.Header
+import me.pallino.ui.theme.Ink
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -101,11 +109,13 @@ internal fun rememberDayPickerState(shown: LocalDate): DayPickerState {
  * The days at the top of Timeline: the week of the day [shown], from Monday, swiped to the weeks before and after it;
  * pulled down by its handle (or with a tap on it), the month, with its arrows. A day tapped is shown, and the month
  * stays open to look at another one: the handle closes it. A dot under a day: open tasks on it ([openOn]). Today is
- * circled while another day is shown: a tap on it goes back to it.
+ * circled while another day is shown: a tap on it goes back to it, as [TodayButton] does from any week. Behind the days there is [tint], the page's top; with
+ * [monthToo] the week has the name of its month before it, which opens the month.
  */
 @Composable
 internal fun DayPicker(
-    state: DayPickerState, shown: LocalDate, today: LocalDate, openOn: (LocalDate) -> Int, h: Header, onPick: (LocalDate) -> Unit,
+    state: DayPickerState, shown: LocalDate, today: LocalDate, openOn: (LocalDate) -> Int, h: Header, tint: Color, monthToo: Boolean,
+    onPick: (LocalDate) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     // a day picked elsewhere (the month, the tab tapped again): its week comes along
@@ -114,21 +124,56 @@ internal fun DayPicker(
     LaunchedEffect(state.monthly) { if (state.monthly) state.months.scrollToPage(monthPage(shown)) }
     Column(Modifier.fillMaxWidth()) {
         AnimatedContent(
-            state.monthly,
+            state.monthly, Modifier.background(tint).padding(horizontal = 12.dp),
             transitionSpec = { (fadeIn() + expandVertically()) togetherWith (fadeOut() + shrinkVertically()) using SizeTransform(clip = true) },
             label = "days",
         ) { open ->
             if (open) Month(state.months, shown, today, openOn, h, onPick) { by -> scope.launch { state.months.goTo(state.months.currentPage + by) } }
-            else Week(state.weeks, shown, today, openOn, h, onPick)
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (monthToo) MonthName(shown, h) { state.monthly = true }
+                Week(state.weeks, shown, today, openOn, h, Modifier.weight(1f), onPick)
+            }
         }
         Handle(state.monthly, h) { state.monthly = it }
     }
 }
 
+/**
+ * Back to [today] from any day, week or month: a page of a calendar with its number, where the tasks have the user. The
+ * number is part of the picture, so it doesn't grow with the letters.
+ */
+@Composable
+internal fun TodayButton(today: LocalDate, onClick: () -> Unit) = Box(
+    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "Go to today" },
+    contentAlignment = Alignment.Center,
+) {
+    val number = with(LocalDensity.current) { 11.dp.toSp() }
+    val ink = Ink.Text
+    Box(Modifier.size(40.dp).background(Ink.Chip, CircleShape), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)).drawBehind { drawRect(ink, size = Size(size.width, 5.dp.toPx())) }.border(1.8.dp, ink, RoundedCornerShape(5.dp)).padding(top = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("${today.dayOfMonth}", color = ink, fontSize = number, lineHeight = number, letterSpacing = 0.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics {})
+        }
+    }
+}
+
+/** The month of the day [shown], short: a tap opens it. */
+@Composable
+private fun MonthName(shown: LocalDate, h: Header, onOpen: () -> Unit) = Column(
+    Modifier.widthIn(min = 42.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Open the month", onClick = onOpen)
+        .semantics { contentDescription = shown.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " ${shown.year}" },
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+) {
+    Text(shown.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), color = h.fg, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    Icon(AppIcons.ChevronDown, null, tint = h.fg.copy(alpha = 0.8f), modifier = Modifier.size(14.dp))
+}
+
 /** Monday to Sunday, a week a page. */
 @Composable
-private fun Week(pager: PagerState, shown: LocalDate, today: LocalDate, openOn: (LocalDate) -> Int, h: Header, onPick: (LocalDate) -> Unit) {
-    HorizontalPager(pager, Modifier.fillMaxWidth().padding(top = 12.dp), key = { it }) { page ->
+private fun Week(pager: PagerState, shown: LocalDate, today: LocalDate, openOn: (LocalDate) -> Int, h: Header, modifier: Modifier, onPick: (LocalDate) -> Unit) {
+    HorizontalPager(pager, modifier, key = { it }) { page ->
         val monday = weekOf(page)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             (0L..6L).map(monday::plusDays).forEach { d ->
@@ -137,18 +182,19 @@ private fun Week(pager: PagerState, shown: LocalDate, today: LocalDate, openOn: 
                 Column(
                     Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(if (on) h.strong else Color.Transparent)
-                        .then(if (d == today && !on) Modifier.border(1.5.dp, h.fg.copy(alpha = 0.5f), RoundedCornerShape(18.dp)) else Modifier)
+                        .then(if (d == today && !on) Modifier.border(1.5.dp, h.fg.copy(alpha = 0.5f), RoundedCornerShape(16.dp)) else Modifier)
                         .clickable(role = Role.Tab, onClickLabel = "Show ${dateLabel(d)}") { onPick(d) }
-                        .padding(vertical = 7.dp)
+                        .padding(vertical = 5.dp)
                         // the days gone by, quieter
                         .alpha(if (d.isBefore(today) && !on) 0.6f else 1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), color = fg.copy(alpha = 0.8f), fontSize = 12.sp)
-                    Text("${d.dayOfMonth}", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), color = fg.copy(alpha = 0.8f), fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
+                    Text("${d.dayOfMonth}", color = fg, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
                     Dot(openOn(d) > 0, fg)
                 }
             }
@@ -163,7 +209,7 @@ private fun Month(
     onMove: (Int) -> Unit,
 ) {
     val cell: Dp = 42.dp
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+    Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Arrow(AppIcons.ChevronLeft, "Previous month", h) { onMove(-1) }
             val month = monthOf(pager.currentPage)
@@ -208,7 +254,7 @@ private fun Month(
                                     verticalArrangement = Arrangement.Center,
                                 ) {
                                     Text("${d.dayOfMonth}", color = fg, fontSize = 15.sp, fontWeight = if (on || d == today) FontWeight.Bold else FontWeight.Medium)
-                                    Dot(openOn(d) > 0, fg, size = 4.dp)
+                                    Dot(openOn(d) > 0, fg)
                                 }
                             }
                         }
@@ -234,14 +280,14 @@ private suspend fun PagerState.goTo(page: Int) {
 
 /** A dot when there is something to do. */
 @Composable
-private fun Dot(on: Boolean, colour: Color, size: Dp = 5.dp) = Box(Modifier.size(size).background(if (on) colour else Color.Transparent, CircleShape))
+private fun Dot(on: Boolean, colour: Color) = Box(Modifier.size(4.dp).background(if (on) colour else Color.Transparent, CircleShape))
 
 /** The handle under the days: pulled down it opens the month, pushed up it closes it, and a tap does either. */
 @Composable
 private fun Handle(monthly: Boolean, h: Header, onOpen: (Boolean) -> Unit) {
     val far = with(LocalDensity.current) { 24.dp.toPx() }
     var dragged by remember { mutableFloatStateOf(0f) }
-    Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .width(120.dp)
@@ -258,9 +304,9 @@ private fun Handle(monthly: Boolean, h: Header, onOpen: (Boolean) -> Unit) {
                     },
                 )
                 .clickable(role = Role.Button, onClickLabel = if (monthly) "Show the week" else "Show the month") { onOpen(!monthly) },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Box(Modifier.width(36.dp).height(4.dp).background(h.fg.copy(alpha = 0.35f), RoundedCornerShape(2.dp)))
+            Box(Modifier.padding(top = 5.dp).width(36.dp).height(4.dp).background(h.fg.copy(alpha = 0.35f), RoundedCornerShape(2.dp)))
         }
     }
 }

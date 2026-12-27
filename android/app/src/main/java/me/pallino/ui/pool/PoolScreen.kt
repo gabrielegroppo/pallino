@@ -71,8 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import me.pallino.data.NoteId
 import me.pallino.data.Space
 import me.pallino.data.SwipeAction
@@ -307,7 +305,9 @@ private fun PoolList(
     }
     PullForFocus(onFocus, Modifier.fillMaxSize().background(tint).statusBarsPadding()) {
         LazyColumn(Modifier.fillMaxSize().background(Ink.Surface), list, contentPadding = PaddingValues(bottom = 72.dp)) {
-            item("top") { Top(PoolPages.TASKS, state, whereOne(state), if (state.isNew) "" else if (state.filters.any) tasksSaid(state.here.toDo) + ", filtered" else state.here.said(), Modifier.background(tint), onUser) }
+            item("top") {
+                PageHead(PoolPages.TASKS, state.space, daySaid(state.today), Modifier.background(tint), end = { ProfileButton(state.initials, onUser, action = "Open", cloud = state.cloud) })
+            }
             if (!state.isNew) item("groupings") { GroupingsRow(state, onAction, Modifier.background(tint)) }
             if (state.isNew) item("new") { NothingToDo(Modifier.fillParentMaxHeight(0.7f)) }
             else if (state.filters.any && state.sections.isEmpty()) item("clear") { NothingFiltered("No task is like that here.") { onAction(PoolAction.Filtered(TaskFilters())) } }
@@ -345,29 +345,6 @@ private fun railStops(state: PoolUiState, ahead: Int): List<RailStop> {
     return state.sections.map { s -> RailStop(s.label(state.today), row, 1 + shownRows(s, state)).also { row += it.rows } }
 }
 
-/** The [page] one is on, where ([title], in the space's colours when it is one) and how much there is ([said]); at the right the user, where their page is, on the page that has them. */
-@Composable
-internal fun Top(page: Int, state: PoolUiState, title: String, said: String, modifier: Modifier, onUser: (() -> Unit)? = null) = Row(
-    modifier.fillMaxWidth().padding(start = 24.dp, end = 10.dp, top = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-) {
-    Column(Modifier.weight(1f)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            state.space?.let { SpaceMark(it, 15.dp) }
-            Text(
-                title, color = state.space?.ink ?: Ink.Text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.pageHeading(page, title),
-            )
-        }
-        if (said.isNotEmpty()) Text(said, color = Ink.Muted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-    if (onUser != null) ProfileButton(state.initials, onUser, action = "Open", cloud = state.cloud)
-}
-
-/** The name of the space chosen, or today. */
-private fun whereOne(state: PoolUiState): String = state.space?.name ?: state.today.format(DAY)
-
-private val DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)
-
 /** What the list can be divided by, the one it is standing out; before them the project it is narrowed to, which a tap leaves. */
 @Composable
 private fun GroupingsRow(state: PoolUiState, onAction: (PoolAction) -> Unit, modifier: Modifier) {
@@ -384,7 +361,7 @@ private fun GroupingsRow(state: PoolUiState, onAction: (PoolAction) -> Unit, mod
 
 /** The chips over a list, which scroll, and at their right the way to its filters, under the user's picture. */
 @Composable
-internal fun ChipsRow(modifier: Modifier, filtered: Boolean, onFilters: () -> Unit, chips: LazyListScope.() -> Unit) = Row(modifier.fillMaxWidth().padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun ChipsRow(modifier: Modifier, filtered: Boolean, onFilters: () -> Unit, chips: LazyListScope.() -> Unit) = Row(modifier.fillMaxWidth().padding(end = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = chips)
     FilterButton(filtered, onFilters)
 }

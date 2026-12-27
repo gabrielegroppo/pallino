@@ -71,7 +71,7 @@ private fun PoolNotesPage(state: PoolNotesUiState, pool: PoolUiState, list: Lazy
     ) {
         item("top", span = StaggeredGridItemSpan.FullLine) {
             Column(Modifier.edgeToEdge(SIDE).background(tint)) {
-                Top(PoolPages.NOTES, pool, pool.space?.name ?: "Notes", notesSaid(state.count), Modifier)
+                PageHead(PoolPages.NOTES, pool.space, notesSaid(state.count))
                 NoteChips(state, pool, Modifier, onAction, onNotes)
             }
         }

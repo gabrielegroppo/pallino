@@ -26,7 +26,10 @@ Tests, docs, refactors and CI get no line.
 
 ### Changed
 
-- Tasks, Notes and Timeline no longer have an icon beside their title.
+- Tasks, Notes and Timeline have the same top: the page's name and, under it, the day, the month or how many notes, or the
+  space you chose. The icon beside the title is gone. How much is overdue or for today is on the list's own titles, and how
+  long the day's tasks take is beside their times in Timeline.
+- In Timeline a small calendar page at the top right takes you back to today, in place of a tap on the month.
 
 ## [0.33.0] - 2026-12-26
 
