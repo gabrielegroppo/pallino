@@ -172,19 +172,21 @@ class PoolTest {
 
     @Test fun theListIsByTime() {
         val list = listOf(
-            task("done", done = true), task("none"), task("feb", day = LocalDate.of(2027, 2, 1)), task("next", day = today.plusDays(8)),
+            task("done", done = true), task("none"), task("later", day = today.plusMonths(1).plusDays(1)), task("much later", day = today.plusYears(1)), task("a month", day = today.plusMonths(1)), task("next", day = today.plusDays(8)),
             task("sunday", day = today.plusDays(4)), task("later today", day = today).copy(time = "6:00 PM"), task("urgent today", day = today).copy(prio = 1),
             task("early today", day = today).copy(time = "9:00 AM"), task("late", day = today.minusDays(1)),
             task("due", day = null).copy(deadline = today.plusDays(1)),
         )
         val s = poolSections(list, today)
         assertEquals(
-            listOf(PoolTime.Overdue, PoolTime.Today, PoolTime.Tomorrow, PoolTime.ThisWeek, PoolTime.NextWeek, PoolTime.Month, PoolTime.NoDate, PoolTime.Done),
+            listOf(PoolTime.Overdue, PoolTime.Today, PoolTime.Tomorrow, PoolTime.ThisWeek, PoolTime.NextWeek, PoolTime.Month, PoolTime.NoDate, PoolTime.Later, PoolTime.Done),
             s.map { it.time },
         )
         assertEquals(listOf("early today", "later today", "urgent today"), s[1].tasks.map { it.title })
         assertEquals(listOf("due"), s[2].tasks.map { it.title })
-        assertEquals(PoolGroup.When(PoolTime.Month, YearMonth.of(2027, 2)), s[5].group)
+        // a month from today is still in its month; from the day after it is later, whatever the month
+        assertEquals(PoolGroup.When(PoolTime.Month, YearMonth.of(2027, 1)) to listOf("a month"), s[5].group to s[5].tasks.map { it.title })
+        assertEquals(listOf("later", "much later"), s[7].tasks.map { it.title })
     }
 
     private fun Pool.said(by: TaskGrouping, place: PoolPlace = PoolPlace()) = sections(place, by, today).map { s ->

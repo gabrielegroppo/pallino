@@ -95,6 +95,20 @@ class PoolViewModelTest {
         assertTrue(s.thesis in s.projects.projects.value)
     }
 
+    @Test fun whatIsLaterIsClosedUntilATapOrATaskAddedThere() = runTest {
+        open(PoolSample())
+        add("Dinner tomorrow")
+        assertEquals(false, state.showLater)
+        add("Renew the passport 20 march")
+        assertEquals(listOf("Renew the passport"), state.titles(PoolTime.Later))
+        val later = state.sections.single { it.time == PoolTime.Later }
+        // the list goes to it, so it has to be there
+        assertTrue(state.shows(later))
+        on(PoolAction.LaterShown)
+        assertEquals(false, state.shows(later))
+        assertTrue(state.shows(state.sections.first()))
+    }
+
     @Test fun theListHasOnlyWhatTheFiltersLetThroughAndSaysWhenANewTaskIsnt() = runTest {
         val s = PoolSample()
         open(s)

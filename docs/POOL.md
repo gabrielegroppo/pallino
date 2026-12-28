@@ -15,7 +15,8 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
 - **La lista** ha le task di tutti gli spazi, divise come si vuole: *Day*, *Project*, *Priority* e, se si condivide uno
   spazio, *Person*. Se ne sceglie una alla volta e resta anche al riavvio. Cambiano solo i titoli: le task ci sono sempre
   tutte, e dentro ogni gruppo vanno per data. Done è in fondo, chiuso.
-  - *Day*: Overdue, Today, Tomorrow, This week, Next week, i mesi, No date;
+  - *Day*: Overdue, Today, Tomorrow, This week, Next week, il mese, No date, Later. *Later* è quello che è a più di un
+    mese da oggi: è chiuso come Done e un tocco sul titolo lo apre; si apre da solo se si aggiunge una task che va lì;
   - *Project*: per primi quelli con più da fare, in fondo le task senza progetto. Il titolo di un progetto mostra solo le
     sue task, per data; il suo nome in alto, con la ×, torna a tutte. Quello che si scrive intanto va sotto di lui.
 - **I filtri** si aprono dal basso, dal tondo a destra dei gruppi (e dei filtri delle note), sotto le iniziali: *When*,
@@ -25,7 +26,8 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
   finché un filtro è acceso. Al riavvio si riparte senza filtri accesi; quelli tenuti restano, anche nei backup. Una task
   appena scritta che i filtri nascondono lo dice.
 - Ogni riga ha la casella nella forma e nel colore del suo spazio. Lo swipe su una task è spento, perché il dito
-  verso sinistra porta alle note; si riaccende dal Profilo, e allora alle note si va da fuori dalle righe. Se la lista è lunga, il bordo destro si trascina dall'inizio alla fine.
+  verso sinistra porta alle note; si riaccende dal Profilo, e allora alle note si va da fuori dalle righe. Se la lista è lunga,
+  mentre scorre compare a destra una pillola: trascinandola si va dall'inizio alla fine, e da ferma non c'è niente.
 - **La riga in basso** scrive, trova e apre:
   - `Buy candles tomorrow at 18 !! #dinner` è una task, e sopra la riga si legge che cosa sarà e dove andrà;
   - intanto la lista mostra quello che c'è già di simile: task, progetti e spazi;
