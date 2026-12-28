@@ -19,6 +19,13 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Changed
+
+- Tasks more than a month away are together under *Later*, in place of a title for each month. It is closed, like *Done*: a
+  tap on the title opens it. The ones with no date come before it, no longer after every month.
+- In a long list of tasks the bar at the right edge is only a small pill, without the dashes, and it is there only while the
+  list moves.
+
 ## [0.34.0] - 2026-12-27
 
 ### Added

@@ -316,10 +316,10 @@ private fun PoolList(
             else if (state.sections.all { it.isDone }) item("clear") { NothingToDo() }
             state.sections.forEach { s ->
                 stickyHeader(s.key) { SectionHead(s, state, onAction) }
-                if (!s.isDone || state.showDone) items(s.tasks, key = { it.id.value }) { row(state, it, s) }
+                if (state.shows(s)) items(s.tasks, key = { it.id.value }) { row(state, it, s) }
             }
         }
-        val stops = remember(state.sections, state.showDone, ahead, today) { railStops(state, ahead) }
+        val stops = remember(state.sections, state.showDone, state.showLater, ahead, today) { railStops(state, ahead) }
         PoolRail(list, stops, Modifier.align(Alignment.CenterEnd))
     }
 }
@@ -329,7 +329,7 @@ private fun headRows(state: PoolUiState): Int =
     // the top, then the picture that says there is nothing to do
     1 + (if (state.isNew || state.sections.all { it.isDone }) 1 else 0)
 
-private fun shownRows(s: PoolSection, state: PoolUiState): Int = if (s.isDone && !state.showDone) 0 else s.tasks.size
+private fun shownRows(s: PoolSection, state: PoolUiState): Int = if (state.shows(s)) s.tasks.size else 0
 
 /** The row of the list task [id] is on, or null when it isn't listed. */
 private fun rowOf(state: PoolUiState, id: TaskId, ahead: Int): Int? {
@@ -384,7 +384,7 @@ internal fun PoolUiState.spaceOf(tag: PoolTag): Space? = tag.spaces.singleOrNull
 
 /**
  * What the tasks of [s] have in common and how many they are. A project's shows only its tasks with a tap; the one of what
- * is done folds.
+ * is done folds, and the one of what is later.
  */
 @Composable
 private fun SectionHead(s: PoolSection, state: PoolUiState, onAction: (PoolAction) -> Unit) {
@@ -397,10 +397,10 @@ private fun SectionHead(s: PoolSection, state: PoolUiState, onAction: (PoolActio
     }
     SectionLine(
         s.label(today),
-        if (s.isDone) Modifier.clickable(role = Role.Button) { onAction(PoolAction.DoneShown) }.semantics { stateDescription = if (state.showDone) "Shown" else "Hidden" }
+        if (s.folds) Modifier.clickable(role = Role.Button) { onAction(if (s.isDone) PoolAction.DoneShown else PoolAction.LaterShown) }.semantics { stateDescription = if (state.shows(s)) "Shown" else "Hidden" }
         else if (tag != null) Modifier.clickable(role = Role.Button, onClickLabel = "Show only its tasks") { onAction(PoolAction.Went(state.place.copy(tag = tag.key))) }
         else Modifier,
-        ink, s.date(today), leads = if (tag != null) AppIcons.ChevronRight else if (!s.isDone) null else if (state.showDone) AppIcons.ChevronUp else AppIcons.ChevronDown,
+        ink, s.date(today), leads = if (tag != null) AppIcons.ChevronRight else if (!s.folds) null else if (state.shows(s)) AppIcons.ChevronUp else AppIcons.ChevronDown,
     ) { TasksLeft(s.tasks.size, if (ink == Ink.Text) Ink.Muted else ink, done = s.isDone) }
 }
 
