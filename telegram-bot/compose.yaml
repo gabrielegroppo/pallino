@@ -1,0 +1,23 @@
+# The Telegram bot that turns its owner's messages into tasks (bot.mjs), on any host with Docker: README.md.
+# A stack of its own, in /opt/pallino-telegram-bot: doco-cd doesn't deploy it, and a release of Pallino Cloud never
+# touches it. setup.sh writes the token and the API key in ./.env, which never goes in git.
+# It calls Telegram and Pallino, and nothing calls it: it opens no port.
+name: pallino-telegram-bot
+
+services:
+  bot:
+    image: node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    command: ["node", "/app/bot.mjs"]
+    env_file: .env
+    volumes:
+      - ./bot.mjs:/app/bot.mjs:ro,Z
+    user: node
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
