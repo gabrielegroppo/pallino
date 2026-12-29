@@ -36,6 +36,7 @@ Tests, docs, refactors and CI get no line.
   and a tap on it again, or Back, goes back to the list.
 - In Timeline, *Anytime* says beside its name how many tasks are overdue, on a red dot, and how many are the day's, on a grey one.
 - In Timeline a tap on a task opens it over the day, as in the list, and no longer on its whole page.
+- In Timeline the time two tasks, or a task and an event, have in common is striped on both, also while you drag one.
 - In Timeline a day with no times no longer explains how to give one.
 - The way back to today, in Timeline, is a *Today* button at the bottom, there only while you look at another day or week.
 - The line that finds and writes is behind the lens at the right of the bar, on Tasks and on Notes. The × closes it.

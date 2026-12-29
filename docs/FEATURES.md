@@ -243,7 +243,8 @@ le fatte in fondo. Sotto, la **timeline**: le task con un'ora, dalla prima, ognu
 (con l'iniziale dello spazio) lunga quanto la sua durata (`~1h30`); senza durata è un momento, una pillola tonda. A
 sinistra l'ora d'inizio e, se il blocco è abbastanza lungo, quella di fine. Tra due task il **tempo libero** (da un quarto
 d'ora in su), oggi la linea rossa di **Now**; una task in corso si riempie man mano e dice quanto manca ("Now · 50 min
-left"); una che comincia prima che finisca quella sopra dice *Overlaps*. Un tocco apre la task sopra la giornata, come nella
+left"); una che comincia prima che finisca quella sopra dice *Overlaps*, e **il tempo che due hanno in comune è a righe oblique** su
+tutte e due le pillole, solo in quel tratto (`sharedTime`), anche con un evento e mentre se ne trascina una. Un tocco apre la task sopra la giornata, come nella
 lista (la sua pagina è dietro *Details*), il cerchio la spunta (con Undo): le fatte restano al loro posto, barrate.
 **Tenuta premuta, una task si solleva e si trascina** su e giù a un'altra ora; **tirando il fondo della pillola**, dove c'è il
 trattino, dura di più o di meno, e una senza durata ne prende una. Mentre si trascina dice già l'orario che avrà; lasciata, Undo
