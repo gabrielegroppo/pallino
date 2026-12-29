@@ -2,12 +2,12 @@ package me.pallino.logic.pool
 
 import java.time.YearMonth
 
-/** When the tasks of a section are, in the order the pool shows them. */
-enum class PoolTime { Overdue, Today, Tomorrow, ThisWeek, NextWeek, Month, NoDate, Done }
+/** When the tasks of a section are, in the order the pool shows them: the ones that fold are last. [Later] is more than a month away. */
+enum class PoolTime { Overdue, Today, Tomorrow, ThisWeek, NextWeek, Month, NoDate, Later, Done }
 
 /** What the tasks of a section have in common. */
 sealed interface PoolGroup {
-    /** One stretch of time; [month] for the ones further than next week. The tasks done are one too, whatever the rest is divided by. */
+    /** One stretch of time; [month] for the ones after next week that are not [PoolTime.Later]. The tasks done are one too, whatever the rest is divided by. */
     data class When(val time: PoolTime, val month: YearMonth? = null) : PoolGroup
 
     /** The project [tag] calls up; null for the tasks that are in none. */

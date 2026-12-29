@@ -47,6 +47,7 @@ private fun PoolGroup.When.label(today: LocalDate): String = when (time) {
     PoolTime.ThisWeek -> "This week"
     PoolTime.NextWeek -> "Next week"
     PoolTime.Month -> month?.label(today).orEmpty()
+    PoolTime.Later -> "Later"
     PoolTime.NoDate -> "No date"
     PoolTime.Done -> "Done"
 }

@@ -27,6 +27,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import java.time.Duration
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -169,6 +171,27 @@ class TimelineViewModelTest {
         messages.act(messages.current.value!!.id)
         runCurrent()
         assertFalse(r.tasks.tasks.value.single { it.id == tid(3) }.done)
+    }
+
+    @Test fun draggedToAnotherTimeOrByItsEndWithUndo() = runTest {
+        val r = Repositories(day)
+        val model = model(r)
+        fun gym() = model.uiState.value.plan.blocks.single { it.task.id == tid(7) }
+        suspend fun undo() { messages.act(messages.current.value!!.id); runCurrent() }
+        model.onAction(TimelineAction.Moved(tid(7), LocalTime.of(8, 15)))
+        runCurrent()
+        // kept as when it is written, on the same day, for as long, and in its place on the line
+        assertEquals(listOf("8:15 AM", day, Duration.ofHours(1)), gym().task.run { listOf(time, this.day, duration) })
+        assertEquals(1, model.uiState.value.plan.blocks.indexOf(gym()))
+        assertEquals("“Gym” moved", messages.current.value?.text)
+        undo()
+        assertEquals("6:30 PM", gym().task.time)
+        model.onAction(TimelineAction.Resized(tid(7), 90))
+        runCurrent()
+        assertEquals(90, gym().minutes)
+        assertEquals("“Gym”: 1 h 30 min", messages.current.value?.text)
+        undo()
+        assertEquals(60, gym().minutes)
     }
 
     @Test fun theEventsOfTheCalendarsChosenAreOnTheLineInEverySpace() = runTest {

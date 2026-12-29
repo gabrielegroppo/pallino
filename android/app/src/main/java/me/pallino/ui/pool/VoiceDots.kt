@@ -4,6 +4,7 @@ import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -26,30 +27,42 @@ import kotlin.math.sin
 private const val RISE = 0.09f
 private const val FALL = 0.38f
 
+/** What moves with a voice: how long it has gone on, in seconds, and how loud it is, from 0 to 1. */
+@Stable
+internal class VoicePulse {
+    var time by mutableFloatStateOf(0f)
+        internal set
+    var loud by mutableFloatStateOf(0f)
+        internal set
+}
+
 /**
- * Pallino's voice while it listens: a field of its dots, with a wave through them as high as one is loud ([level], from 0
- * to 1). The level comes in steps, a few in a second, and is followed smoothly; the time only ever goes on, faster with
- * the voice. So nothing jumps. With the animations of the phone off it doesn't run, and still grows with the voice.
+ * The voice followed while it is [on]. Its [level] comes in steps, a few in a second, and is followed smoothly; the time
+ * only ever goes on, faster with the voice. So nothing jumps. Once it is over all settles and is still. With the animations
+ * of the phone off the time doesn't run, and what is loud still shows.
  */
 @Composable
-internal fun VoiceDots(color: Color, level: () -> Float, modifier: Modifier = Modifier) {
+internal fun rememberVoicePulse(on: Boolean, level: () -> Float): VoicePulse {
     val now by rememberUpdatedState(level)
-    var time by remember { mutableFloatStateOf(0f) }
-    var loud by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
+    val pulse = remember { VoicePulse() }
+    LaunchedEffect(on) {
         val runs = coroutineContext[MotionDurationScale]?.scaleFactor != 0f
         var last = 0L
-        while (true) withInfiniteAnimationFrameNanos { frame ->
+        while (on || pulse.loud > 0.01f) withInfiniteAnimationFrameNanos { frame ->
             // after a pause of the phone it goes on from where it was
             val gone = if (last == 0L) 0f else ((frame - last) / 1e9f).coerceAtMost(0.05f)
             last = frame
-            val to = now().coerceIn(0f, 1f)
-            loud += (to - loud) * (1 - exp(-gone / if (to > loud) RISE else FALL))
-            if (runs) time += gone * (1f + 1.2f * loud)
+            val to = if (on) now().coerceIn(0f, 1f) else 0f
+            pulse.loud += (to - pulse.loud) * (1 - exp(-gone / if (to > pulse.loud) RISE else FALL))
+            if (runs) pulse.time += gone * (1f + 1.2f * pulse.loud)
         }
     }
-    Canvas(modifier) { voiceDots(color, time, loud) }
+    return pulse
 }
+
+/** Pallino's voice while it listens: a field of its dots, with a wave through them as high as one is loud. */
+@Composable
+internal fun VoiceDots(color: Color, pulse: VoicePulse, modifier: Modifier = Modifier) = Canvas(modifier) { voiceDots(color, pulse.time, pulse.loud) }
 
 private const val COLUMNS = 19
 

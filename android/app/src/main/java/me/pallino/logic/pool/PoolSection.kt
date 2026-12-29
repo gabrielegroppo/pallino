@@ -18,6 +18,9 @@ data class PoolSection(val group: PoolGroup, val tasks: List<Task>) {
 
     val isDone: Boolean get() = time == PoolTime.Done
 
+    /** It opens and closes with a tap on its title. */
+    val folds: Boolean get() = isDone || time == PoolTime.Later
+
     val key: String get() = when (group) {
         is PoolGroup.When -> group.time.name + (group.month ?: "")
         is PoolGroup.Of -> "#" + group.tag?.key.orEmpty()
@@ -31,21 +34,24 @@ data class PoolSection(val group: PoolGroup, val tasks: List<Task>) {
  * due is left out for having no day. Weeks end on Sunday.
  */
 fun poolSections(tasks: List<Task>, today: LocalDate): List<PoolSection> {
-    val sunday = mondayOf(today).plusDays(6)
-    fun timeOf(t: Task): PoolGroup.When {
-        if (t.done) return DONE
-        val day = t.firstDay() ?: return PoolGroup.When(PoolTime.NoDate)
-        return when {
-            day < today -> PoolGroup.When(PoolTime.Overdue)
-            day == today -> PoolGroup.When(PoolTime.Today)
-            day == today.plusDays(1) -> PoolGroup.When(PoolTime.Tomorrow)
-            day <= sunday -> PoolGroup.When(PoolTime.ThisWeek)
-            day <= sunday.plusWeeks(1) -> PoolGroup.When(PoolTime.NextWeek)
-            else -> PoolGroup.When(PoolTime.Month, YearMonth.from(day))
-        }
-    }
-    return tasks.groupBy(::timeOf).entries.sortedWith(compareBy({ it.key.time }, { it.key.month }))
+    return tasks.groupBy { stretchOf(it, today) }.entries.sortedWith(compareBy({ it.key.time }, { it.key.month }))
         .map { (at, list) -> PoolSection(at, if (at == DONE) list else list.sortedWith(BY_WHEN)) }
+}
+
+/** The stretch of time [t] is in. */
+internal fun stretchOf(t: Task, today: LocalDate): PoolGroup.When {
+    if (t.done) return DONE
+    val day = t.firstDay() ?: return PoolGroup.When(PoolTime.NoDate)
+    val sunday = mondayOf(today).plusDays(6)
+    return when {
+        day < today -> PoolGroup.When(PoolTime.Overdue)
+        day == today -> PoolGroup.When(PoolTime.Today)
+        day == today.plusDays(1) -> PoolGroup.When(PoolTime.Tomorrow)
+        day <= sunday -> PoolGroup.When(PoolTime.ThisWeek)
+        day <= sunday.plusWeeks(1) -> PoolGroup.When(PoolTime.NextWeek)
+        day <= today.plusMonths(1) -> PoolGroup.When(PoolTime.Month, YearMonth.from(day))
+        else -> PoolGroup.When(PoolTime.Later)
+    }
 }
 
 /** What the tasks of [place] can be divided by: by project where there is one to choose, by person where there are others. */

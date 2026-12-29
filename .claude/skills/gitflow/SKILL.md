@@ -132,6 +132,9 @@ A feature goes into `dev` when the user says it's done or asks to merge or ship 
    or whoever runs the server would notice, in plain words. Tests, docs, refactors and CI get no line.
    - Each part has its file (the table above): what shows in both apps gets a line in both. `web/CHANGELOG.md` is in
      Italian. The website gets none.
+   - What someone who uses the app should hear of after the update also gets a short line under `[Unreleased]` in
+     `android/app/src/main/assets/whats-new.md`, under the part of the app it is about: the app shows it on *What's new*.
+     `release.sh start` refuses a release of the app with none, and dates them with the changelogs.
    - If the change breaks one of the promises in the semver skill, it goes under **Breaking**, and you tell the user
      before merging.
    - Without these lines the release wouldn't know the change exists: `release.sh` and the GitHub Release read them.

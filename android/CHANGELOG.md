@@ -19,6 +19,36 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- *What's new*: after an update the app opens on what it brings, once, a part of the app at a time with its icon. The versions
+  before are under it, and the button beside the version, in *About* and at the end of *Profile and settings*, opens it again.
+- Rambler writes down how long a task takes: "study two hours from 4 pm", "studiare dalle 16 alle 18", "chiamare Anna per
+  mezz'ora". With an AI and without.
+- In Timeline, hold a task to choose it: it comes in front of the others, and you drag it up or down to change its time, or pull
+  the end of its pill to make it longer or shorter. It says the new times while you drag, and Undo puts it back. Where two are at
+  the same time, a tap on their pills goes from one to the other.
+
+### Changed
+
+- A bar at the bottom with two places, *Tasks* and *Notes*: a tap goes there, as swiping does, and a tap on the one already open
+  goes back to its top. The button of the spaces is at its left.
+- Timeline is no longer a page at the left of the tasks: it is another way to see them. The button at the top of Tasks opens it,
+  and a tap on it again, or Back, goes back to the list.
+- In Timeline, *Anytime* says beside its name how many tasks are overdue, on a red dot, and how many are the day's, on a grey one.
+- In Timeline a tap on a task opens it over the day, as in the list, and no longer on its whole page.
+- In Timeline two tasks at the same time, or a task and an event, run into each other: the one that starts first goes on behind the
+  other down to its end, and the time they have in common is striped. The day makes room for both there.
+- In Timeline a day with no times no longer explains how to give one.
+- The way back to today, in Timeline, is a *Today* button at the bottom, there only while you look at another day or week.
+- The line that finds and writes is behind the lens at the right of the bar, on Tasks and on Notes. The × closes it.
+- While you speak to Rambler, the whole page has a colour of your theme, which moves and swells with your voice.
+  Before the first word there is an example of what to say.
+- Tasks more than a month away are together under *Later*, in place of a title for each month. It is closed, like *Done*: a
+  tap on the title opens it. The ones with no date come before it, no longer after every month.
+- In a long list of tasks the bar at the right edge is only a small pill, without the dashes, and it is there only while the
+  list moves.
+
 ## [0.34.0] - 2026-12-27
 
 ### Added

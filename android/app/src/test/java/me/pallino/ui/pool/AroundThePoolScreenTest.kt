@@ -33,17 +33,21 @@ import me.pallino.data.NoteId
 import me.pallino.data.demoStore
 import me.pallino.data.local.RoomPersistence
 import me.pallino.data.store
+import me.pallino.logic.dateLabel
 import me.pallino.logic.notes.TASK_REF_OPEN
 import me.pallino.logic.notes.taskRefLine
+import me.pallino.ui.hasClickLabel
 import me.pallino.ui.notePageShown
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.LocalDate
 
 /** The pages around the pool in the real app, on the demo's data, which has notes and tags: none of them speaks of either. */
 @RunWith(RobolectricTestRunner::class)
@@ -88,7 +92,7 @@ class AroundThePoolScreenTest {
         }
     }
 
-    @Test fun theTimelineIsAFingerAwayAndGivesItBack() = withTheDemo { app ->
+    @Test fun theTimelineIsATapAwayAndGivesTheListBack() = withTheDemo { app ->
         rule.goFromPool("Timeline")
         isTasksOnly()
         shows("Anytime")
@@ -96,6 +100,21 @@ class AroundThePoolScreenTest {
         rule.onNodeWithText("Anytime").performClick()
         app.shot("12-anytime")
         rule.onNodeWithText("Anytime").performClick()
+        // another day has the way back to today, which goes with it
+        rule.onAllNodesWithContentDescription("Go to today").assertCountEquals(0)
+        rule.onNode(hasClickLabel("Show ${dateLabel(LocalDate.now())}")).performTouchInput { swipe(center, center + Offset(width * 5f, 0f), 250) }
+        rule.waitForIdle()
+        app.shot("12-timeline-away")
+        rule.onNodeWithContentDescription("Go to today").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithContentDescription("Go to today").assertCountEquals(0)
+        // a tap opens a task over the day, as in the list, and not its page
+        rule.onNodeWithText("Call the dentist").performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Details").fetchSemanticsNodes().isNotEmpty() }
+        app.shot("12-timeline-open")
+        rule.onNode(hasText("Close") and hasClickAction()).performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Details").fetchSemanticsNodes().isEmpty() }
+        rule.onPage("Timeline")
         // the spaces are at the bottom here too: the others' tasks are still at their time, faint
         rule.onNodeWithContentDescription("Space: All spaces").performClick()
         rule.onNode(hasTextExactly("University") and hasClickAction()).performClick()
@@ -104,7 +123,7 @@ class AroundThePoolScreenTest {
         app.shot("12-timeline-space")
         rule.onNodeWithContentDescription("Space: University").performClick()
         rule.onNodeWithText("All spaces").performClick()
-        // no path at the top, and the tasks are where they were
+        // no path at the top, and the list is where it was
         rule.onAllNodesWithText("~/", substring = true).assertCountEquals(0)
         rule.onAllNodesWithContentDescription("Back to the tasks").assertCountEquals(0)
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -116,19 +135,56 @@ class AroundThePoolScreenTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Done: ", substring = true).fetchSemanticsNodes().isNotEmpty() }
         // from the middle of the page: the finger is on a task
         rule.onNode(isRoot()).performTouchInput { swipe(Offset(width * 0.8f, height * 0.5f), Offset(width * 0.05f, height * 0.5f), 250) }
-        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Find a note or a task").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Notes") and isHeading()).fetchSemanticsNodes().isNotEmpty() }
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Federated learning", substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         app.shot("19-notes-demo")
         rule.onAllNodes(hasText("Federated learning", substring = true) and hasClickAction()).onFirst().performClick()
-        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Find a note or a task").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Search").fetchSemanticsNodes().isEmpty() }
         rule.waitUntil(10_000) { rule.notePageShown() }
         app.shot("19-note-open")
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Find a note or a task").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Notes") and isHeading()).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.onPool()
+    }
+
+    private fun isGone(text: String) = rule.waitUntil(10_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+
+    @Test fun afterAnUpdateWhatsNewIsShownOnceAndThenFromWhereTheVersionIs() {
+        val info = shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName)
+        info.lastUpdateTime = info.firstInstallTime + 1
+        withTheDemo { app ->
+            shows("Got it")
+            rule.onNode(hasText("What's new") and isHeading()).assertIsDisplayed()
+            // the pool under it says nothing until it is closed
+            rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
+            app.shot("21-news")
+            rule.onNodeWithText("Got it").performClick()
+            isGone("Got it")
+            rule.onPool()
+            rule.onNodeWithContentDescription("Profile").performClick()
+            shows("Spaces and people")
+            rule.onNodeWithText("About").performScrollTo().performClick()
+            shows("Your data on this device")
+            app.shot("22-about")
+            rule.onNodeWithText("What's new").performClick()
+            shows("Got it")
+            isGone("Your data on this device")
+            app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            isGone("Got it")
+        }
+        // the next start
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            rule.goFromPool("Profile and settings")
+            rule.onAllNodesWithText("Got it").assertCountEquals(0)
+            rule.waitUntil(10_000) { rule.onAllNodesWithText("What's new").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("What's new").performScrollTo()
+            app.shot("23-settings")
+            rule.onNodeWithText("What's new").performClick()
+            shows("Got it")
+        }
     }
 
     @Test fun theSpacesHaveANameAtTheTopAndSpeakOfTasksOnly() = withTheDemo { app ->
@@ -147,12 +203,12 @@ class AroundThePoolScreenTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithText("open task", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNode(hasText("Spaces") and isHeading()).assertIsDisplayed()
         isTasksOnly()
-        rule.onAllNodesWithText("Write a task, or find anything").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
         rule.onNodeWithText("New space").assertIsDisplayed()
         app.shot("13-spaces")
         rule.onAllNodesWithText("University", substring = true).onFirst().performClick()
         shows("Colour and shape")
-        rule.onAllNodesWithText("Write a task, or find anything").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
         app.shot("13-space")
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Spaces") and isHeading()).fetchSemanticsNodes().isNotEmpty() }

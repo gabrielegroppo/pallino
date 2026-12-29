@@ -57,7 +57,8 @@ import me.pallino.ui.theme.container
 import me.pallino.ui.theme.ink
 
 /**
- * The one line at the bottom of the pool: what is written in it is found, opened, or made a task. Over it, while something is
+ * The bar at the bottom of the pool. At rest it has the [places] one can be in, and their lens opens the one line, which takes
+ * their room until [onClose]: what is written in it is found, opened, or made a task. Over it, while something is
  * written, what it will be ("Tomorrow 18:00 · #Dinner · Personal") and the projects or the people a "#" or "@" being typed may be. The button of the
  * spaces is beside it, on its own. On the page of notes it only looks for what there is ([finds]): a note is written on
  * its own page.
@@ -65,14 +66,18 @@ import me.pallino.ui.theme.ink
  * written is found already, so it only puts the keyboard away, or opens the place named.
  */
 @Composable
-internal fun PoolLineBar(state: PoolUiState, line: TextFieldValue, finds: Boolean, focus: FocusRequester, switch: SpaceSwitch, onTask: () -> Unit, onAction: (PoolAction) -> Unit) {
+internal fun PoolLineBar(
+    state: PoolUiState, line: TextFieldValue, finds: Boolean, focus: FocusRequester, switch: SpaceSwitch, onTask: () -> Unit,
+    /** What there is in place of the line; null while it is the line that is there, as in the tour, where there is nothing else. */
+    places: (@Composable () -> Unit)? = null, onClose: (() -> Unit)? = null, onAction: (PoolAction) -> Unit,
+) {
     // a key later the reading is still the last one's: shown on, so nothing blinks while typing
     val reading = state.reading?.takeIf { line.text.isNotBlank() }
     val target = reading?.target
     val hours24 = DateFormat.is24HourFormat(LocalContext.current)
     val focusManager = LocalFocusManager.current
     val opens = reading?.opens?.takeIf { reading.text == line.text }
-    val said = if (finds) "Find a note or a task" else "Write a task, or find anything"
+    val said = if (finds) "Find a note or a task" else "Find anything, or write a task"
     Column(Modifier.fillMaxWidth()) {
         // the spaces come out where these are
         val will = if (finds || switch.open || target == null || opens != null) "" else reading.task?.let { previewOf(it, target, LocalToday.current, hours24, state.spaces.size > 1).ifEmpty { "No date" } } ?: previewOf(target, state.spaces.size > 1)
@@ -94,7 +99,8 @@ internal fun PoolLineBar(state: PoolUiState, line: TextFieldValue, finds: Boolea
             if (state.spaces.size > 1) goesTo(state, reading?.named, writes).let { at ->
                 SpaceButton(switch, state.spaces, at, said = if (writes) "Goes in ${goesTo(state, target?.space, true)?.name ?: "a space of yours"}" else "Space: ${at?.name ?: ALL_SPACES}") { pickSpace(it, if (writes) line.text else "", onAction) }
             }
-            Row(
+            if (places != null) Box(Modifier.weight(1f)) { places() }
+            else Row(
                 Modifier.weight(1f).clip(shape).background(Ink.Elevated).border(1.5.dp, Ink.Outline, shape)
                     // the whole pill is the field
                     .clickable(remember { MutableInteractionSource() }, indication = null) { focus.requestFocus() }.heightIn(min = 56.dp).padding(start = 18.dp, end = 4.dp),
@@ -102,12 +108,13 @@ internal fun PoolLineBar(state: PoolUiState, line: TextFieldValue, finds: Boolea
             ) {
                 LineField(
                     line, { onAction(PoolAction.Written(it)) }, { focusManager.clearFocus(); if (opens != null) onAction(PoolAction.Entered) }, label = said,
-                    hint = if (finds) said else state.tag?.let { "Write or find in #${it.slug}" } ?: state.space?.let { "Write or find in ${it.name}" } ?: "Write, or find anything",
+                    hint = if (finds) said else state.tag?.let { "Find or write in #${it.slug}" } ?: state.space?.let { "Find or write in ${it.name}" } ?: "Find, or write a task",
                     dayParts = state.capture.dayParts, enter = ImeAction.Search,
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp).focusRequester(focus).onFocusChanged { if (it.isFocused) switch.close() },
                 )
+                if (onClose != null) LineButton(AppIcons.Close, "Close search", filled = false, onClick = onClose)
+                else if (line.text.isNotEmpty()) LineButton(AppIcons.Close, "Clear", filled = false) { onAction(PoolAction.Cleared) }
                 if (line.text.isNotEmpty()) {
-                    LineButton(AppIcons.Close, "Clear", filled = false) { onAction(PoolAction.Cleared) }
                     if (opens != null) LineButton(AppIcons.ChevronRight, "Open", filled = true) { onAction(PoolAction.Entered) }
                     else if (!finds) LineButton(AppIcons.Plus, "Make it a task", filled = true, onClick = onTask)
                 }

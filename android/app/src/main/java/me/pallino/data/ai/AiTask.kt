@@ -29,4 +29,6 @@ data class AiTask(
     val space: Int? = null,
     /** And its project: one there is, or a new one asked for by name. */
     val project: String? = null,
+    /** Of what was dictated: how many minutes it takes. */
+    val duration: Int? = null,
 )

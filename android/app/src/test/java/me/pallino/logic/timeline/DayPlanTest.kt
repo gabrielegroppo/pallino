@@ -282,4 +282,16 @@ class DayPlanTest {
         // an all-day event ends at the start of the day after it: not on that day
         assertTrue(planDay(emptyList(), today.plusDays(1), at(6), events = listOf(events[3])).allDay.isEmpty())
     }
+
+    @Test
+    fun whatIsLeftBehindIsCountedApart() {
+        val tasks = listOf(
+            task(1, "Pay the rent", day = today.minusDays(2)), task(2, "Send the form", day = null).copy(deadline = today.minusDays(1)),
+            task(3, "Hand in", day = null).copy(deadline = today), task(4, "Water the plants"), task(5, "Shop").copy(done = true),
+            task(6, "Gym", time = "6:30 PM"), task(7, "Late", day = today.minusDays(1)).copy(done = true),
+        )
+        assertEquals(listOf(2, 2), planDay(tasks, today, at(9)).run { listOf(leftBehind, leftForTheDay) })
+        // another day has only its own
+        assertEquals(listOf(0, 1), planDay(tasks, today.minusDays(2), at(9)).run { listOf(leftBehind, leftForTheDay) })
+    }
 }

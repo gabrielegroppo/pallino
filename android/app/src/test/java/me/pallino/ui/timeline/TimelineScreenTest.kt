@@ -1,6 +1,18 @@
 package me.pallino.ui.timeline
 
 import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.getOrNull
+import me.pallino.data.Space
+import java.time.LocalTime
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import android.provider.Settings
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.test.core.app.ApplicationProvider
@@ -18,7 +30,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -40,13 +52,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w400dp-h900dp")
 class TimelineScreenTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val day = TimelineSamples.day
     private val beside = PoolBeside(space = null, projects = null) {}
 
-    /** The button at the top right, from any day, week or month. */
+    /** The way back to today, from any day, week or month. */
     private fun toToday() = rule.onNodeWithContentDescription("Go to today").performClick()
+
+    /** It is there only away from today. */
+    private fun todayIsShown(yes: Boolean) = rule.onAllNodesWithContentDescription("Go to today").assertCountEquals(if (yes) 1 else 0)
 
     /** The month opened under its handle says which it is, as the top of the page does already. */
     private fun months(name: String, times: Int) = rule.onAllNodesWithText(name).assertCountEquals(times)
@@ -64,6 +79,124 @@ class TimelineScreenTest {
         rule.onNode(hasClickLabel("Collapse") and hasText("Anytime")).performClick()
         rule.onNodeWithText("Errand 0").assertDoesNotExist()
         rule.onNodeWithText("Write chapter 3").assertIsDisplayed()
+    }
+
+    @Test fun whatWasLeftBehindIsCountedApartFromTheDaysOwn() {
+        var state by mutableStateOf(TimelineSamples.state(day.atTime(11, 40)))
+        rule.setContent { PallinoTheme { TimelineScreen(state, {}, beside = beside) } }
+        fun anytime(vararg counts: String) = listOf("overdue", "to do").forEach { what ->
+            val said = counts.firstOrNull { it.endsWith(what) }
+            if (said != null) rule.onNode(hasText("Anytime") and hasText(said)).assertIsDisplayed()
+            else rule.onAllNodesWithText(what, substring = true).assertCountEquals(0)
+        }
+        anytime("1 overdue", "2 to do")
+        // nothing is overdue on another day, and what is done isn't counted
+        state = TimelineSamples.state(day.atTime(11, 40), day.plusDays(1))
+        anytime("1 to do")
+        state = TimelineSamples.state(day.atTime(11, 40)).let { s -> s.copy(plan = s.plan.copy(anytime = s.plan.anytime.map { it.copy(done = true) })) }
+        anytime()
+    }
+
+    /** The day on the screen, as long as it is, and what is asked of it. */
+    private fun dragged(vararg asked: TimelineAction, by: () -> Unit) {
+        val actions = mutableListOf<TimelineAction>()
+        rule.setContent { PallinoTheme { TimelineScreen(TimelineSamples.state(day.atTime(11, 40)), actions::add, onOpenTask = { actions += TimelineAction.Toggled(it) }, beside = beside) } }
+        by()
+        rule.waitForIdle()
+        assertEquals(asked.toList(), actions)
+    }
+
+    private fun taskRow(title: String) = rule.onNode(hasClickLabel("Open task") and hasText(title)).performScrollTo()
+
+    @Test fun aTaskHeldGoesToAnotherTime() = dragged(TimelineAction.Moved(tid(7), LocalTime.of(19, 0))) {
+        taskRow("Gym").performTouchInput { down(Offset(width * 0.7f, 20.dp.toPx())); advanceEventTime(600); moveBy(Offset(0f, 10.dp.toPx())); moveBy(Offset(0f, 20.dp.toPx())) }
+        // it says where it would be before it is left there
+        rule.onNodeWithText("7:00 – 8:00 PM · 1 h").assertIsDisplayed()
+        taskRow("Gym").performTouchInput { up() }
+    }
+
+    /** Held a moment and left where it is, at [x]: it is chosen. */
+    private fun hold(title: String, x: Dp = 200.dp) {
+        rule.onNode(hasClickLabel("Open task") and hasText(title)).performTouchInput { down(Offset(x.toPx(), 20.dp.toPx())); advanceEventTime(600); up() }
+        rule.onNode(hasClickLabel("Open task") and hasText(title)).assertIsSelected()
+    }
+
+    @Test fun onlyTheOneChosenIsPulledByItsEnd() = dragged {
+        taskRow("Read 20 pages")
+        taskRow("Gym").performTouchInput { down(Offset(82.dp.toPx(), 54.dp.toPx())); moveBy(Offset(0f, viewConfiguration.touchSlop)); moveBy(Offset(0f, 30.dp.toPx())); up() }
+        rule.onNodeWithText("6:30 – 7:30 PM · 1 h").assertExists()
+    }
+
+    @Test fun oneHeldIsChosenTillSomethingElseIsTouched() = dragged {
+        taskRow("Read 20 pages")
+        // by its box too, which isn't ticked for that
+        hold("Gym", x = 82.dp)
+        rule.onNode(hasClickLabel("Open task") and hasText("Read 20 pages")).performClick()
+        rule.onAllNodes(isSelected()).assertCountEquals(0)
+        hold("Gym")
+        rule.onAllNodesWithText("2 h free").onLast().performTouchInput { click() }
+        rule.onAllNodes(isSelected()).assertCountEquals(0)
+        hold("Gym")
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onAllNodes(isSelected()).assertCountEquals(0)
+    }
+
+    @Test fun aTaskPulledByItsEndIsLonger() = dragged(TimelineAction.Resized(tid(7), 90)) {
+        // away from the bottom edge, where the page would go on by itself
+        taskRow("Read 20 pages")
+        hold("Gym")
+        taskRow("Gym").performTouchInput {
+            down(Offset(82.dp.toPx(), 54.dp.toPx()))
+            moveBy(Offset(0f, viewConfiguration.touchSlop))
+            moveBy(Offset(0f, 30.dp.toPx()))
+        }
+        rule.onNodeWithText("6:30 – 8:00 PM · 1 h 30 min").assertIsDisplayed()
+        rule.onNode(hasClickLabel("Open task") and hasText("Gym")).performTouchInput { up() }
+    }
+
+    @Test fun atTheBottomThePageGoesOnTillTheDayEnds() = dragged(TimelineAction.Resized(tid(8), 150)) {
+        taskRow("Read 20 pages")
+        hold("Read 20 pages")
+        taskRow("Read 20 pages").performTouchInput { down(Offset(82.dp.toPx(), 46.dp.toPx())); moveBy(Offset(0f, viewConfiguration.touchSlop)); moveBy(Offset(0f, 120.dp.toPx())) }
+        // it stops by itself at midnight
+        rule.onNodeWithText("9:30 – 12:00 AM · 2 h 30 min").assertExists()
+        rule.onNode(hasClickLabel("Open task") and hasText("Read 20 pages")).performTouchInput { up() }
+    }
+
+    @Test fun oneWithNoLengthGetsOne() = dragged(TimelineAction.Resized(tid(8), 30)) {
+        taskRow("Read 20 pages")
+        hold("Read 20 pages")
+        taskRow("Read 20 pages").performTouchInput {
+            down(Offset(82.dp.toPx(), 46.dp.toPx()))
+            moveBy(Offset(0f, viewConfiguration.touchSlop))
+            moveBy(Offset(0f, 30.dp.toPx()))
+            up()
+        }
+    }
+
+    @Test fun leftWhereItWasNothingChanges() = dragged {
+        taskRow("Gym").performTouchInput { down(Offset(width * 0.7f, 20.dp.toPx())); advanceEventTime(600); moveBy(Offset(0f, 40.dp.toPx())); moveBy(Offset(0f, -40.dp.toPx())); up() }
+        rule.onNodeWithText("6:30 – 7:30 PM · 1 h").assertIsDisplayed()
+    }
+
+    @Test fun aTapStillOpensItAndASwipeStillScrolls() = dragged(TimelineAction.Toggled(tid(7))) {
+        taskRow("Gym").performClick()
+        rule.onNode(hasClickLabel("Open task") and hasText("Gym")).performTouchInput { swipe(Offset(width * 0.7f, 20.dp.toPx()), Offset(width * 0.7f, 220.dp.toPx()), 200) }
+    }
+
+    @Test fun whatIsDoneOrElsewhereStaysWhereItIs() {
+        var space by mutableStateOf<Space?>(null)
+        val actions = mutableListOf<TimelineAction>()
+        rule.setContent { PallinoTheme { TimelineScreen(TimelineSamples.state(day.atTime(11, 40), space = space), actions::add, beside = beside) } }
+        fun nudges(title: String) = taskRow(title).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+        assertEquals(emptyList<String>(), nudges("Morning run").map { it.label })
+        // for who doesn't drag, the same a quarter of an hour at a time
+        assertEquals(listOf("15 minutes earlier", "15 minutes later", "15 minutes longer", "15 minutes shorter"), nudges("Gym").map { it.label })
+        rule.runOnIdle { nudges("Gym").first().action() }
+        assertEquals(listOf(TimelineAction.Moved(tid(7), LocalTime.of(18, 15))), actions)
+        space = TimelineSamples.university
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), nudges("Gym").map { it.label })
     }
 
     @Test fun theDayReadsFromTheTopDown() {
@@ -187,18 +320,23 @@ class TimelineScreenTest {
                 )
             }
         }
+        // on today there is nothing to go back to
+        todayIsShown(false)
         // the week from Monday: the days before today are there too
         rule.onNode(hasClickLabel("Show Mon 23 Nov")).performClick()
         assertEquals(day.minusDays(2), picked.last())
+        todayIsShown(true)
         // back to today with a tap on it, the day circled
         rule.onNode(hasClickLabel("Show Wed 25 Nov")).performClick()
         assertEquals(day, picked.last())
+        todayIsShown(false)
         // a swipe to the right shows the week before; today out of sight, its button goes back to its week
         rule.onNode(hasClickLabel("Show Mon 23 Nov")).performTouchInput { swipeRight(startX = centerX, endX = centerX + width * 5, durationMillis = 300) }
         rule.onNode(hasClickLabel("Show Mon 16 Nov")).assertIsDisplayed()
         rule.onNode(hasClickLabel("Show Wed 25 Nov")).assertIsNotDisplayed()
         toToday()
         rule.onNode(hasClickLabel("Show Wed 25 Nov")).assertIsDisplayed()
+        todayIsShown(false)
         // the handle, pulled down, opens the month: back to October with its arrow, and a day of it
         rule.onNode(hasClickLabel("Show the month")).performTouchInput { swipeDown(startY = centerY, endY = centerY + 300f) }
         months("November 2026", 2)
@@ -222,6 +360,7 @@ class TimelineScreenTest {
         toToday()
         months("November 2026", 2)
         assertEquals(day, picked.last())
+        todayIsShown(false)
         rule.onNode(hasClickLabel("Show the week")).performClick()
         months("November 2026", 1)
     }
