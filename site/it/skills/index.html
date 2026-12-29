@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf8f2">
+  <meta name="description" content="Prompt già pronti con cui Claude, Mistral, Google o Ollama leggono la posta, il calendario o GitHub e lasciano le task su Pallino.">
+  <link rel="canonical" href="https://pallino.me/it/skills/">
+  <link rel="alternate" hreflang="en" href="https://pallino.me/skills/">
+  <link rel="alternate" hreflang="it" href="https://pallino.me/it/skills/">
+  <link rel="alternate" hreflang="x-default" href="https://pallino.me/skills/">
+  <meta property="og:title" content="Skill per il tuo assistente AI · Pallino">
+  <meta property="og:description" content="Prompt già pronti con cui Claude, Mistral, Google o Ollama leggono la posta, il calendario o GitHub e lasciano le task su Pallino.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pallino.me/it/skills/">
+  <meta property="og:site_name" content="Pallino">
+  <title>Skill per il tuo assistente AI · Pallino</title>
+  <link rel="icon" href="../../assets/favicon.ico" sizes="any">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+  <link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../skills/skills.css">
+  <script src="../../header.js" defer></script>
+  <script src="../../skills/strings.it.js" defer></script>
+  <script src="../../skills/skills.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+
+<header class="site-header">
+  <div class="header wrap">
+    <a class="brand" href="../" aria-label="Pallino, home">
+      <img class="brand-app-icon" src="../../assets/app-icon.svg" alt="" width="40" height="40">
+      <img class="brand-wordmark" src="../../assets/wordmark.svg" alt="pallino" width="90" height="32">
+    </a>
+    <button class="menu-toggle" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menu">
+      <span></span><span></span>
+    </button>
+    <nav id="nav" aria-label="Navigazione principale">
+      <a href="../#rambler">Rambler</a>
+      <a href="../#spaces">Spazi</a>
+      <a href="../#assistant">Assistenti AI</a>
+      <a href="./" aria-current="page">Skill</a>
+      <a href="../docs/">Guida <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+      <a href="../#faq">FAQ</a>
+      <a class="mobile-github" href="https://github.com/GabrieleGroppo/pallino">GitHub <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+    </nav>
+    <div class="header-actions">
+      <a class="github" href="https://github.com/GabrieleGroppo/pallino" aria-label="Pallino su GitHub"><svg aria-hidden="true"><use href="../../skills/icons.svg#github"/></svg></a>
+      <a class="language" href="../../skills/" hreflang="en" lang="en" aria-label="English"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg> EN</a>
+      <a class="button small dark" href="https://cloud.pallino.me/">Apri Pallino <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+    </div>
+  </div>
+</header>
+
+<!-- data-library is where the skills are read from: catalog.json, and a folder of SKILL.md for each language. -->
+<main id="main" data-library="../../skills/library/" data-icons="../../skills/icons.svg">
+  <div id="gallery">
+    <section class="skills-hero wrap" aria-labelledby="skills-heading">
+      <div>
+        <h1 id="skills-heading">Skill per il tuo<br><em>assistente.</em></h1>
+        <p>Prompt già pronti per Claude, Mistral, Google e Ollama. Leggono la posta, il calendario o GitHub, a un orario fisso o quando lo chiedi, e lasciano le task su Pallino.</p>
+        <a class="guide" href="#connect">Prima, collega Pallino <svg aria-hidden="true"><use href="../../skills/icons.svg#arrow"/></svg></a>
+      </div>
+      <figure class="hero-run" aria-label="Un esempio: alle 9:00 una skill legge tre messaggi e aggiunge una task a Pallino">
+        <div class="run-mail" aria-hidden="true">
+          <p><b>Offerte della settimana</b><span>Fino al 40%, solo per oggi…</span></p>
+          <p class="kept"><b>Segreteria studenti</b><span>Ci serve il modulo firmato entro venerdì.</span></p>
+          <p><b>Social network</b><span>Hai 12 nuove notifiche</span></p>
+        </div>
+        <svg class="run-arrow" viewBox="0 0 90 56" aria-hidden="true"><path d="M4 8Q24 48 80 38M64 25l17 13-19 12"/></svg>
+        <div class="run-task" aria-hidden="true">
+          <svg><use href="../../skills/icons.svg#shape-0"/></svg>
+          <p><b>Mandare il modulo in segreteria</b><span>entro venerdì</span></p>
+        </div>
+      </figure>
+    </section>
+
+    <section class="market wrap" aria-label="Tutte le skill">
+      <div class="market-groups" role="group" aria-label="Filtra per argomento"></div>
+      <div class="market-list">
+        <div class="market-kinds" role="group" aria-label="Filtra per come partono"></div>
+        <div class="market-sections" aria-live="polite">
+          <noscript><p>Questa pagina ha bisogno di JavaScript. Puoi leggere tutte le skill <a href="https://github.com/GabrieleGroppo/pallino/tree/main/site/skills/library/it">su GitHub</a>.</p></noscript>
+        </div>
+        <p class="market-empty" hidden>Ancora nessuna skill così. <button type="button" class="market-reset">Mostrale tutte</button></p>
+        <p class="market-suggest">Ne manca una? <a href="https://github.com/GabrieleGroppo/pallino/issues/new">Proponila su GitHub</a>.</p>
+      </div>
+    </section>
+
+    <section class="connect" id="connect" aria-labelledby="connect-heading">
+      <div class="wrap">
+        <h2 id="connect-heading">Collega Pallino, <em>una volta.</em></h2>
+        <div class="connect-steps">
+          <div class="connect-step">
+            <h3>1. Crea una chiave</h3>
+            <p>Su <a href="https://cloud.pallino.me/">Pallino</a>, con l’account di Pallino Cloud, clicca le tue iniziali, apri <b>Connections</b> e scegli <b>New key</b>. La chiave è quello che fa entrare l’assistente.</p>
+            <p>Scegli gli spazi che può vedere e cosa può farci. Ogni skill dice di cosa ha bisogno; per quasi tutte basta questo.</p>
+            <ul class="access">
+              <li><b>Tasks</b><i>Read</i><i>Create</i><i>Complete</i></li>
+              <li><b>Notes</b><i>Read</i><i>Create</i></li>
+              <li><b>Projects</b><i>Read</i></li>
+            </ul>
+            <p class="small">La chiave si vede una volta sola: copiala subito. Lascia fuori <b>Delete</b>, non serve a nessuna skill.</p>
+          </div>
+          <div class="connect-step">
+            <h3>2. Dalla al tuo assistente</h3>
+            <div class="assistants" role="group" aria-label="Il tuo assistente"></div>
+
+            <div class="assistant-panel" data-assistant="claude">
+              <a class="button dark" target="_blank" rel="noopener" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Pallino&amp;connectorUrl=https%3A%2F%2Fcloud.pallino.me%2Fmcp">Aggiungi Pallino a Claude <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+              <ol>
+                <li>Il modulo si apre con nome e indirizzo già scritti. Clicca <b>Continue</b>.</li>
+                <li>In <b>Sign-in method</b> scegli <b>API key</b>, incolla la chiave e mandala come <b>Authorization: Bearer</b>.</li>
+                <li>Dalla stessa pagina collega Gmail, Google Calendar o GitHub, se una skill li usa.</li>
+              </ol>
+              <p class="small">In Claude Code, invece:</p>
+              <pre tabindex="0"><code>claude mcp add --scope user --transport http pallino https://cloud.pallino.me/mcp --header "Authorization: Bearer pallino_…"</code></pre>
+            </div>
+
+            <div class="assistant-panel" data-assistant="mistral" hidden>
+              <a class="button dark" target="_blank" rel="noopener" href="https://chat.mistral.ai/work">Apri Vibe <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+              <ol>
+                <li>Vibe è l’assistente di Mistral, prima si chiamava Le Chat. Apri <b>Connectors</b>, poi <b>Add Connector</b> e <b>Custom MCP Connector</b>.</li>
+                <li>Scrivi <code>pallino</code> come nome e <code>https://cloud.pallino.me/mcp</code> come server. Quando chiede come accedere, scegli il Bearer token e incolla la chiave.</li>
+                <li>Perché lavori anche senza di te, apri Pallino in <b>My Connectors</b> e attiva <b>Always allow</b> per le <b>Functions</b> che servono.</li>
+                <li>Collega anche Gmail, Google Calendar o GitHub, se una skill li usa.</li>
+              </ol>
+            </div>
+
+            <div class="assistant-panel" data-assistant="google" hidden>
+              <a class="button dark" target="_blank" rel="noopener" href="https://antigravity.google/download">Scarica Antigravity <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+              <ol>
+                <li>Antigravity è l’app di Google per gli agenti. Apri <b>Plugins</b>, <b>Installed</b>, <b>MCP Servers</b>, poi <b>Add MCP Server</b> e <b>Custom</b>.</li>
+                <li>Come indirizzo scrivi <code>https://cloud.pallino.me/mcp</code>. Con <b>Add extra header</b> aggiungi <code>Authorization</code>, con valore <code>Bearer</code>, uno spazio e la tua chiave.</li>
+                <li>Gmail, Calendar e GitHub sono in <b>Plugins</b>, <b>Marketplace</b>.</li>
+              </ol>
+              <p class="small">L’app Gemini non basta: vuole che confermi a mano ogni modifica, quindi non può lavorare senza di te.</p>
+            </div>
+
+            <div class="assistant-panel" data-assistant="ollama" hidden>
+              <a class="button dark" target="_blank" rel="noopener" href="https://docs.ollama.com/integrations/claude-code">Ollama con Claude Code <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+              <ol>
+                <li>Ollama fa girare il modello sul tuo computer e Claude Code gli fa usare gli strumenti. Installali entrambi.</li>
+                <li>Aggiungi Pallino a Claude Code, con la tua chiave:
+                  <pre tabindex="0"><code>claude mcp add --scope user --transport http pallino https://cloud.pallino.me/mcp --header "Authorization: Bearer pallino_…"</code></pre></li>
+                <li>Nelle impostazioni di Ollama alza il contesto ad almeno 64k. Per posta, calendario o GitHub, aggiungi i loro server MCP allo stesso modo.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+        <p class="connect-privacy">Quello che un assistente legge arriva a chi lo gestisce. Con un modello sul tuo computer, tramite Ollama, resta lì. In uno spazio condiviso pensa anche agli altri. Se hai <a href="https://github.com/GabrieleGroppo/pallino/tree/main/cloud">un server tuo</a>, usa il suo indirizzo al posto di cloud.pallino.me.</p>
+      </div>
+    </section>
+  </div>
+
+  <article class="skill wrap" id="skill" aria-labelledby="skill-title" hidden>
+    <a class="skill-back" href="#"><svg aria-hidden="true"><use href="../../skills/icons.svg#back"/></svg> Tutte le skill</a>
+    <header class="skill-head">
+      <span class="badge skill-badge" aria-hidden="true"></span>
+      <div>
+        <h1 id="skill-title" tabindex="-1"></h1>
+        <p class="skill-about"></p>
+      </div>
+      <div class="skill-preview" aria-hidden="true"></div>
+    </header>
+    <dl class="skill-facts">
+      <div><dt>Parte</dt><dd class="fact-when"></dd></div>
+      <div><dt>Usa</dt><dd class="fact-uses"></dd></div>
+      <div><dt>La chiave deve permettere</dt><dd class="fact-access"></dd></div>
+    </dl>
+
+    <div class="skill-body">
+      <section aria-labelledby="add-heading">
+        <h2 id="add-heading">Aggiungila a</h2>
+        <div class="assistants" role="group" aria-label="Il tuo assistente"></div>
+
+        <div class="assistant-panel" data-assistant="claude">
+          <div data-kind="schedule">
+            <a class="button dark" target="_blank" rel="noopener" data-open="claude">Programmala in Claude <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+            <a class="also" data-open="claude-desktop">Apri invece l’app per computer</a>
+            <ol>
+              <li>Claude si apre con tutto già scritto, orario compreso. Cambia le impostazioni se vuoi, poi invia.</li>
+              <li>Controlla l’orario che propone e conferma con <b>Schedule</b>. La ritrovi in <b>Scheduled</b>.</li>
+              <li>Lascia che gli strumenti che usa funzionino senza chiedere, altrimenti si ferma ad aspettarti.</li>
+            </ol>
+            <p class="small">Le attività programmate chiedono un piano Claude a pagamento. Partono anche a computer spento.</p>
+          </div>
+          <div data-kind="event" hidden>
+            <a class="button dark" target="_blank" rel="noopener" href="https://claude.ai/code/routines" data-copy="prompt">Copia e apri Claude <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+            <ol>
+              <li>Clicca <b>New task</b>, incolla il prompt e scegli il repository.</li>
+              <li>Come <b>Trigger</b> scegli l’evento di GitHub: <b class="event-name"></b>.</li>
+              <li>In <b>Connectors</b> tieni Pallino, togli quello che non serve, poi clicca <b>Create</b>.</li>
+            </ol>
+            <p class="small">Servono un piano Claude a pagamento e l’app di Claude installata sul repository.</p>
+          </div>
+          <div data-kind="ask" hidden>
+            <a class="button dark" target="_blank" rel="noopener" data-open="claude">Apri in Claude <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+            <a class="also" data-open="claude-desktop">Apri invece l’app per computer</a>
+            <ol>
+              <li>Claude si apre con il prompt già scritto. Invialo, e ti chiederà il resto.</li>
+              <li>Per averla sempre lì, <button type="button" class="inline" data-download>scarica la skill</button> e aggiungila nelle <a href="https://claude.ai/customize/skills/yours" target="_blank" rel="noopener">skill di Claude</a> con <b>Add</b>, <b>Upload skill</b>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="assistant-panel" data-assistant="mistral" hidden>
+          <div data-kind="schedule event">
+            <a class="button dark" target="_blank" rel="noopener" href="https://chat.mistral.ai/work" data-copy="schedule">Copia e apri Vibe <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+            <p class="small event-only">Vibe non può ancora partire da GitHub: qui la skill parte <span class="otherwise"></span>.</p>
+            <ol>
+              <li>Incolla in <b>Work</b> e invia. Il testo dice già quando deve partire.</li>
+              <li>Conferma l’orario che propone. La ritrovi in <b>Scheduled</b>.</li>
+              <li>Nei connettori attiva <b>Always allow</b> per le funzioni che usa, altrimenti da sola non finisce.</li>
+            </ol>
+          </div>
+          <div data-kind="ask" hidden>
+            <a class="button dark" target="_blank" rel="noopener" href="https://chat.mistral.ai/work" data-copy="prompt">Copia e apri Vibe <svg aria-hidden="true"><use href="../../skills/icons.svg#open"/></svg></a>
+            <ol>
+              <li>Incolla in <b>Work</b> e invia: ti chiederà il resto.</li>
+              <li>Per averla sempre lì, apri <b>Context</b>, <b>Skills</b>, <b>New Skill</b> e incolla lì il prompt.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="assistant-panel" data-assistant="google" hidden>
+          <div data-kind="schedule event">
+            <button type="button" class="button dark" data-copy="automation">Copia per Antigravity <svg aria-hidden="true"><use href="../../skills/icons.svg#copy"/></svg></button>
+            <p class="small event-only">Antigravity non può partire da GitHub: qui la skill parte <span class="otherwise"></span>.</p>
+            <ol>
+              <li>Incolla in una nuova conversazione dell’app Antigravity e invia. Comincia con <code>/automation</code>, così Google sa che va programmata.</li>
+              <li>Fai la prova e permetti gli strumenti che chiede: dopo, quello che non è permesso viene rifiutato.</li>
+              <li>Accendila nella scheda <b>Automations</b>: all’inizio è in pausa.</li>
+            </ol>
+            <p class="small">A quell’ora il computer dev’essere acceso.</p>
+          </div>
+          <div data-kind="ask" hidden>
+            <button type="button" class="button dark" data-copy="prompt">Copia il prompt <svg aria-hidden="true"><use href="../../skills/icons.svg#copy"/></svg></button>
+            <ol>
+              <li>Incollalo in una conversazione di Antigravity.</li>
+              <li>Per averla sempre lì, <button type="button" class="inline" data-download>scarica la skill</button> e salvala come <code class="path-google"></code>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="assistant-panel" data-assistant="ollama" hidden>
+          <p class="small event-only">Ollama non può partire da GitHub: qui la skill parte <span class="otherwise"></span>.</p>
+          <ol>
+            <li>Salva la skill sul computer:
+              <div class="command"><pre tabindex="0"><code data-command="save"></code></pre><button type="button" data-copy-command="save" aria-label="Copia il comando"><svg aria-hidden="true"><use href="../../skills/icons.svg#copy"/></svg></button></div></li>
+            <li>Provala, con un tuo modello che sa usare gli strumenti:
+              <div class="command"><pre tabindex="0"><code data-command="run"></code></pre><button type="button" data-copy-command="run" aria-label="Copia il comando"><svg aria-hidden="true"><use href="../../skills/icons.svg#copy"/></svg></button></div></li>
+            <li data-kind="schedule event">Ollama non ha una programmazione, il tuo computer sì. Su macOS e Linux aggiungi questa riga con <code>crontab -e</code>:
+              <div class="command"><pre tabindex="0"><code data-command="cron"></code></pre><button type="button" data-copy-command="cron" aria-label="Copia il comando"><svg aria-hidden="true"><use href="../../skills/icons.svg#copy"/></svg></button></div></li>
+          </ol>
+          <p class="small">Il computer dev’essere acceso. I modelli piccoli sbagliano di più: controlla le prime volte.</p>
+        </div>
+
+        <p class="skill-status" role="status"></p>
+        <p class="first-time">È la prima volta? <a href="#connect">Collega Pallino</a>, bastano pochi minuti.</p>
+      </section>
+
+      <section class="prompt" aria-labelledby="prompt-heading">
+        <div class="prompt-bar">
+          <h2 id="prompt-heading">Prompt</h2>
+          <button type="button" data-copy="prompt"><svg aria-hidden="true"><use href="../../skills/icons.svg#copy"/></svg> Copia</button>
+          <button type="button" data-download><svg aria-hidden="true"><use href="../../skills/icons.svg#download"/></svg> SKILL.md</button>
+          <a class="prompt-source" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="../../skills/icons.svg#github"/></svg> GitHub</a>
+        </div>
+        <label for="prompt-text">Adattalo a te: quello che cambi qui parte con lui.</label>
+        <textarea id="prompt-text" spellcheck="false" rows="24"></textarea>
+      </section>
+    </div>
+
+    <section class="skill-more" aria-labelledby="more-heading">
+      <h2 id="more-heading"></h2>
+      <div class="cards"></div>
+    </section>
+  </article>
+</main>
+
+<footer class="footer wrap">
+  <a class="brand" href="../" aria-label="Pallino, home">
+    <img class="brand-app-icon" src="../../assets/app-icon.svg" alt="" width="40" height="40">
+    <img class="brand-wordmark" src="../../assets/wordmark.svg" alt="pallino" width="90" height="32">
+  </a>
+  <nav aria-label="Footer">
+    <a href="../docs/">Guida</a>
+    <a href="../#privacy">Privacy</a>
+    <a href="https://github.com/GabrieleGroppo/pallino">GitHub</a>
+    <a href="../../skills/" hreflang="en" lang="en">English</a>
+  </nav>
+  <small>© <span id="year">2026</span> <a href="https://github.com/GabrieleGroppo">Gabriele Groppo</a></small>
+</footer>
+</body>
+</html>

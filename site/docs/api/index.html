@@ -37,7 +37,7 @@
   <h2 id="mcp">Connect an AI assistant</h2>
   <p>Pallino Cloud has an <a href="https://modelcontextprotocol.io">MCP</a> server at <code>https://cloud.pallino.me/mcp</code>. An assistant that uses MCP gets in with a key, and can only do what the key allows. In Claude Code:</p>
   <pre tabindex="0"><code>claude mcp add --transport http pallino https://cloud.pallino.me/mcp --header "Authorization: Bearer pallino_…"</code></pre>
-  <p>On claude.ai, add a custom connector with the same address and put the key in the request headers, if your account has that option. Then try asking “What do I have to do this week?”.</p>
+  <p>On claude.ai, add a custom connector with the same address, choose <i>API key</i> as the sign-in method and paste the key. Then try asking “What do I have to do this week?”. The <a href="../../skills/#connect">skills page</a> says how to do it with Mistral, Google and Ollama too, and has prompts ready to use.</p>
   <p class="muted">What the assistant reads goes to whoever runs it. Give the key only the spaces you need, and in a shared space think of the others too.</p>
 
   <h2 id="permissions">Permissions</h2>
