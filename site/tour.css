@@ -125,6 +125,7 @@
 .feature { grid-template-columns: 1.12fr 1fr; }
 .feature-reversed { grid-template-columns: 1fr 1.12fr; }
 .feature-reversed .feature-phone { grid-area: 1 / 1; }
+.feature + .feature { padding-top: 0; }
 .feature-text .feature-note { font-size: 15px; line-height: 1.5; margin-top: 26px; }
 .feature-text .guide { margin-top: 18px; }
 .feature-text .guide + .feature-note { margin-top: 6px; }
@@ -133,9 +134,13 @@
 .pixel video { display: block; width: 100%; height: auto; }
 
 /* Each picture goes up to the bars drawn around it. */
-.rambler-screen .pixel-display { background: #f3eee7; }
-.focus-screen .pixel-display { background: #ece4d9; }
-.notes-screen .pixel-status { background: #dfe7fb; }
+/* Rambler's colour moves behind the bars too: the film is as tall as the screen, and they are over it. */
+.rambler-screen .pixel-display { position: relative; }
+.rambler-screen :is(.pixel-status, .pixel-home) { position: absolute; z-index: 1; left: 0; right: 0; pointer-events: none; }
+.rambler-screen .pixel-status { top: 0; }
+.rambler-screen .pixel-home { bottom: 0; }
+.focus-screen .pixel-display { background: #ede4d8; }
+.notes-screen .pixel-status { background: #dce6fb; }
 
 .video-toggle {
   display: inline-flex;
