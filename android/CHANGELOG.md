@@ -19,6 +19,8 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-29
+
 ### Added
 
 - *What's new*: after an update the app opens on what it brings, once, a part of the app at a time with its icon. The versions

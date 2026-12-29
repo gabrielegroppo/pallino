@@ -6,6 +6,8 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-29
+
 ### Timeline
 - Hold a task and drag it to change its time.
 - Once you have held it, pull the end of its pill to make it longer or shorter.
