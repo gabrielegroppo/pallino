@@ -46,7 +46,7 @@ Il modulo per collegare Pallino a Claude si apre già compilato con il [link per
 
 ## Cosa sta nella home
 
-La home racconta poche cose, quelle che distinguono Pallino: Rambler, gli spazi, Focus, le note accanto alle task, gli assistenti AI. Non è un catalogo delle schermate: il resto si scopre usando l’app, o nella guida. Prima di aggiungere una sezione chiediti quale togliere.
+La home racconta poche cose, quelle che distinguono Pallino: Rambler, gli spazi, Timeline, Focus, le note accanto alle task, gli assistenti AI. Non è un catalogo delle schermate: il resto si scopre usando l’app, o nella guida. Prima di aggiungere una sezione chiediti quale togliere.
 
 Le frasi dicono cosa succede a chi usa Pallino, con esempi della stessa giornata che si vede nelle immagini. Quello che c’è solo su Android, o che chiede una chiave o un account, va detto lì accanto.
 
@@ -63,9 +63,9 @@ Le frasi dicono cosa succede a chi usa Pallino, con esempi della stessa giornata
 - L’icona Pop e le favicon derivano da [docs/pallino-icon](../docs/pallino-icon/). Il marchio `assets/wordmark.svg` riprende il tracciato DM Sans Bold di `pallino_wordmark.xml` e del componente `PallinoWordmark`. Le illustrazioni del sito sono in `assets/study.svg`, `assets/paper-plane.svg` e `assets/sunrise.svg`.
 - I file WOFF2 di DM Sans e Newsreader e le relative licenze SIL Open Font License sono in `assets/fonts/`.
 - Le immagini in `assets/screenshots/` hanno una versione per lingua, `-it` e `-en`, e raccontano tutte lo stesso giorno: mercoledì 23 dicembre 2026. I dati sono inventati, quelli di `PoolSample` nei test di Android.
-- `android-tasks`, `android-focus` e `android-notes` (1080 × 2400) sono di Pallino 0.34.0, ottenute con Robolectric. Le barre di sistema le disegna il sito.
+- `android-tasks`, `android-timeline`, `android-focus` e `android-notes` (1080 × 2400) sono di Pallino 0.35.0, ottenute con Robolectric. Le barre di sistema le disegna il sito. In Timeline gli impegni con l’icona del calendario sono eventi inventati del telefono.
 - `web-tasks` e `web-note` (2200 × 1375) sono di Pallino Web 0.29.0, acquisite con Playwright e Chromium.
-- `rambler` (648 × 1440, H.264, circa 22 secondi, senza audio) è composto dai fotogrammi della schermata vera di Rambler, alla quale le parole e le letture dell’AI sono state date da un copione. Il WebP con lo stesso nome è l’ultimo fotogramma, che si vede prima dell’avvio.
+- `rambler` (648 × 1532, H.264, circa 22 secondi, senza audio) è composto dai fotogrammi della schermata vera di Rambler in Pallino 0.35.0, alla quale le parole e le letture dell’AI sono state date da un copione. È più alto delle altre immagini perché il suo colore passa anche dietro le barre di sistema, che il sito ci disegna sopra. Il WebP con lo stesso nome è l’ultimo fotogramma, che si vede prima dell’avvio.
 
 ## Pubblicazione
 
