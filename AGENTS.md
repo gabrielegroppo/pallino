@@ -14,7 +14,8 @@
 
 - `android/` is Pallino for Android (the Gradle modules `:app` and `:benchmark`), `web/` is Pallino Web (Svelte), `core/`
   is the Kotlin both are built with: the web gets it compiled to JavaScript (`npm run core`, run by itself by the other
-  commands). `cloud/` is Pallino Cloud, the server (Go), and `site/` is pallino.me (static files). `docs/` is about the
+  commands). `cloud/` is Pallino Cloud, the server (Go), and `site/` is pallino.me (static files). `telegram-bot/` is a
+  bot of its own that uses only the public API (Node, no version, copied to a host by hand). `docs/` is about the
   app and the whole project; `cloud/docs` and `web/docs` are about their folder.
 - Keep the root tidy: what belongs to one part goes in its folder. In the root there are only the documents about the
   whole project and what tools look for there: Gradle, which builds `android/` and `core/`, and `.doco-cd.yml`.
