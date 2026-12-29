@@ -83,6 +83,10 @@ confine HTTP. Il lato app è nel `docs/BACKLOG.md` di pallino.
       l'impronta, e chi crea il link se lo tiene sul suo dispositivo.
     - Dopo: password sul link, link a un progetto intero, commenti.
 
+- **Rambler nell'API** (chiesto il 29 dicembre 2026). Un programma con una chiave API manda un testo grezzo e riceve le task come le
+  farebbe Pallino, senza salvarle; l'AI vede solo ciò che vede quella chiave. Proposta, con contratto, fasi e decisioni da
+  confermare, in [proposals/rambler.md](proposals/rambler.md).
+
 ## Account
 
 12. **Recupero dell'account.** Con l'email c'è (punto 5). Resta il caso di chi non ha più accesso alla casella.
