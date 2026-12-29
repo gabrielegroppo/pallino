@@ -10,9 +10,10 @@ l'[opzione A](https://doco.cd/latest/Getting-Started/) della sua guida (self-upd
 repository infra, `GabrieleGroppo/doco-cd`. Lì il `POLL_CONFIG` ha una voce per questo repository, `pallino`. Qui ci sono
 solo i file della release. I percorsi di questa pagina partono da `cloud/`, quando non dicono altro.
 
-Il database non sta sulla macchina: è un PostgreSQL su [Neon](https://neon.tech), solo per la release e diverso da
-quello del server di sviluppo. Sulla macchina girano `migrate`, `web` e l'API; le immagini delle note e la build
-dell'app web restano in due volumi.
+Il database è un PostgreSQL sulla stessa macchina, solo per la release e diverso da quello del server di sviluppo. È uno
+stack a sé, `deploy/db`, con i suoi backup: doco-cd non lo tocca. Di doco-cd sono `migrate`, `web` e l'API; le immagini delle
+note e la build dell'app web restano in due volumi. Come si rimette in piedi tutto, o si torna a un istante, è nel
+[runbook](RUNBOOK.md).
 
 ## Come arriva una release
 
@@ -36,15 +37,16 @@ nessun segreto della macchina.
 | File | Dove serve | Che cosa fa |
 | --- | --- | --- |
 | `.doco-cd.yml` (nella root del repository) | letto da doco-cd su `main` | Il deploy: nome del progetto, `cloud/deploy` come cartella, il file d'ambiente della macchina, il timeout |
-| `deploy/compose.yaml` | eseguito da doco-cd | Lo stack della release: `migrate` e l'API con l'immagine della versione, sul database di Neon, e `web` con quella di Pallino Web della stessa versione. Non compila niente |
+| `deploy/compose.yaml` | eseguito da doco-cd | Lo stack della release: `migrate` e l'API con l'immagine della versione, sul database che dice `pallino.env`, e `web` con quella di Pallino Web della stessa versione. Non compila niente |
 | `doco-cd/compose.yaml` | nel repository infra | doco-cd stesso: la voce di pallino nel `POLL_CONFIG`, il token, il login a ghcr.io, il file d'ambiente |
-| `deploy/pallino.env.example` | `/etc/pallino/pallino.env` sulla macchina | I valori fuori da git: le due stringhe di Neon, `PUBLIC_URL`, `REGISTRATION_MODE`, FCM, email |
-| `.github/release-db.compose.yaml` (nella root) | solo in CI | Un PostgreSQL per provare `deploy/compose.yaml` senza Neon. doco-cd non lo legge |
+| `deploy/pallino.env.example` | `/etc/pallino/pallino.env` sulla macchina | I valori fuori da git: le due stringhe del database, `PUBLIC_URL`, `REGISTRATION_MODE`, FCM, email |
+| `deploy/db/` | `/opt/pallino-db` sulla macchina, copiata a mano | Il PostgreSQL della release e Databasus, che ne fa i backup; i comandi per ripristinarli ([runbook](RUNBOOK.md)) |
+| `.github/release-db.compose.yaml` (nella root) | solo in CI | Un PostgreSQL per provare `deploy/compose.yaml`. doco-cd non lo legge |
 
 Il progetto Compose si chiama `pallino-cloud-release`, diverso da quello di `compose.yaml` (`pallino-cloud`): sulla
 stessa macchina non condividono i volumi. Il nome non va cambiato: i volumi con le immagini delle note sono i suoi. Usano però tutti e due la porta 8080 di `127.0.0.1`.
 
-La CI prova `deploy/compose.yaml` a ogni modifica del server con un PostgreSQL suo al posto di Neon
+La CI prova `deploy/compose.yaml` a ogni modifica del server con un PostgreSQL suo
 (`.github/release-db.compose.yaml`): lo stack è lo stesso, cambia solo `DATABASE_URL`.
 
 ## Preparare la macchina
@@ -61,16 +63,17 @@ già sulla macchina, avviato una volta con il `bootstrap.sh` del repository infr
    sudoedit /etc/pallino/pallino.env
    ```
 
-   Imposta `DATABASE_URL`, `DIRECT_DATABASE_URL`, `PUBLIC_URL` e `REGISTRATION_MODE`. Le due stringhe vengono dal
-   pannello di Neon, «Connect», sul database della release: `DATABASE_URL` con *Connection pooling* acceso (l'host
-   ha `-pooler`), `DIRECT_DATABASE_URL` con il pooling spento. La seconda serve alle migrazioni e a
-   `LISTEN/NOTIFY`, che il pooler non fa passare: senza, i telefoni non ricevono gli avvisi delle modifiche. Per FCM
+   Imposta `DATABASE_URL`, `DIRECT_DATABASE_URL`, `PUBLIC_URL` e `REGISTRATION_MODE`. Le prime due sono la
+   stessa stringa, quella del database di `deploy/db`: il runbook ([B, punto 5](RUNBOOK.md#b-il-server-è-perso)) la scrive
+   senza mostrarla. Con un PostgreSQL gestito, dietro un pooler in transaction mode, `DIRECT_DATABASE_URL` è invece la
+   stringa diretta: serve alle migrazioni e a `LISTEN/NOTIFY`, che il pooler non fa passare, e senza i telefoni non ricevono
+   gli avvisi delle modifiche. Per FCM
    metti il JSON in `/etc/pallino/secrets` e imposta `FCM_CREDENTIALS_FILE=/run/secrets/<nome>.json`. Per le email
    vedi «Email».
 
    Il database della release non è quello del server di sviluppo: `dev` riceve le migrazioni prima di una release,
    gli account di prova finirebbero fra quelli veri, e le immagini delle note di un server non sono sul disco
-   dell'altro. Su Neon basta un database o un branch a parte.
+   dell'altro.
 
 2. **L'accesso al repository.** `pallino` è pubblico: il token di doco-cd, `/opt/doco-cd/git-access-token`, serve solo
    per il repository infra.
@@ -259,5 +262,5 @@ healthy.
 
 - **Dominio e TLS.** L'API ascolta su `127.0.0.1:8080`: per i telefoni e per l'app web serve davanti un reverse proxy
   con HTTPS su `PUBLIC_URL` (backlog, punto 4).
-- **Backup.** Il database ha la point-in-time restore di Neon, per quanto la tiene il piano. Le immagini delle note
+- **Backup delle immagini.** Il database ha i suoi ([runbook](RUNBOOK.md)). Le immagini delle note
   sono nel volume `pallino-cloud-release_blob_data`, e nessuno ne fa una copia.

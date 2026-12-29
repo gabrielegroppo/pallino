@@ -1,4 +1,4 @@
-# CI only: cloud/deploy/compose.yaml expects its database outside the host (Neon). CI adds this PostgreSQL to it, with
+# CI only: cloud/deploy/compose.yaml expects its database in another stack (cloud/deploy/db). CI adds this PostgreSQL to it, with
 #   docker compose -f deploy/compose.yaml -f ../.github/release-db.compose.yaml     (in cloud/)
 # and DATABASE_URL pointing at it (cloud.yml, cloud-release.yml). It lives outside deploy/ so doco-cd never reads it.
 services:

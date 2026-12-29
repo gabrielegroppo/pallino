@@ -12,6 +12,8 @@ in tempo reale. Da dove partire:
 | [API](docs/API.md) | Il contratto di ogni route, con lo stato di ciascuna |
 | [contenuto di note e task](docs/DATA.md) | Che cosa c'è in `data`, che il server non legge |
 | [test](docs/TESTS.md) | Che cosa prova ogni test, e come si scrive |
+| [deploy](docs/DEPLOY.md) | Come una release arriva sulla macchina che la esegue |
+| [runbook](docs/RUNBOOK.md) | Backup, ripristino, e come rimettere in piedi tutto |
 | [come è stato scritto](docs/IMPLEMENTING.md) | Le fasi, le regole di lavoro e le decisioni prese |
 
 PostgreSQL, HTTP con `net/http`, SQL esplicito e due sole dipendenze dirette:
@@ -57,7 +59,7 @@ non tiene immagini e lo annuncia in `/v1/capabilities`. Nel Compose è il volume
 `blob_data`, unico punto scrivibile del container dell'API; impostarla vuota nel `.env`
 spegne le immagini. Ogni ora il processo toglie le immagini che nessuna nota usa più da
 45 giorni e quelle degli space eliminati.
-Per Neon impostare `DIRECT_DATABASE_URL` con la stringa non pooled: viene usata
+Dietro un pooler in transaction mode impostare `DIRECT_DATABASE_URL` con la stringa diretta: viene usata
 da migrazioni e listener `LISTEN/NOTIFY`.
 Senza questa variabile viene usata `DATABASE_URL` anche per queste operazioni.
 
