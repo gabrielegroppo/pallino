@@ -14,6 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 gradle=android/app/build.gradle.kts
+news_file=android/app/src/main/assets/whats-new.md # what the app says of itself after an update
 number_file=cloud/internal/version/version.go
 deploy_file=cloud/deploy/compose.yaml # the images the host runs (cloud/docs/DEPLOY.md)
 workflow=ci.yml
@@ -31,6 +32,8 @@ is_part() { [ "$1" = android ] || [ "$1" = cloud ]; }
 prefix() { if [ "$1" = android ]; then echo v; else echo cloud-v; fi; }
 title() { if [ "$1" = android ]; then echo Pallino; else echo "Pallino Cloud"; fi; }
 changelogs() { if [ "$1" = android ]; then echo android/CHANGELOG.md; else echo cloud/CHANGELOG.md web/CHANGELOG.md; fi; }
+# the files of <part> with an [Unreleased] that a release turns into its version
+dated() { changelogs "$1"; if [ "$1" = android ]; then echo "$news_file"; fi; }
 last_tag() { git describe --tags --abbrev=0 --match "$(prefix "$1")[0-9]*" main 2>/dev/null || true; }
 has_tag() { git rev-parse -q --verify "refs/tags/$(prefix "$1")$2" >/dev/null; }
 # the version a part has in the files here; the server's is in three places, and they must agree
@@ -134,11 +137,14 @@ start() {
     [ -z "$last" ] || is_above "$version" "$last" || die "$part $version is not above its last release, $last"
     ! has_tag "$part" "$version" || die "$(prefix "$part")$version exists already"
     has_entries "$part" Unreleased || die "$(changelogs "$part"): nothing under [Unreleased]: write what this release brings first"
+    if [ "$part" = android ]; then
+      grep '^- ' <<<"$(section "$news_file" Unreleased)" >/dev/null || die "$news_file: nothing under [Unreleased]: write what the app says of this release first"
+    fi
   done
   git switch -q -c "release/$(printf %s "$asked" | named)" dev
   while read -r part version; do
     set_version "$part" "$version"
-    for file in $(changelogs "$part"); do
+    for file in $(dated "$part"); do
       if grep '^- ' <<<"$(section "$file" Unreleased)" >/dev/null; then
         sed -i "s/^## \[Unreleased\]\$/## [Unreleased]\n\n## [$version] - $(date +%F)/" "$file"
       fi
@@ -168,6 +174,10 @@ hotfix() {
   git commit -q -am "Version $part $version"
   echo "hotfix/$part-$version from $last. Fix the bug with a test that fails without the fix, describe it under"
   echo "[$version] ### Fixed in $file, commit, then: scripts/release.sh finish"
+  if [ "$part" = android ]; then
+    echo "If who has the app should be told, add '## [$version] - $(date +%F)' with '### Fixes' and a line in $news_file too:"
+    echo "without it What's new doesn't open after this update."
+  fi
 }
 
 finish() {

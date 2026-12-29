@@ -81,7 +81,7 @@ class GeminiAiProviderTest {
     }
 
     @Test fun whatWasDictatedIsAskedWithTheSpacesAndReadSooner() = runTest {
-        val answer = tasks.replace("\"version\":2", "\"version\":1").replace("\"tags\":[],", "").replace("\"parent\":null", "\"parent\":null,\"space\":\"s2\",\"project\":\"Tesi\"")
+        val answer = tasks.replace("\"tags\":[],", "").replace("\"parent\":null", "\"parent\":null,\"duration\":null,\"space\":\"s2\",\"project\":\"Tesi\"")
         val google = Google { candidate(text(answer)) }
         val said = note.copy(spaces = listOf(AiSpace("Casa"), AiSpace("Università", projects = listOf("Tesi"))))
         val task = (provider(google).extractTasks(AiEngine.Cloud(CloudAi.Google), said) as AiExtraction.Success).tasks.single()

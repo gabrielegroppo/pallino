@@ -44,6 +44,8 @@ import me.pallino.logic.pool.PoolFinding
 import me.pallino.logic.pool.PoolLine
 import me.pallino.logic.pool.PoolPlace
 import me.pallino.logic.pool.PoolSection
+import me.pallino.logic.pool.PoolTime
+import me.pallino.logic.pool.stretchOf
 import me.pallino.logic.pool.PoolStats
 import me.pallino.logic.pool.PoolSuggestion
 import me.pallino.logic.pool.PoolTag
@@ -133,6 +135,8 @@ data class PoolUiState(
     val people: List<String> = emptyList(),
     /** The tasks done are listed too, under their header. */
     val showDone: Boolean = false,
+    /** And the ones more than a month away, under theirs. */
+    val showLater: Boolean = false,
     /** What each task is under, after its "#". */
     val names: Map<TaskId, String> = emptyMap(),
     /** The subtasks done and all of them, for the tasks that have some. */
@@ -159,6 +163,13 @@ data class PoolUiState(
 ) {
     /** The space shown, or null. */
     val space: Space? get() = place.space?.let { id -> spaces.firstOrNull { it.id == id } }
+
+    /** Whether the tasks of [s] are listed under its title. */
+    fun shows(s: PoolSection): Boolean = when (s.time) {
+        PoolTime.Done -> showDone
+        PoolTime.Later -> showLater
+        else -> true
+    }
 }
 
 sealed interface PoolAction {
@@ -199,6 +210,7 @@ sealed interface PoolAction {
     data class FilterRenamed(val id: String, val name: String) : PoolAction
     data class FilterDeleted(val id: String) : PoolAction
     data object DoneShown : PoolAction
+    data object LaterShown : PoolAction
     data class Toggled(val id: TaskId) : PoolAction
     /** A task and what is under it, done together. */
     data class TreeCompleted(val id: TaskId) : PoolAction
@@ -257,7 +269,7 @@ class PoolViewModel(
     /** The one place where a task's sheet starts from: the line it was opened as, read at one moment. */
     private data class Opened(val id: TaskId, val before: PoolLine, val at: LocalDateTime, val dayParts: DayParts)
 
-    private data class Page(val showDone: Boolean = false, val picked: SpaceId? = null, val opened: Opened? = null, val added: TaskId? = null, val filters: TaskFilters = TaskFilters())
+    private data class Page(val showDone: Boolean = false, val showLater: Boolean = false, val picked: SpaceId? = null, val opened: Opened? = null, val added: TaskId? = null, val filters: TaskFilters = TaskFilters())
 
     private val page = MutableStateFlow(Page())
 
@@ -281,7 +293,7 @@ class PoolViewModel(
     val uiState: StateFlow<PoolUiState> = combine(shown, reading, page, data, cloud) { s, r, p, d, link ->
         if (s == null || d == null) PoolUiState()
         else s.copy(
-            filters = p.filters, showDone = p.showDone, reading = r, picked = p.picked, added = p.added, cloud = link,
+            filters = p.filters, showDone = p.showDone, showLater = p.showLater, reading = r, picked = p.picked, added = p.added, cloud = link,
             opened = p.opened?.let { o -> d.pool.tasks.firstOrNull { it.id == o.id } }?.let { t ->
                 d.pool.space(t.space)?.let { PoolTask(t, it, d.pool.subtasksOf(t.id)) }
             },
@@ -366,6 +378,7 @@ class PoolViewModel(
                 gone?.let { (at, filter) -> messages.show("“${filter.name}” deleted", "Undo") { settings.updateSavedTaskFilters { it.with(filter, at) } } }
             }
             PoolAction.DoneShown -> page.value = page.value.copy(showDone = !page.value.showDone)
+            PoolAction.LaterShown -> page.value = page.value.copy(showLater = !page.value.showLater)
             PoolAction.AddedShown -> page.value = page.value.copy(added = null)
             is PoolAction.Toggled -> tick(action.id, tree = false)
             is PoolAction.TreeCompleted -> tick(action.id, tree = true)
@@ -445,11 +458,17 @@ class PoolViewModel(
             val picked = page.value.picked
             clear()
             val (task, project, noRoom) = add(d, line, at, picked) ?: return@change
-            page.value = page.value.copy(added = task.id)
+            goTo(task, d)
             // it is there, only not in what one is looking at
             val hidden = page.value.filters.let { it.any && !passes(task, it, d.today) }
             messages.show(if (noRoom) NO_ROOM else addedSaid(d, task.firstDay(), project, task.space) + if (hidden) " · Hidden by the filters" else "", "Undo") { takeBack(listOf(task), listOfNotNull(freshIn(d, project))) }
         }
+    }
+
+    /** The list goes to [task], just added, and opens Later when it is there. */
+    private fun goTo(task: Task, d: Data) {
+        val later = stretchOf(task, d.today).time == PoolTime.Later
+        page.value = page.value.copy(added = task.id, showLater = page.value.showLater || later)
     }
 
     /** "Added · Tomorrow · #Thesis · University". */
@@ -495,7 +514,7 @@ class PoolViewModel(
 
     private fun sayAdded(d: Data, added: List<Added>) {
         if (added.isEmpty()) return
-        page.value = page.value.copy(added = added.first().task.id)
+        goTo(added.first().task, d)
         val fresh = added.mapNotNull { it.project }.distinct().filter { p -> d.pool.projects.none { it.id == p.id } }
         messages.show(if (added.size == 1) "Added “${added.single().task.title}”" else "${added.size} tasks added", "Undo") { takeBack(added.map { it.task }, fresh) }
     }

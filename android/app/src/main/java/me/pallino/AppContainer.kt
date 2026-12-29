@@ -81,6 +81,8 @@ class AppContainer(
     val keys: me.pallino.data.keys.ApiKeyRepository? = null,
     /** The phone's calendars, whose events Timeline shows; none in tests that don't need them. */
     val calendars: me.pallino.data.calendar.CalendarRepository? = null,
+    /** What each version brings, and what was read of it; none in tests that don't need it. */
+    val news: me.pallino.data.news.NewsRepository? = null,
 ) {
     /** For work that must finish even when the screen that started it is gone (a deletion, then Back). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

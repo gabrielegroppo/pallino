@@ -2,6 +2,7 @@ package me.pallino.ui.profile
 
 import me.pallino.data.settings.AppTheme
 import me.pallino.ui.appVersion
+import me.pallino.ui.news.WhatsNewButton
 import me.pallino.ui.common.rememberCollapsingHeaderState
 import me.pallino.ui.common.collapsible
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -109,14 +110,14 @@ import java.time.LocalDate
 /** The profile: name, a few numbers, the settings and the data on this phone. */
 @Composable
 fun ProfileRoute(factory: ViewModelProvider.Factory, toaster: Toaster, onBack: () -> Unit, onOpenAccount: () -> Unit = {},
-    onJoinSpace: () -> Unit = {}, onTour: () -> Unit = {}) =
+    onJoinSpace: () -> Unit = {}, onTour: () -> Unit = {}, onNews: () -> Unit = {}) =
     // its dialogs (a backup waiting to be confirmed) go when Profile is left
     EntryScope("profile") {
         val viewModel: ProfileViewModel = viewModel(factory = factory)
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         // the page fades in once its data is there, rather than appearing all at once after a blank screen
         AnimatedVisibility(!state.isLoading, enter = fadeIn()) {
-            ProfileScreen(state, viewModel, toaster, onBack, onOpenAccount, onJoinSpace, onTour)
+            ProfileScreen(state, viewModel, toaster, onBack, onOpenAccount, onJoinSpace, onTour, onNews)
         }
     }
 
@@ -127,6 +128,7 @@ fun ProfileScreen(
     /** Joining a shared space with an invitation's link (the root of the UI asks for it). */
     onJoinSpace: () -> Unit = {},
     onTour: () -> Unit = {},
+    onNews: () -> Unit = {},
 ) {
     val focus = LocalFocusManager.current
     val settings = state.settings
@@ -392,6 +394,7 @@ fun ProfileScreen(
                 color = Ink.Faint, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             )
+            WhatsNewButton(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp), onNews)
         }
     }
 

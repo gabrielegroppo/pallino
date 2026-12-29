@@ -34,6 +34,9 @@ import me.pallino.ui.spaces.SpaceViewModel
 import me.pallino.ui.tasks.TaskRoute
 import me.pallino.ui.tasks.TaskViewModel
 import me.pallino.ui.about.PallinoInfoSheet
+import me.pallino.ui.news.NewsAction
+import me.pallino.ui.news.NewsViewModel
+import me.pallino.ui.news.WhatsNewPage
 import me.pallino.ui.spaces.NEW_SPACE
 import me.pallino.ui.spaces.SPACES_FULL
 import me.pallino.ui.pool.UserPlace
@@ -79,6 +82,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
@@ -200,7 +204,10 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
 
     // About, over the page it was opened from
     var about by rememberSaveable { mutableStateOf(false) }
-    if (about) PallinoInfoSheet(spaces.counts) { about = false }
+    // What's new, over every page, from there or by itself after an update
+    val newsModel: NewsViewModel = viewModel(factory = NewsViewModel.factory(container))
+    val news by newsModel.uiState.collectAsStateWithLifecycle()
+    if (about) PallinoInfoSheet(spaces.counts, onNews = { about = false; newsModel.onAction(NewsAction.Opened) }) { about = false }
 
     fun go(place: UserPlace) = when (place) {
         UserPlace.Spaces -> screen = Screen.Spaces
@@ -268,6 +275,10 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
         if (open != null) onOpened()
     }
 
+    // never over what a notification or the shortcut opened the app for: it waits for the next start
+    val asked = remember { open != null && open != Open.App }
+    LaunchedEffect(launching, app.hasUser, tour) { if (!launching && app.hasUser && !tour && !asked) newsModel.onAction(NewsAction.Started) }
+
     // Reminders need notifications: the first time one is set (a task with a time, or ";…"), the app asks.
     // Then, once, exact alarms: without them Android can show a reminder some minutes late.
     var offerExact by remember { mutableStateOf(false) }
@@ -324,6 +335,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
     LaunchedEffect(app.isLoading, app.hasUser) {
         if (!app.isLoading && !app.hasUser) {
             tour = invite == null
+            newsModel.onAction(NewsAction.Welcomed)
             screen = Screen.Pool
             taskTrail.clear()
         }
@@ -389,14 +401,14 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
             WelcomeRoute(WelcomeViewModel.factory(container, BuildConfig.CLOUD_URL), toaster)
         } else if (tour) {
             QuickTour { tour = false }
-        } else ScreenSwitch(screen) { s ->
+        } else Box(Modifier.fillMaxSize().covered(news.isOpen)) { ScreenSwitch(screen) { s ->
             when (s) {
                 Screen.Pool -> PoolRoute(
                     poolModel, poolNotesModel, toaster, addNow = addOnPool, onWriting = { addOnPool = false },
                     onOpenTask = { openTaskFrom(Screen.Pool, it) }, onOpenNote = { navigation.showNote(it) }, onGo = ::go, onFocus = { screen = Screen.Focus },
                     onWriteNote = { navigation.showNote(it, edit = true) }, pages = poolPages,
                 ) { beside ->
-                    TimelineRoute(timelineModel, onOpenTask = { openTaskFrom(Screen.Pool, it) }, beside = beside)
+                    TimelineRoute(timelineModel, onOpenTask = beside.onOpen, beside = beside)
                 }
                 Screen.Spaces -> SpacesScreen(
                     spaces.spaces,
@@ -424,6 +436,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
                     onBack = { screen = Screen.Pool },
                     onOpenAccount = { screen = Screen.Account },
                     onTour = { tour = true },
+                    onNews = { newsModel.onAction(NewsAction.Opened) },
                 )
                 Screen.Account -> AccountRoute(
                     factory = AccountViewModel.factory(container),
@@ -458,7 +471,9 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
                     },
                 )
             }
-        }
+        } }
+
+        AnimatedVisibility(news.isOpen, enter = fadeIn(), exit = fadeOut()) { WhatsNewPage(news.releases, appVersion()) { newsModel.onAction(NewsAction.Closed) } }
 
         // confetti and rockets for the tasks done, over every screen and under the toast with its Undo
         CelebrationLayer(container.celebrations, stage)
@@ -488,6 +503,9 @@ internal fun <S> ScreenSwitch(screen: S, content: @Composable (S) -> Unit) = Ani
     transitionSpec = { fadeIn() togetherWith fadeOut() using null },
     label = "screen",
 ) { content(it) }
+
+/** Under a page that covers it whole ([on]): drawn, for when that goes away, and nothing for who listens to the screen. */
+private fun Modifier.covered(on: Boolean) = if (on) clearAndSetSemantics { } else this
 
 @Composable
 private fun ToastBar(message: String, action: Pair<String, () -> Unit>?, low: Boolean, onAction: () -> Unit) {

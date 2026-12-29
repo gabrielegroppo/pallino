@@ -10,6 +10,7 @@ import me.pallino.ui.tasks.TaskCommands
 import me.pallino.logic.pool.ReadSpokenTasks
 import me.pallino.ui.pool.addFromLine
 import me.pallino.ui.pool.onPool
+import me.pallino.ui.pool.poolLine
 import me.pallino.ui.pool.goFromPool
 import me.pallino.ui.pool.PoolViewModel
 import androidx.compose.ui.test.swipeDown
@@ -103,7 +104,7 @@ class OpeningScreenTest {
     @Test fun itOpensOnThePoolAndBackEndsThere() {
         app.store.firstName = "Ada"
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            // a page beside the tasks: Back goes to them
+            // the tasks by the days: Back goes to their list
             rule.goFromPool("Timeline")
             assertFalse(back(scenario))
             rule.waitForIdle()
@@ -125,7 +126,7 @@ class OpeningScreenTest {
         app.store.firstName = "Ada"
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             rule.onPool()
-            rule.onNodeWithContentDescription("Write a task, or find anything").performTextInput("Buy milk #groceries")
+            rule.poolLine().performTextInput("Buy milk #groceries")
             rule.waitUntil(10_000) { rule.onAllNodesWithText("#groceries (new)", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
             rule.addFromLine()
             rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("By project").fetchSemanticsNodes().isNotEmpty() }
@@ -135,10 +136,10 @@ class OpeningScreenTest {
             rule.onNode(title).performClick()
             fun filtered() = rule.onAllNodesWithContentDescription("Only #groceries", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
             rule.waitUntil(10_000) { filtered() }
-            rule.onNodeWithContentDescription("Write a task, or find anything").performTextInput("eggs")
-            rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Clear").fetchSemanticsNodes().isNotEmpty() }
+            rule.poolLine().performTextInput("eggs")
+            rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Close search").fetchSemanticsNodes().isNotEmpty() }
             assertFalse(back(scenario))
-            rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Clear").fetchSemanticsNodes().isEmpty() }
+            rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Close search").fetchSemanticsNodes().isEmpty() }
             assertTrue(filtered())
             assertFalse(back(scenario))
             rule.waitUntil(10_000) { !filtered() }
@@ -151,7 +152,7 @@ class OpeningScreenTest {
         app.store.firstName = "Ada"
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             rule.onPool()
-            rule.onNodeWithContentDescription("Write a task, or find anything").performTextInput("Call the bank today !!!")
+            rule.poolLine().performTextInput("Call the bank today !!!")
             rule.addFromLine()
             rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Done: Call the bank").fetchSemanticsNodes().isNotEmpty() }
             rule.waitForIdle()
