@@ -38,6 +38,7 @@ describe('a key as the list says it', () => {
 		expired: false,
 		access: {},
 		otherSpaces: 0,
+		rambler: false,
 		...over
 	});
 	const spaces = [

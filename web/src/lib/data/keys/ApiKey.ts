@@ -25,10 +25,14 @@ export interface ApiKey {
 	expired: boolean;
 	access: KeyAccess;
 	otherSpaces: number;
+	/** It may have a text read by Rambler, with the account's AI key. */
+	rambler: boolean;
 }
 
 /** What the server lets keys be: at most [maxKeys] per account, and for each kind the actions, in order. */
 export interface KeyOffer {
 	maxKeys: number;
 	actions: Partial<Record<KeyKind, string[]>>;
+	/** The server has Rambler: it keeps an AI key for each account, and a key may be let to use it. */
+	rambler: boolean;
 }

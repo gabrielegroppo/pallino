@@ -353,6 +353,85 @@ test('an API key made in Connections does what it was allowed, is renamed, chang
 	expect(await agent('/v1/agent/spaces')).toBe(401);
 });
 
+test('Rambler: the AI key says who could read it, is kept only if its service accepts it, and each API key is let to use it', async ({ browser }) => {
+	const who = unique('ram');
+	const a = await computer(browser);
+	await startEmpty(a, 'Ram');
+	await register(a, who, 'Ram');
+	await a.goto('/connections');
+	const page = a.getByRole('main');
+	const rambler = page.getByRole('region', { name: 'Rambler' });
+	const form = async (key: string, password: string) => {
+		await rambler.getByLabel('AI key').fill(key);
+		await rambler.getByLabel('Your Pallino password').fill(password);
+		await rambler.getByRole('button', { name: 'Save the AI key' }).click();
+	};
+	const agent = (secret: string) =>
+		a.evaluate(async (secret) => {
+			const body = JSON.stringify({ text: 'latte', timezone: 'Europe/Rome' });
+			const r = await fetch('/v1/agent/rambler', { method: 'POST', body, headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' } });
+			return [r.status, (await r.json()).error?.code];
+		}, secret);
+
+	// what to know comes before the key, and a wrong password stops at the server: no service is asked
+	await rambler.getByRole('button', { name: 'Add an AI key…' }).click();
+	await expect(rambler.getByText('whoever runs the server could read it')).toBeVisible();
+	await expect(rambler.getByText('with a spending limit')).toBeVisible();
+	await expect(rambler.getByRole('link', { name: 'aistudio.google.com' })).toBeVisible();
+	await rambler.getByLabel('AI service').selectOption('Mistral');
+	await expect(rambler.getByRole('link', { name: 'console.mistral.ai' })).toBeVisible();
+	await form('a-key-made-for-the-test-a1b2', 'not the password at all');
+	await expect(rambler.getByRole('alert')).toHaveText('Wrong password');
+
+	// from here the route of the AI key is the test's: the real one would ask Mistral
+	let saved: object | null = null;
+	await a.route('**/v1/ai-key', async (route) => {
+		const sent = route.request().postDataJSON();
+		const refuse = (status: number, code: string) => route.fulfill({ status, json: { error: { code, message: code } } });
+		if (route.request().method() === 'DELETE') saved = null;
+		if (route.request().method() === 'PUT') {
+			if (sent.key.includes('wrong')) return refuse(409, 'ai_key_rejected');
+			saved = { service: sent.service, ending: sent.key.slice(-4), updated_at: '2026-11-04T09:00:00Z' };
+		}
+		if (route.request().method() === 'DELETE') return route.fulfill({ status: 204, body: '' });
+		return saved ? route.fulfill({ json: saved }) : refuse(404, 'not_found');
+	});
+	await form('a-wrong-key-for-the-test-c3d4', PASSWORD);
+	await expect(rambler.getByRole('alert')).toContainText('Mistral refuses this key');
+	await form('a-key-made-for-the-test-a1b2', PASSWORD);
+	await expect(rambler.getByText('Mistral, key ending in a1b2, saved on 4 Nov 2026')).toBeVisible();
+	await a.reload();
+	await expect(rambler.getByText('key ending in a1b2')).toBeVisible();
+
+	// an API key uses Rambler only when it is let to: on with the password, off without
+	await page.getByRole('button', { name: 'New key' }).click();
+	await page.getByLabel('Name', { exact: true }).fill('Bot');
+	await page.getByRole('group', { name: 'Tasks in Personal' }).getByLabel('Create', { exact: true }).check();
+	await expect(page.getByLabel('Use Rambler')).not.toBeChecked();
+	await page.getByLabel('Your password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Create the key' }).click();
+	const secret = (await page.getByLabel('The new key').textContent())!.trim();
+	await page.getByRole('button', { name: 'Done' }).click();
+	expect(await agent(secret)).toEqual([403, 'forbidden']);
+	await page.getByRole('button', { name: 'Edit Bot' }).click();
+	await page.getByLabel('Use Rambler').check();
+	await page.getByLabel('Your password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByRole('button', { name: 'Edit Bot' })).toContainText('Personal: tasks · Rambler');
+	// let in, up to the account's key: the server has none, the one above never reached it
+	expect(await agent(secret)).toEqual([409, 'no_ai_key']);
+	await page.getByRole('button', { name: 'Edit Bot' }).click();
+	await page.getByLabel('Use Rambler').uncheck();
+	await expect(page.getByLabel('Your password')).toBeHidden();
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByRole('button', { name: 'Edit Bot' })).not.toContainText('Rambler');
+	expect(await agent(secret)).toEqual([403, 'forbidden']);
+
+	await rambler.getByRole('button', { name: 'Remove…' }).click();
+	await a.getByRole('dialog', { name: 'Remove the AI key?' }).getByRole('button', { name: 'Remove' }).click();
+	await expect(rambler.getByRole('button', { name: 'Add an AI key…' })).toBeVisible();
+});
+
 test('the ring around the initials: in step, without a network, with a server that does not answer', async ({ browser }) => {
 	const page = await computer(browser);
 	await startEmpty(page, 'Ada');

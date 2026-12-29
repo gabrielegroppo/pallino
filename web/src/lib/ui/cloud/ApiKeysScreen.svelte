@@ -8,11 +8,13 @@
 	import Icon from '$lib/ui/components/Icon.svelte';
 	import { shell } from '$lib/ui/context';
 	import Page from '$lib/ui/shell/Page.svelte';
+	import RamblerKey from './RamblerKey.svelte';
 
 	/**
 	 * The API keys of the Pallino Cloud account (the app's ui/keys/ApiKeysScreen.kt): listed, made with what each may do
 	 * space by space, its secret shown once, renamed, changed and revoked. Making a key and changing what it may do ask
-	 * for the password again: a key outlives the session that makes it.
+	 * for the password again: a key outlives the session that makes it. Below them, the AI key that Rambler uses for those
+	 * that may, where the server has it.
 	 */
 	const { app, toast, vm: frame } = shell();
 	/** Whether there is an account to have keys: null while it isn't known. */
@@ -34,6 +36,7 @@
 		name: string;
 		expiry: Expiry;
 		access: KeyAccess;
+		rambler: boolean;
 		password: string;
 		working: boolean;
 		problem: string | null;
@@ -82,14 +85,17 @@
 	});
 
 	function edit(key: ApiKey | null) {
-		editor = { original: key, name: key?.name ?? '', expiry: 'never', access: key ? key.access : {}, password: '', working: false, problem: null };
+		editor = { original: key, name: key?.name ?? '', expiry: 'never', access: key ? key.access : {}, rambler: key?.rambler ?? false, password: '', working: false, problem: null };
 	}
 
 	const nameChanged = $derived(!!editor?.original && editor.name.trim() !== editor.original.name);
 	const accessChanged = $derived(!!editor?.original && !sameAccess(editor.access, editor.original.access));
-	const needsPassword = $derived(!!editor && (editor.original == null || accessChanged));
+	const ramblerChanged = $derived(!!editor?.original && editor.rambler !== editor.original.rambler);
+	/** Not to stop using Rambler: that only takes something away from the key. */
+	const needsPassword = $derived(!!editor && (editor.original == null || accessChanged || (ramblerChanged && editor.rambler)));
+	const createsTasks = $derived(!!editor && (editor.original?.otherSpaces || Object.values(editor.access).some((kinds) => kinds.task?.includes('create'))));
 	const canSave = $derived(
-		!!editor && !editor.working && editor.name.trim() !== '' && (editor.original == null || nameChanged || accessChanged) && (!needsPassword || editor.password !== '')
+		!!editor && !editor.working && editor.name.trim() !== '' && (editor.original == null || nameChanged || accessChanged || ramblerChanged) && (!needsPassword || editor.password !== '')
 	);
 
 	function toggle(space: string, kind: KeyKind, action: string) {
@@ -105,7 +111,7 @@
 		ed.problem = null;
 		if (ed.original == null) {
 			const until = ed.expiry === 'never' ? null : new Date(Date.now() + Number(ed.expiry) * 86_400_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
-			const r = await app.cloud.createKey(ed.name, until, ed.access, ed.password);
+			const r = await app.cloud.createKey(ed.name, until, ed.access, ed.rambler, ed.password);
 			if (r.ok) {
 				keys = [r.value.key, ...keys];
 				editor = null;
@@ -118,7 +124,8 @@
 			const r = await app.cloud.editKey(original.id, {
 				name: nameChanged ? ed.name : undefined,
 				access: accessChanged ? ed.access : undefined,
-				password: accessChanged ? ed.password : undefined
+				rambler: ramblerChanged ? ed.rambler : undefined,
+				password: needsPassword ? ed.password : undefined
 			});
 			if (r.ok) {
 				keys = keys.map((k) => (k.id === original.id ? r.value : k));
@@ -210,6 +217,15 @@
 				{#if editor.original && editor.original.otherSpaces > 0}
 					<p class="help">It reaches {editor.original.otherSpaces === 1 ? 'a space' : `${editor.original.otherSpaces} spaces`} not on this computer too: that stays as it is.</p>
 				{/if}
+				{#if offer?.rambler}
+					<label class="check"
+						><input type="checkbox" checked={editor.rambler} onchange={(e) => editor && ((editor.rambler = e.currentTarget.checked), (editor.problem = null))} />Use Rambler</label
+					>
+					<p class="help">
+						It sends a text and gets its tasks back, read by the AI with your AI key: what that costs is on you.
+						{#if editor.rambler && !createsTasks}It needs <em>Create</em> on the tasks of a space, too.{/if}
+					</p>
+				{/if}
 				{#if needsPassword}
 					<label
 						>Your password<input
@@ -248,7 +264,7 @@
 						<li>
 							<button class="key" onclick={() => edit(key)} aria-label={`Edit ${key.name}`}>
 								<strong>{key.name}</strong>
-								<span>{reachOf(key, spaces)}</span>
+								<span>{reachOf(key, spaces)}{key.rambler ? ' · Rambler' : ''}</span>
 								<span class="faint" class:expired={key.expired}>{usageOf(key, new Date())}</span>
 							</button>
 						</li>
@@ -258,6 +274,7 @@
 					<button class="primary" disabled={keys.length >= offer.maxKeys} onclick={() => edit(null)}><Icon name="plus" size={18} />New key</button>
 					{#if keys.length >= offer.maxKeys}<span class="help">At most {offer.maxKeys} keys: revoke one first.</span>{/if}
 				</div>
+				{#if offer.rambler}<RamblerKey />{/if}
 			{/if}
 		{/if}
 	</div>

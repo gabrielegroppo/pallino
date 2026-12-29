@@ -5,6 +5,11 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ## [Unreleased]
 
+### Added
+
+- **Connections**: la chiave AI per Rambler, di Google o di Mistral. Con quella un programma manda a Pallino Cloud un testo e riceve le task da salvare. La pagina dice chi potrebbe leggere la chiave, dove vanno i testi e di metterle un limite di spesa. È un’altra rispetto alle chiavi dell’app sul telefono, che restano lì. Serve un server con Rambler: con gli altri non si vede.
+- Ogni chiave API ha *Use Rambler*, spento finché non lo accendi con la password.
+
 ## [0.29.0] - 2026-12-27
 
 ### Added

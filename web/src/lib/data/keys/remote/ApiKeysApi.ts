@@ -21,6 +21,8 @@ export interface KeyDto {
 	last_used_at: string | null;
 	expired: boolean;
 	grants: KeyGrantDto[];
+	/** false from a server without Rambler, which doesn't say. */
+	rambler: boolean;
 	secret: string | null;
 }
 
@@ -41,12 +43,13 @@ function keyOf(o: unknown): KeyDto {
 				actions: Object.fromEntries(Object.entries(actions).map(([k, v]) => [k, Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []]))
 			};
 		}),
+		rambler: r.rambler === true,
 		secret: typeof r.secret === 'string' ? r.secret : null
 	};
 }
 
 /** A wrong password is the user's mistake, not an ended session (a 401 with invalid_credentials). */
-const passwordRefused = (status: number, code: string) => (status === 401 && code === 'invalid_credentials' ? ({ kind: 'wrongCredentials' } as const) : null);
+export const passwordRefused = (status: number, code: string) => (status === 401 && code === 'invalid_credentials' ? ({ kind: 'wrongCredentials' } as const) : null);
 
 export class ApiKeysApi {
 	constructor(private readonly http = new CloudHttp()) {}
@@ -55,12 +58,12 @@ export class ApiKeysApi {
 		return this.http.call(server, 'GET', '/v1/keys', { token, read: (o) => (Array.isArray(o) ? o : []).map(keyOf) });
 	}
 
-	create(server: string, token: string, body: { name: string; password: string; expires_at: string | null; grants: KeyGrantDto[] }): Promise<CloudResult<KeyDto>> {
+	create(server: string, token: string, body: { name: string; password: string; expires_at: string | null; grants: KeyGrantDto[]; rambler?: true }): Promise<CloudResult<KeyDto>> {
 		return this.http.call(server, 'POST', '/v1/keys', { token, body, read: keyOf, errorFor: passwordRefused });
 	}
 
-	/** [body].name renames; [body].grants replaces them all, with the password. What isn't there isn't sent. */
-	edit(server: string, token: string, id: string, body: { name?: string; password?: string; grants?: KeyGrantDto[] }): Promise<CloudResult<KeyDto>> {
+	/** [body].name renames; [body].grants replaces them all, and [body].rambler lets it use Rambler, with the password. What isn't there isn't sent. */
+	edit(server: string, token: string, id: string, body: { name?: string; password?: string; grants?: KeyGrantDto[]; rambler?: boolean }): Promise<CloudResult<KeyDto>> {
 		return this.http.call(server, 'PATCH', `/v1/keys/${id}`, { token, body, read: keyOf, errorFor: passwordRefused });
 	}
 

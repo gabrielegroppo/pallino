@@ -29,8 +29,8 @@ export interface ServerCapabilities {
 	versions: boolean;
 	blobs: boolean;
 	limits: { bodyBytes: number; writes: number; noteBlobs: number; noteTextBytes: number; noteTitleChars: number; blobBytes: number };
-	/** API keys (capabilities.agent): how many an account may have and the actions of each kind; null without them. */
-	agent: { keys: number; actions: Record<string, string[]> } | null;
+	/** API keys (capabilities.agent): how many an account may have, the actions of each kind, and whether they can use Rambler; null without them. */
+	agent: { keys: number; actions: Record<string, string[]>; rambler: boolean } | null;
 	/** sync.project_icons: a project's icon travels with it, whatever the protocol. */
 	projectIcons: boolean;
 	/** sync.space_looks: each member of a space gives it the colour and shape they want, for themselves. */
@@ -58,7 +58,8 @@ function agentOf(o: unknown): ServerCapabilities['agent'] {
 	const actions = (a.actions ?? {}) as Record<string, unknown>;
 	return {
 		keys: a.keys,
-		actions: Object.fromEntries(Object.entries(actions).map(([k, v]) => [k, Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []]))
+		actions: Object.fromEntries(Object.entries(actions).map(([k, v]) => [k, Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []])),
+		rambler: a.rambler === true
 	};
 }
 

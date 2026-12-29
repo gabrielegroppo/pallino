@@ -110,5 +110,7 @@ describe('the answer', () => {
 		expect(capabilitiesOf({ sync: { protocol: 2, space_looks: true } }).spaceLooks).toBe(true);
 		expect(c.passwordReset).toBe(false);
 		expect(capabilitiesOf({ password_reset: true, sync: { protocol: 2 } }).passwordReset).toBe(true);
+		expect(capabilitiesOf({ agent: { keys: 20, actions: {} } }).agent).toEqual({ keys: 20, actions: {}, rambler: false });
+		expect(capabilitiesOf({ agent: { keys: 20, actions: {}, rambler: true } }).agent?.rambler).toBe(true);
 	});
 });

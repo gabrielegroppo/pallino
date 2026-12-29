@@ -180,7 +180,9 @@ jobs:
           go build -o "$RUNNER_TEMP/api" ./cmd/api
           go run ./cmd/migrate
           mkdir -p "$RUNNER_TEMP/blobs"
+          openssl rand -base64 32 > "$RUNNER_TEMP/ai-secret"
           HTTP_ADDR=127.0.0.1:8080 REGISTRATION_MODE=open PUBLIC_URL=$TEST_CLOUD_URL BLOB_DIR="$RUNNER_TEMP/blobs" \
+            AI_SECRET_FILE="$RUNNER_TEMP/ai-secret" \
             WEB_DIR="$GITHUB_WORKSPACE/web/build" nohup "$RUNNER_TEMP/api" > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf "$TEST_CLOUD_URL/health/ready" && break; sleep 1; done
           curl -sf "$TEST_CLOUD_URL/v1/capabilities"

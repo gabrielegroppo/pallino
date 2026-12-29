@@ -1155,6 +1155,10 @@ con `WEB_DIR` (branch `ccr-70a9ec08-i5pknj` di pallino-cloud), anche per le imma
   le azioni che il server offre (ogni azione tranne Read e Create porta Read con sé), poi la password; il segreto si
   vede una volta sola, con *Copy*. Si rinomina senza password, si cambia con la password (i permessi sugli spazi che
   non sono qui restano), si revoca dopo una conferma.
+- **Rambler** (29 dicembre 2026; `capabilities.agent.rambler`, altrimenti non si vede): in fondo a *Connections* la chiave AI che il
+  server usa (`RamblerKey.svelte`, `/v1/ai-key`), con la password. Prima del campo si dice chi può leggerla, che cosa va al
+  servizio e di mettere un limite di spesa; la chiave sta nella pagina solo mentre la si scrive. Ogni chiave API ha *Use
+  Rambler*: accenderlo chiede la password, spegnerlo no. Il web non chiama Rambler per sé: lo fanno i programmi.
 - **Diagrammi**: la miniatura sulla scheda si vede se il diagramma sta nell'inizio della nota che la lista legge (700
   caratteri); uno più lungo è le sue prime righe di codice (sul telefono la scheda ne legge fino a 16.000). Mermaid
   lavora sul thread della pagina: caricarlo costa circa 0,3 s una volta (1 s con la CPU 4×), un diagramma di 480 archi

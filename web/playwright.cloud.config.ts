@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  * its own storage, as two computers would be:
  *
  *   npm run build
- *   WEB_DIR=$PWD/build go run ./cmd/api        (in cloud/, with REGISTRATION_MODE=open)
+ *   WEB_DIR=$PWD/build go run ./cmd/api        (in cloud/, with REGISTRATION_MODE=open and AI_SECRET_FILE)
  *   TEST_CLOUD_URL=http://127.0.0.1:8080 npm run test:cloud
  */
 export default defineConfig({

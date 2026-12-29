@@ -87,8 +87,8 @@ confine HTTP. Il lato app è nel `docs/BACKLOG.md` di pallino.
   farebbe Pallino, senza salvarle; l'AI vede solo ciò che vede quella chiave. **Il server c'è** (API.md, «Rambler»); perché è
   fatto così è in [proposals/rambler.md](proposals/rambler.md). Restano:
   - **prima di pubblicarlo**, l'informativa sulla privacy: il server manda testo e nomi a Google o a Mistral;
-  - la chiave AI del server e *Use Rambler* nella gestione delle chiavi, nel web e su Android, con l'avviso su chi controlla il server e il
-    consiglio di un limite di spesa: oggi si fa solo con l'API;
+  - la chiave AI del server e *Use Rambler* nella gestione delle chiavi su Android, come nel web (*Connections*), con gli stessi
+    avvisi: chi può leggere la chiave, dove vanno i testi, il limite di spesa;
   - il bot di Telegram: le proposte con un pulsante per salvarle;
   - `POST /v1/rambler` con la sessione, per il web e per i telefoni senza chiave propria;
   - l'audio, su un percorso suo (`/v1/agent/rambler/audio`).

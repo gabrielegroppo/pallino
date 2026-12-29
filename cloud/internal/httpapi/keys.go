@@ -114,7 +114,8 @@ func (a *API) listKeys(w http.ResponseWriter, r *http.Request) {
 }
 
 // updateKey: PATCH /v1/keys/{key}. The body is updateKeyRequest: a name renames, grants replaces every grant, rambler
-// turns it on or off; what can let the key do more (cloud.KeyUpdate.NeedsPassword) asks for the password. 200 with the key as it now is.
+// turns it on or off; what can let the key do more (cloud.KeyUpdate.NeedsPassword) asks for the password. 200 with the
+// key as it now is.
 func (a *API) updateKey(w http.ResponseWriter, r *http.Request, account auth.Account) {
 	id := r.PathValue("key")
 	if !uuidPattern.MatchString(id) {

@@ -36,6 +36,9 @@ npm run serve
 WEB_DIR=../web/build REGISTRATION_MODE=open go run ./cmd/api
 ```
 
+Per vedere Rambler in *Connections*, e per `npm run test:cloud`, serve anche `AI_SECRET_FILE`, un file fatto con
+`openssl rand -base64 32`.
+
 ## Verifiche e test
 
 ```bash

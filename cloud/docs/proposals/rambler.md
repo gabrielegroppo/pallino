@@ -1,7 +1,8 @@
 # Rambler nell'API: da un testo grezzo alle task
 
-Stato: fasi 1–3 implementate, 29 dicembre 2026. Il contratto è in [API.md](../API.md#rambler), e dove differisce da qui
-vale quello; questo documento resta come motivazione delle scelte (sezione 9) e per le fasi 4–6, che mancano.
+Stato: fasi 1–3 implementate, e la 4 nel web, 29 dicembre 2026. Il contratto è in [API.md](../API.md#rambler), e dove differisce da qui
+vale quello; questo documento resta come motivazione delle scelte (sezione 9) e per ciò che manca: la
+fase 4 su Android, la 5 e la 6.
 
 Un programma manda un testo scritto come viene («domani devo portare la bici dal meccanico, e il capitolo entro
 venerdì») e riceve le task come le farebbe Pallino: titolo, giorno, ora, scadenza, priorità, persona, space e progetto.
