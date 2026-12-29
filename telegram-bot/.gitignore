@@ -1,0 +1,2 @@
+# What setup.sh writes on the host: the bot's token, its owner's Telegram ID, the API key.
+/.env
