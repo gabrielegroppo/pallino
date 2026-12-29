@@ -7,61 +7,35 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.toArgb
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
-import me.pallino.data.Space
 import me.pallino.ui.theme.Appearance
 import me.pallino.ui.theme.Ink
-import me.pallino.ui.theme.ink
-import me.pallino.ui.theme.main
 
 /**
- * What is behind one who speaks: the page, with large clouds of the colour of the [space] the tasks go to, which go slowly
- * through each other and swell with the voice ([pulse]). With no space chosen they are of the first [spaces], a cloud each:
- * a task can go to any of them.
+ * What is behind one who speaks: the page, with large clouds of the theme's colour ([Ink.Glow]) which go slowly through each
+ * other and swell with the voice ([pulse]). It is one colour, and not the spaces': what is said goes to more than one, and
+ * the cards have theirs already.
  */
 @Composable
-internal fun VoiceGlow(space: Space?, spaces: List<Space>, pulse: VoicePulse, modifier: Modifier = Modifier) {
+internal fun VoiceGlow(pulse: VoicePulse, modifier: Modifier = Modifier) {
     val page = Ink.Surface
-    val clouds = cloudsOf(space, spaces)
+    val clouds = voiceClouds()
     Canvas(modifier) { voiceGlow(page, clouds, pulse.time, pulse.loud) }
 }
 
 /**
- * The colours of the clouds, each as strong as it is where it is strongest. Those of one space are its own and two near it,
- * or one wouldn't see them go through each other. All of them together stay under what the words on them need to be read, at
- * 4.5:1 in every colour and theme (VoiceGlowTest).
+ * The clouds, each as strong as it is in its middle. All of them together stay under what the words on them need to be
+ * read, at 4.5:1 in every theme (VoiceGlowTest).
  */
-internal fun cloudsOf(space: Space?, spaces: List<Space>): List<Color> {
-    val dark = Appearance.dark
-    val one = space ?: spaces.singleOrNull()
-    val colours = if (one == null && spaces.isNotEmpty()) spaces.take(3).map { it.main } else (one?.main ?: Ink.Accent).let { listOf(it, it.turned(-15f), it.turned(10f)) }
-    return colours.mapIndexed { i, it -> if (dark) it.copy(alpha = DEEP[i]) else it.lit().copy(alpha = PALE[i]) }
-}
+internal fun voiceClouds(): List<Color> = (if (Appearance.dark) DEEP else PALE).map { Ink.Glow.copy(alpha = it) }
 
 private val DEEP = listOf(0.62f, 0.42f, 0.40f)
-private val PALE = listOf(0.52f, 0.38f, 0.34f)
+private val PALE = listOf(0.70f, 0.52f, 0.48f)
 
-/** The colour a few degrees further round the wheel. */
-private fun Color.turned(by: Float) = hsv { h, s, v -> Color.hsv((h + by + 360) % 360, s, v) }
-
-/** The colour as if light went through it: over the light page the deep one would only be grey. */
-private fun Color.lit() = hsv { h, s, v -> Color.hsv(h, s * 0.86f, maxOf(v, 0.86f)) }
-
-private inline fun Color.hsv(to: (Float, Float, Float) -> Color): Color {
-    val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(toArgb(), it) }
-    return to(hsv[0], hsv[1], hsv[2])
-}
-
-/** What is written on the clouds, but for the words one says: grey is hard to read on a colour, the space's own ink isn't. */
-internal fun inkOnGlow(space: Space?) = when {
-    space == null -> Ink.Text.copy(alpha = 0.86f)
-    Appearance.dark -> lerp(space.ink, Ink.Text, 0.5f)
-    else -> space.ink
-}
+/** What is written small on the clouds: grey is hard to read on a colour. */
+internal val softOnGlow get() = Ink.Text.copy(alpha = 0.86f)
 
 /**
  * The clouds at a [time] in seconds: the first is the largest and stays high, the others are lower, at the two sides. On a

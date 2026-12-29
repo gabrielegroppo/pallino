@@ -1,5 +1,7 @@
 package me.pallino.ui.pool
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -10,12 +12,11 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import me.pallino.data.Space
+import me.pallino.data.ThemeMode
 import me.pallino.data.settings.AppTheme
 import me.pallino.ui.theme.Appearance
 import me.pallino.ui.theme.Ink
-import me.pallino.ui.theme.Palettes
-import me.pallino.data.ThemeMode
+import me.pallino.ui.theme.WallpaperColours
 import org.junit.After
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -33,16 +34,14 @@ class VoiceGlowTest {
     @After fun backToDefaults() {
         Appearance.theme = ThemeMode.System
         Appearance.appTheme = AppTheme.Pallino
+        Appearance.wallpaper = null
     }
 
-    /** One for each colour one can choose, and a few of those made for the spaces after them. */
-    private val spaces = List(Palettes.size + 4) { Space("Space $it", it) }
-
-    private fun glow(space: Space?, among: List<Space>, time: Float, loud: Float, w: Int = 36, h: Int = 80): List<Color> {
+    private fun glow(time: Float, loud: Float, w: Int = 36, h: Int = 80): List<Color> {
         val image = ImageBitmap(w, h)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(w.toFloat(), h.toFloat())) { voiceGlow(Ink.Surface, cloudsOf(space, among), time, loud) }
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(w.toFloat(), h.toFloat())) { voiceGlow(Ink.Surface, voiceClouds(), time, loud) }
         val pixels = image.toPixelMap()
-        return (0 until w step 2).flatMap { x -> (0 until h step 2).map { pixels[x, it] } }.distinct()
+        return (0 until w).flatMap { x -> (0 until h).map { pixels[x, it] } }.distinct()
     }
 
     private fun contrast(ink: Color, on: Color): Float {
@@ -50,27 +49,25 @@ class VoiceGlowTest {
         return (hi + 0.05f) / (lo + 0.05f)
     }
 
-    @Test fun whatIsWrittenOnItReadsInEveryColourAndTheme() {
+    @Test fun whatIsWrittenOnItReadsInEveryTheme() {
         val wrong = mutableListOf<String>()
-        for (theme in AppTheme.entries) for (dark in listOf(false, true)) {
+        // the wallpaper's: Material's own colours are made with the same lights and darks as any wallpaper's
+        for (wallpaper in listOf(null, WallpaperColours(lightColorScheme(), darkColorScheme()))) for (theme in AppTheme.entries) for (dark in listOf(false, true)) {
+            Appearance.wallpaper = wallpaper
             Appearance.appTheme = theme
             Appearance.theme = if (dark) ThemeMode.Dark else ThemeMode.Light
-            val pages = spaces.map { it to spaces } + spaces.indices.map { i -> null to List(3) { spaces[(i + it) % spaces.size] } }
-            for ((space, among) in pages) {
-                val seen = (0..11).flatMap { glow(space, among, it * 3.7f, loud = it % 2f) + glow(space, among, it * 3.7f, loud = it % 2f, w = 80, h = 36) }.distinct()
-                val where = "$theme ${if (dark) "dark" else "light"} ${space?.name ?: among.map { it.name }}"
-                fun check(what: String, ink: Color, least: Float) = seen.minOf { contrast(ink, it) }.let { if (it < least) wrong += "$what %.2f, $where".format(it) }
-                check("text", Ink.Text, 4.5f)
-                check("ink", inkOnGlow(space), 4.5f)
-                if (space == null) check("dots", Ink.Accent, 3f)
-            }
+            val seen = (0..23).flatMap { glow(it * 1.9f, loud = it % 2f) + glow(it * 1.9f, loud = it % 2f, w = 80, h = 36) }.distinct()
+            fun check(what: String, ink: Color, least: Float) = seen.minOf { contrast(ink, it) }.let { if (it < least) wrong += "$what %.2f, $theme ${if (dark) "dark" else "light"}".format(it) }
+            check("text", Ink.Text, 4.5f)
+            check("small text", softOnGlow, 4.5f)
+            check("dots", Ink.Accent, 3f)
         }
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
     }
 
     @Test fun itMovesAndSwellsWithTheVoice() {
-        val still = glow(spaces[0], spaces, time = 0f, loud = 0f)
-        assertNotEquals(still, glow(spaces[0], spaces, time = 2f, loud = 0f))
-        assertNotEquals(still, glow(spaces[0], spaces, time = 0f, loud = 1f))
+        val still = glow(time = 0f, loud = 0f)
+        assertNotEquals(still, glow(time = 2f, loud = 0f))
+        assertNotEquals(still, glow(time = 0f, loud = 1f))
     }
 }

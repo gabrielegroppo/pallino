@@ -5,6 +5,7 @@ import me.pallino.logic.sync.CloudLink
 import me.pallino.data.ProjectId
 import me.pallino.data.Project
 import me.pallino.ui.theme.Appearance
+import me.pallino.ui.theme.Ink
 import me.pallino.data.ThemeMode
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -90,12 +93,14 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import me.pallino.data.NoteId
 import me.pallino.data.TaskId
+import me.pallino.data.settings.AppTheme
 import me.pallino.data.settings.TaskGrouping
 import me.pallino.ui.LocalClock
 import me.pallino.ui.LocalToday
 import me.pallino.ui.Toaster
 import me.pallino.ui.common.Messages
 import me.pallino.ui.theme.PallinoTheme
+import me.pallino.ui.theme.WallpaperColours
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -736,34 +741,76 @@ class PoolScreenTest {
         shot("48-added")
     }
 
-    /** The voice's page has the colour of the space the tasks go to. */
-    @Test fun thePageOfTheVoiceIsOfTheSpacesColour() {
+    /** The voice's page has the theme's colour, whatever space one is in. */
+    @Test fun thePageOfTheVoiceIsOfTheThemesColour() {
         hears()
         val s = PoolSample(ai = knowing)
         show(s)
-        fun middle(): Color {
+        fun middle(): Int {
             rule.waitForIdle()
             val image = Bitmap.createBitmap(view.rootView.width, view.rootView.height, Bitmap.Config.ARGB_8888)
             rule.runOnIdle { view.rootView.draw(android.graphics.Canvas(image)) }
-            return Color(image.getPixel(image.width / 2, image.height / 4))
+            return image.getPixel(image.width / 2, image.height / 4)
         }
-        for (dark in listOf(false, true)) try {
-            Appearance.theme = if (dark) ThemeMode.Dark else ThemeMode.Light
-            for ((space, blue) in listOf(s.uni to true, s.home to false)) {
-                model.onAction(PoolAction.Went(PoolPlace(space = space.id)))
-                rule.waitForIdle()
-                rule.onNodeWithContentDescription("New task").performClick()
-                speak.performClick()
-                rule.waitForIdle()
-                rule.onNodeWithText("Try saying").assertIsDisplayed()
-                shot("58-voice-${space.name}${if (dark) "-dark" else ""}")
-                middle().let { assertEquals("${space.name}, dark=$dark: $it", blue, it.blue > it.red) }
-                rule.onNodeWithContentDescription("Close Rambler").performClick()
-                rule.waitForIdle()
-                rule.onNodeWithContentDescription("Close the new task").performClick()
-                rule.waitForIdle()
+        try {
+            val seen = AppTheme.entries.filter { it != AppTheme.MaterialYou }.flatMap { theme -> listOf(ThemeMode.Light, ThemeMode.Dark).map { theme to it } }.map { (theme, mode) ->
+                Appearance.appTheme = theme
+                Appearance.theme = mode
+                val inEach = listOf(null, s.uni, s.home).map { space ->
+                    model.onAction(PoolAction.Went(PoolPlace(space = space?.id)))
+                    rule.waitForIdle()
+                    rule.onNodeWithContentDescription("New task").performClick()
+                    speak.performClick()
+                    rule.waitForIdle()
+                    rule.onNodeWithText("Try saying").assertIsDisplayed()
+                    if (space == null) shot("58-voice-$theme-$mode")
+                    middle().also {
+                        rule.onNodeWithContentDescription("Close Rambler").performClick()
+                        rule.waitForIdle()
+                        rule.onNodeWithContentDescription("Close the new task").performClick()
+                        rule.waitForIdle()
+                    }
+                }
+                assertEquals("$theme $mode: $inEach", 1, inEach.distinct().size)
+                inEach.first()
             }
-        } finally { Appearance.theme = ThemeMode.System }
+            assertEquals("each its own", seen.size, seen.distinct().size)
+        } finally {
+            Appearance.theme = ThemeMode.System
+            Appearance.appTheme = AppTheme.Pallino
+        }
+    }
+
+    /** With Material You it is the wallpaper's: the phone's own, as Android gives it, and a green one. */
+    @Test fun withMaterialYouThePageOfTheVoiceIsOfTheWallpapersColour() {
+        hears()
+        show(PoolSample(ai = knowing))
+        val green = WallpaperColours(
+            lightColorScheme(primary = Color(0xFF386A20), inversePrimary = Color(0xFF9CD67D), surface = Color(0xFFFDFDF5), onSurface = Color(0xFF1A1C18), onSurfaceVariant = Color(0xFF43483E)),
+            darkColorScheme(primary = Color(0xFF9CD67D), onPrimary = Color(0xFF0D3900), inversePrimary = Color(0xFF386A20), surface = Color(0xFF1A1C18), onSurface = Color(0xFFE3E3DC), onSurfaceVariant = Color(0xFFC3C8BB)),
+        )
+        val phones = WallpaperColours.of(ApplicationProvider.getApplicationContext())!!
+        rule.onNodeWithContentDescription("New task").performClick()
+        speak.performClick()
+        rule.waitForIdle()
+        try {
+            Appearance.appTheme = AppTheme.MaterialYou
+            for ((name, wallpaper) in listOf("phone" to phones, "green" to green)) for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
+                Appearance.wallpaper = wallpaper
+                Appearance.theme = mode
+                rule.waitForIdle()
+                assertEquals((if (mode == ThemeMode.Dark) wallpaper.dark else wallpaper.light).inversePrimary, Ink.Glow)
+                shot("60-voice-you-$name-$mode")
+                val image = Bitmap.createBitmap(view.rootView.width, view.rootView.height, Bitmap.Config.ARGB_8888)
+                rule.runOnIdle { view.rootView.draw(android.graphics.Canvas(image)) }
+                val seen = Color(image.getPixel(image.width / 2, image.height / 4))
+                assertEquals("$name $mode: $seen", name == "green", seen.green > seen.red && seen.green > seen.blue)
+            }
+        } finally {
+            Appearance.theme = ThemeMode.System
+            Appearance.appTheme = AppTheme.Pallino
+            Appearance.wallpaper = null
+        }
     }
 
     @Test @Config(sdk = [35], qualifiers = "w640dp-h360dp-land-420dpi") fun theExampleIsReadWhereThereIsLittleRoomToo() {

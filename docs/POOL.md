@@ -51,10 +51,11 @@ lista o in Timeline, e le note) sulla stessa barra in basso. Viene dai punti 1, 
 - **A voce, con Rambler**, dal riquadro del +: finché non c'è scritto niente, al posto della freccia c'è il pallino che
   parla (`AppIcons.Rambler`). Un tocco e Rambler prende il posto della scrittura, a tutto schermo (`RamblerPage`), con un campo di
   pallini attraversato da un'onda alta quanto la voce (`VoiceDots`: i pallini stanno fermi e crescono, niente salta).
-  - **Dietro c'è il colore dello spazio** in cui vanno le task (`VoiceGlow`): tre nuvole, la sua tinta e due vicine, che si passano
-    attraverso piano e si allargano con la voce. Senza uno spazio scelto sono dei primi tre. Finita la voce si fermano, e con le
-    animazioni del telefono spente non si spostano. Quanto sono forti lo decide `VoiceGlowTest`: ciò che c'è scritto sopra resta ad
-    almeno 4,5:1 in ogni colore e tema. Movimento e pallini hanno lo stesso orologio (`VoicePulse`).
+  - **Dietro c'è il colore del tema** (`VoiceGlow`, `Ink.Glow`): tre nuvole di una tinta sola, che si passano attraverso piano e
+    si allargano con la voce. Caramello in Pallino, grigio in Typewriter, viola in Dracula, quello dello sfondo del telefono in
+    Material You. Non è quello degli spazi: le task vanno in più di uno, e il loro colore è già sulle schede. Finita la voce si
+    fermano, e con le animazioni del telefono spente non si spostano. Quanto sono forti lo decide `VoiceGlowTest`: ciò che c'è
+    scritto sopra resta ad almeno 4,5:1 in ogni tema. Movimento e pallini hanno lo stesso orologio (`VoicePulse`).
   - Prima della prima parola c'è un esempio di cosa dire, uno ogni 5 secondi. Come sta andando (*Listening · 2 tasks*) si
     legge sotto i pallini finché si parla, in alto dopo e quando lo schermo è basso.
   - Si dice tutto di seguito e le task arrivano mentre si parla, una scheda ciascuna (`RamblerCard`): titolo, dettagli, giorno,

@@ -24,6 +24,8 @@ data class Neutrals(
     val backdrop: Color,
     val toast: Color,
     val danger: Color,
+    /** The one colour behind who speaks to Rambler: pale on the light page and deep on the dark one, for the text to read on it. */
+    val glow: Color,
 )
 
 /**
@@ -60,14 +62,14 @@ private val PallinoLight = Neutrals(
     surface = Color(0xFFFFFCF8), elevated = Color.White, text = Color(0xFF221A13), muted = Color(0xFF584C41),
     faint = Color(0xFF74685C), line = Color(0xFFEFE8DF), chip = Color(0xFFF3EDE5), outline = Color(0xFF93877B),
     handle = Color(0xFFD3C8BB), neutralContainer = Color(0xFFEDE4D8), accent = Color(0xFF2B2019), onAccent = Color.White,
-    backdrop = Color(0xFFF4EEE6), toast = Color(0xFF1E1712), danger = Color(0xFFB3261E),
+    backdrop = Color(0xFFF4EEE6), toast = Color(0xFF1E1712), danger = Color(0xFFB3261E), glow = Color(0xFFDDA45F),
 )
 
 private val PallinoDark = Neutrals(
     surface = Color(0xFF16120F), elevated = Color(0xFF241E19), text = Color(0xFFF4EDE5), muted = Color(0xFFC4B8AB),
     faint = Color(0xFF9A8D80), line = Color(0xFF2E2620), chip = Color(0xFF2B241E), outline = Color(0xFF7E7266),
     handle = Color(0xFF4E443B), neutralContainer = Color(0xFF3A3129), accent = Color(0xFFE9D6BD), onAccent = Color(0xFF2B2019),
-    backdrop = Color(0xFF110E0B), toast = Color(0xFF3D342C), danger = Color(0xFFFF8A80),
+    backdrop = Color(0xFF110E0B), toast = Color(0xFF3D342C), danger = Color(0xFFFF8A80), glow = Color(0xFF9A6531),
 )
 
 // paper and ink: no warmth and no tint, the page a little off white as a sheet of paper
@@ -75,14 +77,14 @@ private val TypewriterLight = Neutrals(
     surface = Color(0xFFFBFBF8), elevated = Color.White, text = Color(0xFF141414), muted = Color(0xFF474747),
     faint = Color(0xFF666666), line = Color(0xFFE7E7E2), chip = Color(0xFFF0F0EB), outline = Color(0xFF8A8A86),
     handle = Color(0xFFCFCFCA), neutralContainer = Color(0xFFE3E3DE), accent = Color(0xFF1B1B1B), onAccent = Color.White,
-    backdrop = Color(0xFFF2F2EE), toast = Color(0xFF1B1B1B), danger = Color(0xFFB3261E),
+    backdrop = Color(0xFFF2F2EE), toast = Color(0xFF1B1B1B), danger = Color(0xFFB3261E), glow = Color(0xFFA9A9A2),
 )
 
 private val TypewriterDark = Neutrals(
     surface = Color(0xFF121212), elevated = Color(0xFF1E1E1E), text = Color(0xFFEDEDEA), muted = Color(0xFFBDBDB9),
     faint = Color(0xFF8F8F8B), line = Color(0xFF2A2A2A), chip = Color(0xFF232323), outline = Color(0xFF777773),
     handle = Color(0xFF474745), neutralContainer = Color(0xFF333333), accent = Color(0xFFEDEDEA), onAccent = Color(0xFF141414),
-    backdrop = Color(0xFF0C0C0C), toast = Color(0xFF333333), danger = Color(0xFFFF8A80),
+    backdrop = Color(0xFF0C0C0C), toast = Color(0xFF333333), danger = Color(0xFFFF8A80), glow = Color(0xFF6A6A66),
 )
 
 // Dracula's palette (draculatheme.com; MIT, its notice in assets/licenses/themes): the background, the current line,
@@ -91,7 +93,7 @@ private val DraculaDark = Neutrals(
     surface = Color(0xFF282A36), elevated = Color(0xFF343746), text = Color(0xFFF8F8F2), muted = Color(0xFFC3C8E0),
     faint = Color(0xFF9AA4CC), line = Color(0xFF343746), chip = Color(0xFF383A4A), outline = Color(0xFF7A84AE),
     handle = Color(0xFF44475A), neutralContainer = Color(0xFF44475A), accent = Color(0xFFBD93F9), onAccent = Color(0xFF191A21),
-    backdrop = Color(0xFF21222C), toast = Color(0xFF44475A), danger = Color(0xFFFF8F8F),
+    backdrop = Color(0xFF21222C), toast = Color(0xFF44475A), danger = Color(0xFFFF8F8F), glow = Color(0xFF7446C8),
 )
 
 // Alucard, Dracula's light twin: its cream page and ink, with a deeper purple
@@ -99,7 +101,7 @@ private val DraculaLight = Neutrals(
     surface = Color(0xFFFFFBEB), elevated = Color.White, text = Color(0xFF1F1F1F), muted = Color(0xFF4F4A35),
     faint = Color(0xFF635D44), line = Color(0xFFEDE8D2), chip = Color(0xFFF2EED9), outline = Color(0xFF8C8670),
     handle = Color(0xFFCFCFDE), neutralContainer = Color(0xFFE6E2CC), accent = Color(0xFF5235B0), onAccent = Color.White,
-    backdrop = Color(0xFFF5F0DA), toast = Color(0xFF2B2D3A), danger = Color(0xFFB3261E),
+    backdrop = Color(0xFFF5F0DA), toast = Color(0xFF2B2D3A), danger = Color(0xFFB3261E), glow = Color(0xFFB79BF2),
 )
 
 /** The app's own text (not notes) in the theme. */
