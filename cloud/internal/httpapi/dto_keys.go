@@ -42,13 +42,17 @@ type createKeyRequest struct {
 	Password  string        `json:"password"`
 	ExpiresAt *time.Time    `json:"expires_at"`
 	Grants    []keyGrantDTO `json:"grants"`
+	// Rambler lets the key use POST /v1/agent/rambler; false when it is missing.
+	Rambler bool `json:"rambler"`
 }
 
-// updateKeyRequest: name alone renames; grants replaces them all and asks for the password.
+// updateKeyRequest: what is missing stays as it is; grants replaces them all. Grants, and turning rambler on, ask for
+// the password.
 type updateKeyRequest struct {
 	Name     *string        `json:"name"`
 	Password string         `json:"password"`
 	Grants   *[]keyGrantDTO `json:"grants"`
+	Rambler  *bool          `json:"rambler"`
 }
 
 // keyDTO is a key as its account lists it: never with its secret.
@@ -60,6 +64,7 @@ type keyDTO struct {
 	LastUsedAt *time.Time    `json:"last_used_at"`
 	Expired    bool          `json:"expired"`
 	Grants     []keyGrantDTO `json:"grants"`
+	Rambler    bool          `json:"rambler"`
 }
 
 // keyCreatedDTO is the answer of POST /v1/keys: the key with its secret, which is never shown again.
@@ -89,7 +94,7 @@ func grantDTO(g cloud.KeyGrant) keyGrantDTO {
 }
 
 func keyFrom(k cloud.APIKey) keyDTO {
-	out := keyDTO{ID: k.ID, Name: k.Name, CreatedAt: k.CreatedAt.UTC(), ExpiresAt: instant(k.ExpiresAt), LastUsedAt: instant(k.LastUsedAt), Expired: k.Expired, Grants: []keyGrantDTO{}}
+	out := keyDTO{ID: k.ID, Name: k.Name, CreatedAt: k.CreatedAt.UTC(), ExpiresAt: instant(k.ExpiresAt), LastUsedAt: instant(k.LastUsedAt), Expired: k.Expired, Grants: []keyGrantDTO{}, Rambler: k.Rambler}
 	for _, g := range k.Grants {
 		out.Grants = append(out.Grants, grantDTO(g))
 	}
@@ -268,11 +273,15 @@ func agentTaskFrom(t cloud.Task) agentTaskDTO {
 		d := v.DurationMinutes
 		out.DurationMinutes = &d
 	}
-	if r := v.Recurrence; r != nil {
-		out.Recurrence = &agentRecurrenceDTO{Unit: strings.ToLower(r.Unit), Interval: r.Interval, FromCompletion: r.FromCompletion}
+	if v.Recurrence != nil {
+		out.Recurrence = recurrenceFrom(*v.Recurrence)
 		out.Habit = &agentHabitDTO{Total: v.Habit.Total, Streak: v.Habit.Streak, Best: v.Habit.Best}
 	}
 	return out
+}
+
+func recurrenceFrom(r cloud.Recurrence) *agentRecurrenceDTO {
+	return &agentRecurrenceDTO{Unit: strings.ToLower(r.Unit), Interval: r.Interval, FromCompletion: r.FromCompletion}
 }
 
 func remindersFrom(list []cloud.Reminder) []agentReminderDTO {

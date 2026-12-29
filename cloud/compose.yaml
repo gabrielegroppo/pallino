@@ -30,6 +30,8 @@ services:
       REGISTRATION_MODE: ${REGISTRATION_MODE:-open}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
+      # Rambler (docs/DEPLOY.md, «Rambler»): empty, the server keeps no AI keys and has no Rambler.
+      AI_SECRET_FILE: ${AI_SECRET_FILE:-}
       # Email (docs/DEPLOY.md, «Email»): empty, the server sends none and a forgotten password can't be recovered.
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}

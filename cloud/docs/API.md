@@ -30,6 +30,8 @@ di uno dei due: va corretto, non interpretato.
 | `GET /v1/api` | Questa API come documento OpenAPI | fatto |
 | `PUT`, `DELETE /v1/devices/me` | Registrazione per le push | fatto |
 | `POST`, `GET /v1/keys`; `PATCH`, `DELETE /v1/keys/{key}` | Chiavi API dell'account, con la sessione | fatto |
+| `PUT`, `GET`, `DELETE /v1/ai-key` | La [chiave AI](#la-chiave-ai) dell'account, per Rambler | fatto |
+| `POST /v1/agent/rambler` | [Rambler](#rambler): da un testo alle task, senza salvarle | fatto |
 | `GET /v1/agent/spaces`; `GET`, `POST /v1/agent/spaces/{space}/projects`, `…/notes`, `…/tasks` | Ciò che una chiave raggiunge; elenchi e creazioni | fatto |
 | `PATCH`, `DELETE /v1/agent/projects/{project}`; `GET`, `PATCH`, `DELETE /v1/agent/notes/{note}`, `/v1/agent/tasks/{task}` | Un record, con una chiave | fatto |
 | `POST /mcp` | Server MCP: ciò che fa una chiave, come tool per un client di intelligenza artificiale | fatto |
@@ -65,13 +67,17 @@ di uno dei due: va corretto, non interpretato.
 | 409 | `reset_required` | Il cursore appartiene a un'altra storia: vedi [Reset](#reset). Porta anche `epoch` |
 | 409 | `too_many_keys` | L'account ha già 20 chiavi API |
 | 409 | `name_taken` | Una chiave crea o rinomina un progetto sul nome di un altro progetto dello space |
+| 409 | `no_ai_key` | [Rambler](#rambler): l'account non ha una chiave AI sul server |
+| 409 | `ai_key_rejected`, `ai_no_credit` | Il servizio di AI rifiuta la chiave; il suo account non ha credito |
 | 410 | `gone` | Invito scaduto, usato o revocato; link di una password dimenticata scaduto, usato o superato |
 | 411 | `length_required` | Immagine caricata senza `Content-Length` |
 | 413 | `body_too_large` | Body JSON oltre il limite |
 | 413 | `blob_too_large`, `quota_exceeded` | Immagine troppo grande; space senza più posto |
 | 415 | `unsupported_media_type` | `Content-Type` non previsto, o immagine di un tipo non accettato |
 | 429 | `rate_limited` | Troppe richieste; `Retry-After: 60` |
+| 429 | `ai_rate_limited` | Il servizio di AI ha finito la quota per ora |
 | 501 | `not_implemented` | Route dichiarata e non ancora scritta |
+| 502 | `ai_failed` | Il servizio di AI non risponde, o risponde qualcosa che non supera i controlli |
 | 503 | `disabled`, `push_disabled`, `not_ready` | Funzione non configurata; database non pronto |
 
 ## Account e rinnovo
@@ -723,9 +729,9 @@ suo account: il permesso su uno space è legato alla membership, e il ruolo deci
 
 | Metodo e percorso | Comportamento |
 | --- | --- |
-| `POST /v1/keys` | `{"name","password","expires_at","grants"}`; `201` con la chiave e il suo `secret` |
+| `POST /v1/keys` | `{"name","password","expires_at","grants","rambler"}`; `201` con la chiave e il suo `secret` |
 | `GET /v1/keys` | `200`, le chiavi dell'account dalla più recente, senza segreto |
-| `PATCH /v1/keys/{key}` | `{"name"}` rinomina; `{"grants","password"}` sostituisce tutti i permessi. `200` con la chiave |
+| `PATCH /v1/keys/{key}` | `{"name"}` rinomina; `{"grants","password"}` sostituisce tutti i permessi; `{"rambler"}` lascia usare [Rambler](#rambler), con `password` per accenderlo. `200` con la chiave |
 | `DELETE /v1/keys/{key}` | Revoca: `204`. La richiesta successiva della chiave è `401` |
 
 ```json
@@ -733,6 +739,7 @@ suo account: il permesso su uno space è legato alla membership, e il ruolo deci
   "id": "…", "name": "Claude Desktop", "created_at": "…", "expires_at": null, "last_used_at": "…",
   "expired": false,
   "grants": [{"space_id": "…", "actions": {"note": ["read", "create"], "task": ["read", "complete", "reschedule"]}}],
+  "rambler": false,
   "secret": "pallino_…"
 }
 ```
@@ -741,7 +748,7 @@ suo account: il permesso su uno space è legato alla membership, e il ruolo deci
   per gli inviti: `secret` c'è **solo** nella risposta di `POST`, e non si può rileggere.
 - Creare una chiave, e cambiarne i permessi, chiede di nuovo la password (`401 invalid_credentials` se è
   sbagliata): una chiave sopravvive alla sessione che la crea, e un access token rubato non deve diventare un
-  accesso che dura. Rinominare non la chiede. Queste due route hanno il limite di frequenza del login.
+  accesso che dura. Rinominare e spegnere `rambler` non la chiedono. Queste due route hanno il limite di frequenza del login.
 - `name`: 1–100 caratteri, senza a capo. `expires_at`: facoltativo, nel futuro (`400` con `field: "expires_at"`
   altrimenti); `null` non scade. Una chiave scaduta è `401` e resta nell'elenco con `expired: true` finché non la si
   revoca.
@@ -752,6 +759,8 @@ suo account: il permesso su uno space è legato alla membership, e il ruolo deci
   è valida e non raggiunge nulla.
 - Al massimo 20 chiavi per account, scadute comprese: `409 too_many_keys`.
 - Una chiave di un altro account, o sconosciuta: `404`.
+- `rambler`, falso se non lo si dice: la chiave può usare Rambler, che consuma la quota AI dell'account. È della chiave, non
+  di uno space, e nessuna azione lo comprende.
 - `last_used_at` si muove al più una volta al minuto.
 - Il permesso su uno space sparisce con la membership: chi esce, è rimosso o vede eliminato lo space lo perde su
   ogni sua chiave, e rientrare non lo riporta. Cambiare la password **non** revoca le chiavi; eliminare l'account sì.
@@ -914,6 +923,103 @@ Un testo di nota che una chiave sostituisce diventa **sempre** una versione (`ov
 in cui l'autore che continua a scrivere non ne accumula: un programma che riscrive una nota non è il suo autore che
 sta ancora scrivendo.
 
+## Rambler
+
+Un programma manda un testo scritto come viene e riceve le task come le farebbe Pallino. **Rambler propone e non salva nulla**:
+il programma mostra le proposte, le corregge se vuole e crea quelle che tiene con `POST /v1/agent/spaces/{space}/tasks`.
+Il perché delle scelte è in [proposals/rambler.md](proposals/rambler.md).
+
+**Che cosa sa l'AI.** Solo ciò che la chiave API che chiama può già leggere:
+
+| Che cosa | Quando va all'AI |
+| --- | --- |
+| Il testo, con il giorno, l'ora e il fuso | Sempre |
+| Nome dello space, e dei suoi membri diversi dall'account | La chiave ha `task: create` in quello space |
+| Nomi dei progetti dello space | In più, la chiave ha `project: read` lì |
+| ID, note, task, gli altri space, il nome e l'email dell'account | Mai |
+
+Il resto dell'account non entra nella richiesta, quindi nessun testo può farlo dire all'AI. Uno space o un progetto che non
+era nella richiesta, se l'AI lo inventa, non arriva nella risposta.
+
+### La chiave AI
+
+Una per account, di Google AI Studio o di Mistral, con la sessione (una chiave API non apre queste route). Le chiavi AI messe
+nell'app restano sul telefono e non c'entrano.
+
+| Metodo e percorso | Comportamento |
+| --- | --- |
+| `PUT /v1/ai-key` | `{"service","key","password"}`; `service` è `google` o `mistral`. La prova con il servizio e la salva se è accettata, al posto di quella che c'era. `200` |
+| `GET /v1/ai-key` | `200`, o `404` se non c'è |
+| `DELETE /v1/ai-key` | `204`, o `404` se non c'è |
+
+```json
+{"service": "google", "ending": "a1b2", "updated_at": "…"}
+```
+
+- Nessuna route restituisce la chiave: solo le sue ultime 4 lettere (`ending`).
+- `key`: 16–200 caratteri ASCII visibili. Una chiave rifiutata è `409 ai_key_rejected` e lascia quella di prima. `password` sbagliata:
+  `401 invalid_credentials`; ha il limite di frequenza del login.
+- Nel database è cifrata (AES-256-GCM), legata al suo account e al suo servizio. **Non è cifratura end-to-end**: il server
+  deve usarla, quindi chi controlla il server può leggerla. Il client lo dice dove la si inserisce, e consiglia **una chiave
+  fatta solo per Pallino, con un limite di spesa**.
+- Il testo e i nomi della tabella vanno a Google o a Mistral. Con il piano gratuito di Google AI Studio possono servire a
+  migliorare i suoi prodotti: il client dice anche questo.
+- Eliminare l'account elimina la chiave.
+
+### `POST /v1/agent/rambler`
+
+Con una chiave API che ha `rambler`:
+
+```json
+{"text": "domani alle 15 bici dal meccanico, e Marco prenota la sala entro venerdì",
+ "timezone": "Europe/Rome", "at": "2026-12-29T14:04:00Z", "space_id": null}
+```
+
+- `text`: 1–8.000 caratteri. `timezone`: un nome IANA, obbligatorio, perché «domani» ne dipende.
+- `at`: facoltativo, quando il testo è stato scritto; senza, adesso. Al massimo 7 giorni fa, mai nel futuro.
+- `space_id`: facoltativo. Le task vanno tutte lì, e l'AI sa solo di quello space.
+
+`200`, da nessuna a 30 task, nell'ordine in cui sono dette:
+
+```json
+{"tasks": [
+  {"space_id": "…", "parent": null, "evidence": "domani alle 15 bici dal meccanico",
+   "task": {"title": "Portare la bici dal meccanico", "due": "2026-12-30", "time": "15:00", "project_id": "…"}},
+  {"space_id": null, "parent": null, "evidence": "Marco prenota la sala entro venerdì",
+   "task": {"title": "Prenotare la sala", "deadline": "2027-01-01", "who": "Marco"}}
+]}
+```
+
+- `task` è **il corpo di `POST /v1/agent/spaces/{space}/tasks`**, con i soli campi che il testo dice: per creare la task lo
+  si rimanda com'è, o corretto. I permessi si controllano di nuovo lì.
+- `space_id` è `null` quando la chiave raggiunge più space e il testo non fa capire quale: decide chi chiama. Con uno space
+  solo è sempre quello.
+- `parent` è la posizione in `tasks` della task di cui è sottotask, sempre precedente e nello stesso space. Si crea prima il
+  padre e si mette il suo `id` in `parent_id`.
+- `evidence` sono le parole del testo da cui viene; vuoto se l'AI non le ha copiate alla lettera.
+- `who` è la membership se il nome è di un membro dello space, altrimenti il nome com'è scritto.
+- Mattina, pomeriggio e sera sono le 10:00, le 16:00 e le 21:00. Un'ora senza giorno è di oggi.
+
+Rifiuti, oltre a quelli di ogni route con una chiave:
+
+| Stato e codice | Quando |
+| --- | --- |
+| `403 forbidden` | La chiave non ha `rambler`, o non può creare task in `space_id` o in nessuno space |
+| `404 not_found` | `space_id` non è fra gli space della chiave |
+| `409 no_ai_key` | L'account non ha una chiave AI |
+| `409 ai_key_rejected`, `ai_no_credit` | Il servizio rifiuta la chiave AI, o quella salvata non si apre più; il suo account non ha credito |
+| `429 rate_limited` | Più di 10 testi al minuto con la stessa chiave API |
+| `429 ai_rate_limited` | Il servizio ha finito la quota, al minuto o al giorno |
+| `502 ai_failed` | Il servizio non risponde, o risponde qualcosa che non supera i controlli |
+| `503 disabled` | Il server non ha Rambler |
+
+- Con Google si chiede a `gemini-helium`, con Mistral a `mistral-small-2603`; un servizio sovraccarico si riprova per qualche secondo.
+  Con una chiave gratuita di Google le domande sono 20 al giorno, poi `429 ai_rate_limited`.
+- Un errore non passa mai da un servizio all'altro, e non si ripiega su regole senza AI: chi chiama tiene il testo
+  e riprova.
+- Una risposta arriva di solito in 2–10 secondi; il server aspetta al massimo 60.
+- Non c'è un tool MCP: un client di intelligenza artificiale capisce il testo da sé e usa `pallino_create_task`.
+
 ## Server MCP
 
 `POST /mcp`, con una chiave API: un client di intelligenza artificiale (Claude Code, claude.ai…) usa Pallino con il
@@ -970,7 +1076,8 @@ sta ancora scrivendo.
     "keys": 20, "page": 200,
     "actions": {"project": ["read", "create", "rename", "delete"],
                 "note": ["read", "create", "edit", "organize", "delete"],
-                "task": ["read", "create", "edit", "complete", "reschedule", "delete"]}
+                "task": ["read", "create", "edit", "complete", "reschedule", "delete"]},
+    "rambler": true
   }
 }
 ```
@@ -988,7 +1095,7 @@ sta ancora scrivendo.
   [password dimenticata](#password-dimenticata). Un server senza il campo non ha quelle route.
 - `agent`: le [chiavi API](#chiavi-api). `keys` è quante ne può avere un account, `page` quanti record al massimo
   dà un elenco, `actions` il vocabolario dei permessi per tipo, nell'ordine in cui mostrarli. Un server senza
-  `agent` non ha chiavi.
+  `agent` non ha chiavi. `rambler` è vero quando il server tiene le chiavi AI (`AI_SECRET_FILE`) e ha [Rambler](#rambler).
 
 ## Documento OpenAPI
 
@@ -1062,10 +1169,11 @@ non è una garanzia temporale.
 - Refresh: 20 richieste/minuto per IP. Route con Bearer: 300 richieste/minuto per IP, condivise. Registrazione,
   login, cambio password e scelta di una nuova da un link hanno il proprio limite; `POST /v1/auth/password/forgot` ne
   ha uno suo, di 20 richieste/minuto per IP. Tutti i limiti sono per processo; `429` include `Retry-After: 60`.
-- Scadenze: 10 secondi per richiesta; 60 secondi per `/v1/sync` e per le immagini.
+- Scadenze: 10 secondi per richiesta; 60 secondi per `/v1/sync`, per le immagini e per `/v1/agent/rambler`.
+- Rambler: 10 richieste/minuto per chiave API, oltre al limite per IP.
 - Le scritture e le revoche sono serializzate da un advisory lock transazionale; le letture non lo acquisiscono.
 - Le tombstone vengono conservate: nessuna potatura in questa versione.
-- Non registrare token, segreti degli inviti e dei link di una password, indirizzi email o body privati nei log.
+- Non registrare token, chiavi AI, testi mandati a Rambler, segreti degli inviti e dei link di una password, indirizzi email o body privati nei log.
 
 ## Compatibilità
 

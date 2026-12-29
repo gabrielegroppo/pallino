@@ -22,7 +22,7 @@ import (
 // does not exist, was revoked or has expired. It reads only the spaces the account is still a member of.
 func keyAccess(ctx context.Context, tx *sql.Tx, digest []byte) (cloud.KeyAccess, error) {
 	k := cloud.KeyAccess{Spaces: map[string]cloud.KeySpace{}}
-	err := tx.QueryRowContext(ctx, `SELECT id::text,user_id::text FROM api_keys WHERE digest=$1 AND (expires_at IS NULL OR expires_at>now())`, digest).Scan(&k.KeyID, &k.UserID)
+	err := tx.QueryRowContext(ctx, `SELECT id::text,user_id::text,rambler FROM api_keys WHERE digest=$1 AND (expires_at IS NULL OR expires_at>now())`, digest).Scan(&k.KeyID, &k.UserID, &k.Rambler)
 	if errors.Is(err, sql.ErrNoRows) {
 		return k, cloud.ErrUnauthorized
 	}
@@ -145,8 +145,8 @@ func (s *Store) CreateAPIKey(ctx context.Context, token []byte, passwordHash str
 			return cloud.ErrTooManyKeys
 		}
 		var id string
-		if err := tx.QueryRowContext(ctx, `INSERT INTO api_keys(user_id,name,digest,expires_at) VALUES($1,$2,$3,$4) RETURNING id::text`,
-			p.UserID, k.Name, digest, nullTime(k.ExpiresAt)).Scan(&id); err != nil {
+		if err := tx.QueryRowContext(ctx, `INSERT INTO api_keys(user_id,name,digest,expires_at,rambler) VALUES($1,$2,$3,$4,$5) RETURNING id::text`,
+			p.UserID, k.Name, digest, nullTime(k.ExpiresAt), k.Rambler).Scan(&id); err != nil {
 			return err
 		}
 		if err := setGrants(ctx, tx, p.UserID, id, k.Grants); err != nil {
@@ -226,10 +226,10 @@ func (s *Store) APIKeys(ctx context.Context, token []byte) ([]cloud.APIKey, erro
 	return out, err
 }
 
-// UpdateAPIKey is a write of the session token: a new name when name is not nil, new grants when grants is not
-// nil. New grants ask for the password, as a new key does (passwordHash, checked as in CreateAPIKey); a name
-// alone does not. A key of another account, or one revoked, is ErrNotFound. It returns the key as it now is.
-func (s *Store) UpdateAPIKey(ctx context.Context, token []byte, passwordHash, id string, name *string, grants *[]cloud.KeyGrant) (cloud.APIKey, error) {
+// UpdateAPIKey is a write of the session token: what u names changes, the rest stays. When u.NeedsPassword the
+// password is checked as in CreateAPIKey (passwordHash). A key of another account, or one revoked, is ErrNotFound. It
+// returns the key as it now is.
+func (s *Store) UpdateAPIKey(ctx context.Context, token []byte, passwordHash, id string, u cloud.KeyUpdate) (cloud.APIKey, error) {
 	var out cloud.APIKey
 	err := s.write(ctx, token, func(tx *sql.Tx, p cloud.Principal, _ *writing) error {
 		var found bool
@@ -239,18 +239,18 @@ func (s *Store) UpdateAPIKey(ctx context.Context, token []byte, passwordHash, id
 		if !found {
 			return cloud.ErrNotFound
 		}
-		if grants != nil {
+		if u.NeedsPassword() {
 			if err := samePassword(ctx, tx, p.UserID, passwordHash); err != nil {
 				return err
 			}
-			if err := setGrants(ctx, tx, p.UserID, id, *grants); err != nil {
+		}
+		if u.Grants != nil {
+			if err := setGrants(ctx, tx, p.UserID, id, *u.Grants); err != nil {
 				return err
 			}
 		}
-		if name != nil {
-			if _, err := tx.ExecContext(ctx, `UPDATE api_keys SET name=$2 WHERE id=$1`, id, *name); err != nil {
-				return err
-			}
+		if _, err := tx.ExecContext(ctx, `UPDATE api_keys SET name=coalesce($2,name),rambler=coalesce($3,rambler) WHERE id=$1`, id, u.Name, u.Rambler); err != nil {
+			return err
 		}
 		var err error
 		out, err = keyOf(ctx, tx, p.UserID, id)
@@ -291,7 +291,7 @@ func keyOf(ctx context.Context, tx *sql.Tx, user, id string) (cloud.APIKey, erro
 // keysOf reads the keys of an account, or only key id when it is not empty, newest first; their grants in the
 // order the account joined the spaces.
 func keysOf(ctx context.Context, tx *sql.Tx, user, id string) ([]cloud.APIKey, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id::text,name,created_at,expires_at,last_used_at,coalesce(expires_at<=now(),false) FROM api_keys
+	rows, err := tx.QueryContext(ctx, `SELECT id::text,name,created_at,expires_at,last_used_at,coalesce(expires_at<=now(),false),rambler FROM api_keys
 WHERE user_id=$1 AND ($2='' OR id=nullif($2,'')::uuid) ORDER BY created_at DESC,id DESC`, user, id)
 	if err != nil {
 		return nil, err
@@ -301,7 +301,7 @@ WHERE user_id=$1 AND ($2='' OR id=nullif($2,'')::uuid) ORDER BY created_at DESC,
 	for rows.Next() {
 		var k cloud.APIKey
 		var expires, used sql.NullTime
-		if err = rows.Scan(&k.ID, &k.Name, &k.CreatedAt, &expires, &used, &k.Expired); err != nil {
+		if err = rows.Scan(&k.ID, &k.Name, &k.CreatedAt, &expires, &used, &k.Expired, &k.Rambler); err != nil {
 			rows.Close()
 			return nil, err
 		}

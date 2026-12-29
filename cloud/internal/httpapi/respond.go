@@ -123,6 +123,11 @@ var refusals = []struct {
 	{cloud.ErrDisabled, 503, "disabled"},
 	{cloud.ErrTooManyKeys, 409, "too_many_keys"},
 	{cloud.ErrNameTaken, 409, "name_taken"},
+	{cloud.ErrNoAIKey, 409, "no_ai_key"},
+	{cloud.ErrAIKeyRejected, 409, "ai_key_rejected"},
+	{cloud.ErrAINoCredit, 409, "ai_no_credit"},
+	{cloud.ErrAIRateLimited, 429, "ai_rate_limited"},
+	{cloud.ErrAIFailed, 502, "ai_failed"},
 	{cloud.ErrNotImplemented, 501, "not_implemented"},
 }
 

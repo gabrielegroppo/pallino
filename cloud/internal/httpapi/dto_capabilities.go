@@ -19,6 +19,9 @@ type agentCapabilitiesDTO struct {
 	// Keys is how many keys one account may have; Page how many records one listing of a key returns at most.
 	Keys int `json:"keys"`
 	Page int `json:"page"`
+	// Rambler is true when a key may be let use POST /v1/agent/rambler (AI_SECRET_FILE). An earlier server refuses
+	// `rambler` in a key.
+	Rambler bool `json:"rambler"`
 	// Actions are, for each kind, the actions a grant may list, in the order a client shows them.
 	Actions map[string][]string `json:"actions"`
 }

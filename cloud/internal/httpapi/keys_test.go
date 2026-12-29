@@ -28,6 +28,7 @@ type keyJSON struct {
 	LastUsedAt *time.Time  `json:"last_used_at"`
 	Expired    bool        `json:"expired"`
 	Grants     []grantJSON `json:"grants"`
+	Rambler    bool        `json:"rambler"`
 	Secret     string      `json:"secret"`
 }
 

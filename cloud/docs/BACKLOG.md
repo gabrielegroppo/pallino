@@ -84,8 +84,14 @@ confine HTTP. Il lato app è nel `docs/BACKLOG.md` di pallino.
     - Dopo: password sul link, link a un progetto intero, commenti.
 
 - **Rambler nell'API** (chiesto il 29 dicembre 2026). Un programma con una chiave API manda un testo grezzo e riceve le task come le
-  farebbe Pallino, senza salvarle; l'AI vede solo ciò che vede quella chiave. Proposta, con contratto, fasi e decisioni da
-  confermare, in [proposals/rambler.md](proposals/rambler.md).
+  farebbe Pallino, senza salvarle; l'AI vede solo ciò che vede quella chiave. **Il server c'è** (API.md, «Rambler»); perché è
+  fatto così è in [proposals/rambler.md](proposals/rambler.md). Restano:
+  - **prima di pubblicarlo**, l'informativa sulla privacy: il server manda testo e nomi a Google o a Mistral;
+  - la chiave AI del server e *Use Rambler* nella gestione delle chiavi, nel web e su Android, con l'avviso su chi controlla il server e il
+    consiglio di un limite di spesa: oggi si fa solo con l'API;
+  - il bot di Telegram: le proposte con un pulsante per salvarle;
+  - `POST /v1/rambler` con la sessione, per il web e per i telefoni senza chiave propria;
+  - l'audio, su un percorso suo (`/v1/agent/rambler/audio`).
 
 ## Account
 

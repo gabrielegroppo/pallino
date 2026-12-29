@@ -41,6 +41,7 @@ cmd/api ─────────────▶ internal/httpapi ──▶ in
         │                      └── interfacce in store.go ────────────┘  implementate da *postgres.Store
         ├──▶ internal/blob   (file delle immagini)
         ├──▶ internal/push   (FCM, facoltativo)
+        ├──▶ internal/rambler ──▶ internal/ai      (Rambler, facoltativo: AI_SECRET_FILE)
         ├──▶ internal/recovery ──▶ internal/mail   (link di una password dimenticata, facoltativo: SMTP_HOST)
         └──▶ internal/webapp (l'app web, facoltativa: WEB_DIR)
 ```
@@ -54,6 +55,8 @@ cmd/api ─────────────▶ internal/httpapi ──▶ in
 | `internal/auth` | Password, token, regole di username e profilo | Tutto il resto |
 | `internal/push` | Mandare avvisi FCM dopo un commit | Contenuti |
 | `internal/recovery` | Il link di chi ha dimenticato la password: farlo, scrivere il messaggio, riprovare | SMTP, HTTP, SQL |
+| `internal/rambler` | Che cosa chiedere all'AI, e come la sua risposta diventa proposte di task | Quale servizio di AI, HTTP, SQL |
+| `internal/ai` | Fare una domanda a Google o a Mistral con la chiave di un account; cifrare quelle chiavi | Task, space, account |
 | `internal/mail` | Consegnare un messaggio a un server SMTP | Account, che cosa dice il messaggio |
 | `internal/webapp` | Servire la build di Pallino Web (`web/`) e smistare fra app e API | API, account, contenuti |
 
@@ -65,6 +68,8 @@ Regole di dipendenza, che il compilatore fa già rispettare e che vanno mantenut
 - `postgres` importa `cloud` e `auth`; non importa `httpapi`.
 - `recovery` importa `auth` e `mail`, e parla con lo store attraverso la propria interfaccia; `httpapi` non lo conosce:
   gli affida le richieste con `PasswordLinks`.
+- `rambler` importa `cloud` e `ai`, e parla con lo store attraverso la propria interfaccia; `httpapi` lo conosce solo come
+  l'interfaccia `Rambler`.
 - Solo `cmd/api` conosce tutti e li collega.
 
 Dove va una regola nuova: se si può decidere senza leggere il database (un limite, la forma di un record, chi vince
@@ -118,6 +123,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `conflict.go` | `Decide`: l'unica regola di conflitto | fatto |
 | `limits.go` | `Limits` e `DefaultLimits`: i numeri annunciati ai client | fatto |
 | `apikey.go` | Le azioni di una chiave per tipo (`KeyActions`), `KeyGrant`, `GrantsFault`, `APIKey`; `KeyAccess`: che cosa può una chiave in uno space (`Check`, `Sees`); i filtri degli elenchi | fatto |
+| `rambler.go` | I servizi di AI (`AIService`), `AIKey` e `SealedAIKey`; `RamblerText`, `RamblerContext`, `ProposedTask`; `KeyAccess.RamblerSpaces`: di quali space si può parlare all'AI per conto di una chiave | fatto |
 | `reminder.go` | `Reminder`: un promemoria di una task, letto e scritto come nell'app | fatto |
 | `content.go` | Ciò che le chiavi leggono e scrivono in `data` (DATA.md): `ReadNote`, `ReadTask`, `NoteChange`, `TaskChange` con le azioni che chiedono (`Needs`) e i loro difetti (`Fault`); `ChangeTask`, `CompleteTask`, `FollowParent`, `ReopenTask`; `Recurrence.Next` e `Habit.Completed`, portate dall'app | fatto |
 
@@ -145,6 +151,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `agent.go` | `/v1/agent/…`: ciò che una chiave fa con progetti, note e task; parametri degli elenchi | fatto |
 | `mcp.go` | `POST /mcp`: il protocollo MCP (versioni, intestazioni, errori) e la chiamata di un tool, cioè del gestore di `agent.go` nello stesso processo | fatto |
 | `mcp_tools.go` | I tool: nome, descrizione, argomenti e route di ciascuno; le istruzioni per il modello | fatto |
+| `rambler.go`, `dto_rambler.go` | `/v1/ai-key` e `POST /v1/agent/rambler`, con il limite per chiave; i loro DTO | fatto |
 | `openapi.go`, `openapi.json` | `GET /v1/api`: il contratto come documento OpenAPI 3.0, incorporato nel binario, con la versione del server | fatto |
 | `dto_keys.go` | DTO delle chiavi e dei record come li vede una chiave; `optional`, il campo assente, nullo o valorizzato; conversione verso `cloud.NoteChange` e `cloud.TaskChange` | fatto |
 
@@ -170,9 +177,20 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `blobs.go` | Quale space ha quale immagine; quota; immagini inutilizzate e impronte rilasciate; `missingBlobs`, `copyBlobRefs` | fatto |
 | `keys.go` | Le chiavi: `keyAccess` (chiave, permessi e membership letti nella transazione), `keyWrite` e `keyRead` (il confine di `tx.go` con una chiave al posto della sessione), creazione, elenco, modifica e revoca | fatto |
 | `agent.go` | Ciò che una chiave fa: letture filtrate e paginate; scritture che passano da `writeProject`, `writeNote`, `writeTask` e dalle eliminazioni della sync, poi da `settleLinks` | fatto |
+| `rambler.go` | La chiave AI di un account; `KeyRamblerContext`: ciò che Rambler può sapere per una chiave API, letto in una transazione | fatto |
 | `devices.go` | Dispositivi registrati per le push | fatto |
 | `events.go` | `LISTEN/NOTIFY` e canali che svegliano SSE e FCM | fatto |
 | `migrate.go` | Applica le migrazioni in ordine, in transazione, con checksum | fatto |
+
+### `internal/ai`, `internal/rambler`
+
+| File | Responsabilità | Stato |
+| --- | --- | --- |
+| `ai/client.go` | `Client`: `Check` prova una chiave, `Ask` fa una domanda; i nuovi tentativi se il servizio è sovraccarico, che cosa significa ogni stato | fatto |
+| `ai/google.go`, `ai/mistral.go` | Indirizzi, formato e modelli di ciascun servizio | fatto |
+| `ai/vault.go` | `Vault`: cifra e decifra le chiavi AI con il segreto di `AI_SECRET_FILE` | fatto |
+| `rambler/rambler.go` | `Rambler`: `SetKey` e `Propose`, cioè contesto, domanda, controllo | fatto |
+| `rambler/protocol.go`, `rambler/prompt.txt` | Funzioni pure: la domanda, il controllo della risposta, le proposte. Il prompt è quello dell'app (`core/contracts/rambler.json`) | fatto |
 
 ### `internal/blob`, `internal/push`, `internal/recovery`, `internal/mail`, `migrations`
 
@@ -185,7 +203,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `internal/recovery/message.html` | Il messaggio in HTML, con l'icona presa da `PUBLIC_URL/icons/icon-192.png` (app web) | fatto |
 | `internal/mail/smtp.go` | `SMTP`: un messaggio di testo e HTML via SMTP, con STARTTLS o TLS dal primo byte; `off` solo senza password | fatto |
 | `internal/webapp/webapp.go` | `New`: la build di Pallino Web (`WEB_DIR`), file com'è e `index.html` per ogni altro percorso, cache e intestazioni, niente file nascosti; `Routes`: `/v1/` e `/health/` all'API, il resto all'app | fatto |
-| `migrations/*.sql` | Lo schema, una migrazione per file, incorporate nel binario | fatto fino a `018` |
+| `migrations/*.sql` | Lo schema, una migrazione per file, incorporate nel binario | fatto fino a `019` |
 
 ## 4. Due modi di chiamare lo store
 
@@ -360,7 +378,27 @@ Il contratto è in [API.md](API.md#chiavi-api); qui le responsabilità. Su di es
   campo nuovo di un DTO senza il suo argomento fa fallire `TestToolsAreTheRoutesOfAKey`. Tool e istruzioni derivano da
   pallino-mcp di Alessandro Gorla (`THIRD_PARTY_NOTICES.md`).
 
-## 13. Limiti di questa versione
+## 13. Rambler
+
+Il contratto è in [API.md](API.md#rambler), il perché in [proposals/rambler.md](proposals/rambler.md).
+
+- **All'AI va ciò che la chiave API può già leggere, e si decide prima di chiedere.** `KeyRamblerContext` parte da
+  `KeyAccess.RamblerSpaces` e legge solo quegli space, nella stessa transazione che verifica la chiave; i progetti solo con
+  `project: read`. Nessun livello sopra riceve altro, quindi non c'è un filtro da ricordarsi dopo.
+- **Alla domanda non arrivano ID.** Gli space si chiamano `s1`, `s2`…, i progetti e le persone per nome; `protocol.go` li
+  riporta ai record del contesto, e ciò che non vi si trova cade.
+- **La risposta è di un estraneo.** Si accetta solo la forma chiesta, e ogni proposta passa dagli stessi controlli di una task
+  creata con una chiave (`TaskChange.Fault`).
+- **Fuori dalla transazione e dal lock**: la richiesta all'AI, che dura secondi, e la password di `PUT /v1/ai-key`. Quel
+  posto per l'hashing si restituisce prima di interrogare il servizio, che lento non deve fermare i login.
+- **La chiave AI** (`ai_keys`, migrazione `019`) è cifrata con AES-256-GCM; account e servizio sono dati autenticati, così una
+  riga copiata su un altro account non si apre. Il segreto è in un file, fuori dal database e dai suoi backup.
+- **Nei log** solo il servizio e il tipo di errore: mai testo, risposta o chiave.
+- **Il prompt è in due copie**, qui e nell'app: `core/contracts/rambler.json` è il testo che i test di entrambi pretendono.
+- **L'audio**, un giorno, avrà un percorso suo (`/v1/agent/rambler/audio`), con lo stesso contesto e la stessa risposta: `Propose`
+  prende già un `RamblerText`, e trascrivere viene prima.
+
+## 14. Limiti di questa versione
 
 - Un solo owner per space, che non cambia: nessun trasferimento di proprietà.
 - Membri con account sullo stesso server: nessun ospite senza account, nessuna federazione fra server.

@@ -87,6 +87,34 @@ func TestKeyAccess(t *testing.T) {
 	}
 }
 
+// Which spaces Rambler may be told about: those where the key may create a task, for a key that may use it.
+func TestRamblerSpaces(t *testing.T) {
+	space := func(role string, actions ...KeyAction) KeySpace {
+		return KeySpace{Role: role, Grant: KeyGrant{Actions: map[Kind][]KeyAction{KindTask: actions, KindProject: {KeyRead, KeyCreate}}}}
+	}
+	k := KeyAccess{Rambler: true, Spaces: map[string]KeySpace{"home": space(RoleOwner, KeyCreate), "work": space(RoleMember, KeyRead, KeyCreate), "club": space(RoleOwner, KeyRead)}}
+	for _, c := range []struct {
+		access KeyAccess
+		space  string
+		want   map[string]bool
+		err    error
+	}{
+		{k, "", map[string]bool{"home": true, "work": true}, nil},
+		{k, "work", map[string]bool{"work": true}, nil},
+		{k, "club", nil, ErrForbidden},
+		{k, "elsewhere", nil, ErrNotFound},
+		{KeyAccess{Spaces: k.Spaces}, "", nil, ErrForbidden},
+		{KeyAccess{Spaces: k.Spaces}, "elsewhere", nil, ErrForbidden},
+		{KeyAccess{Rambler: true}, "", nil, ErrForbidden},
+		{KeyAccess{Rambler: true, Spaces: map[string]KeySpace{"club": k.Spaces["club"]}}, "", nil, ErrForbidden},
+	} {
+		got, err := c.access.RamblerSpaces(c.space)
+		if err != c.err || (err == nil && !reflect.DeepEqual(got, c.want)) {
+			t.Errorf("%q: %v %v, want %v %v", c.space, got, err, c.want, c.err)
+		}
+	}
+}
+
 // Recurrence.Next as the app's, one row per case.
 func TestRecurrenceNext(t *testing.T) {
 	cases := []struct {

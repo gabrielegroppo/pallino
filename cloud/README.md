@@ -325,6 +325,19 @@ sono indipendenti.
 attraverso i proxy, concorrenza. Usa due account di prova che crea ed elimina da solo. Il server è `PALLINO_HOST`, di
 default quello pubblico.
 
+## Rambler opzionale
+
+`POST /v1/agent/rambler` legge un testo e restituisce le task come le farebbe Pallino, senza salvarle
+([API](docs/API.md#rambler)). Ogni account mette la propria chiave di Google AI Studio o di Mistral, che il server tiene cifrata
+nel database con il segreto di `AI_SECRET_FILE`:
+
+```sh
+mkdir -p secrets && openssl rand -base64 32 > secrets/ai-secret   # AI_SECRET_FILE=/run/secrets/ai-secret nel Compose
+```
+
+Senza questa variabile il server funziona senza Rambler. Il segreto non va nel repository, e perderlo vuol dire far
+rimettere a ogni account la sua chiave AI.
+
 ## FCM opzionale
 
 Per abilitare le push configurare `FCM_CREDENTIALS_FILE` con il percorso del JSON del service account.

@@ -137,12 +137,27 @@ type APIKey struct {
 	Expired bool
 	// Grants are those whose spaces the account is still in, in the order the spaces were joined.
 	Grants []KeyGrant
+	// Rambler: the key may have a text read by the account's AI, which can cost it money. It is of the key and not
+	// of a grant, and off until the account turns it on.
+	Rambler bool
 }
+
+// KeyUpdate is what changes in a key; nil leaves what it has. Grants replaces them all.
+type KeyUpdate struct {
+	Name    *string
+	Grants  *[]KeyGrant
+	Rambler *bool
+}
+
+// NeedsPassword reports whether the change can let the key do more than before.
+func (u KeyUpdate) NeedsPassword() bool { return u.Grants != nil || (u.Rambler != nil && *u.Rambler) }
 
 // KeyAccess is who a key speaks for and what it may do, read at the start of each of its requests inside the
 // request's transaction: a key revoked, or an account that left a space, stop it at once.
 type KeyAccess struct {
 	KeyID, UserID string
+	// Rambler is APIKey.Rambler.
+	Rambler bool
 	// Spaces are the spaces the key reaches, by ID: granted, and the account still a member.
 	Spaces map[string]KeySpace
 }

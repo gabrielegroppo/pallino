@@ -93,6 +93,20 @@ func TestWebDir(t *testing.T) {
 	}
 }
 
+// Rambler is on only with the secret of the AI keys.
+func TestAISecretFile(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/pallino")
+	t.Setenv("HTTP_ADDR", ":8080")
+	t.Setenv("AI_SECRET_FILE", "")
+	if c, err := Load(); err != nil || c.AISecretFile != "" {
+		t.Fatalf("a secret without AI_SECRET_FILE: %+v %v", c, err)
+	}
+	t.Setenv("AI_SECRET_FILE", "/run/secrets/ai-secret")
+	if c, err := Load(); err != nil || c.AISecretFile != "/run/secrets/ai-secret" {
+		t.Fatalf("AI_SECRET_FILE not read: %+v %v", c, err)
+	}
+}
+
 // Mail is off without a host; with one, what is missing or contradictory stops the server at start, not at the first
 // forgotten password.
 func TestMail(t *testing.T) {

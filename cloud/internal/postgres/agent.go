@@ -147,22 +147,30 @@ func (s *Store) KeyProjects(ctx context.Context, key []byte, space string) ([]cl
 		if err := k.Check(space, cloud.KindProject, cloud.KeyRead); err != nil {
 			return err
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT id::text,space_id::text,name,icon,updated_at,revision FROM projects WHERE space_id=$1 ORDER BY name_key,id`, space)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var p cloud.Project
-			if err = rows.Scan(&p.ID, &p.SpaceID, &p.Name, &p.Icon, &p.UpdatedAt, &p.Revision); err != nil {
-				return err
-			}
-			p.UpdatedAt = p.UpdatedAt.UTC()
-			out = append(out, p)
-		}
-		return rows.Err()
+		var err error
+		out, err = projectsIn(ctx, tx, space)
+		return err
 	})
 	return out, err
+}
+
+// projectsIn are the projects of a space, by name.
+func projectsIn(ctx context.Context, tx *sql.Tx, space string) ([]cloud.Project, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT id::text,space_id::text,name,icon,updated_at,revision FROM projects WHERE space_id=$1 ORDER BY name_key,id`, space)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []cloud.Project{}
+	for rows.Next() {
+		var p cloud.Project
+		if err = rows.Scan(&p.ID, &p.SpaceID, &p.Name, &p.Icon, &p.UpdatedAt, &p.Revision); err != nil {
+			return nil, err
+		}
+		p.UpdatedAt = p.UpdatedAt.UTC()
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
 
 // filters builds the WHERE of a listing: the space first, then each condition with its argument.

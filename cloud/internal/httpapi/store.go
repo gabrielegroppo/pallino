@@ -83,11 +83,17 @@ type KeyStore interface {
 	CreateAPIKey(ctx context.Context, token []byte, passwordHash string, k cloud.APIKey, secretDigest []byte, l cloud.Limits) (cloud.APIKey, error)
 	// APIKeys lists the account's keys, newest first, without secrets.
 	APIKeys(ctx context.Context, token []byte) ([]cloud.APIKey, error)
-	// UpdateAPIKey renames a key (name not nil) and replaces its grants (grants not nil, which asks for the
-	// password). ErrNotFound for a key of another account, or unknown.
-	UpdateAPIKey(ctx context.Context, token []byte, passwordHash, id string, name *string, grants *[]cloud.KeyGrant) (cloud.APIKey, error)
+	// UpdateAPIKey changes what u names. ErrNotFound for a key of another account, or unknown.
+	UpdateAPIKey(ctx context.Context, token []byte, passwordHash, id string, u cloud.KeyUpdate) (cloud.APIKey, error)
 	// RevokeAPIKey deletes a key: its next request is 401. ErrNotFound for a key of another account, or unknown.
 	RevokeAPIKey(ctx context.Context, token []byte, id string) error
+}
+
+// AIKeyStore: the account's key for an AI service (rambler.go), shown without the key. Saving it is Rambler's
+// (Options.Rambler), which seals it. Both refuse with ErrNotFound when the account has none.
+type AIKeyStore interface {
+	AIKey(ctx context.Context, token []byte) (cloud.AIKey, error)
+	DeleteAIKey(ctx context.Context, token []byte) error
 }
 
 // AgentStore: what an API key does with the content of the spaces it reaches (agent.go). Every method takes the

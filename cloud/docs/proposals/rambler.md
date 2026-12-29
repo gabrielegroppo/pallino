@@ -1,8 +1,7 @@
 # Rambler nell'API: da un testo grezzo alle task
 
-Stato: proposta, 29 dicembre 2026. Niente di quanto descritto è implementato. Le decisioni prese e quelle ancora aperte
-sono nella sezione 9. Quando saranno chiuse, il contratto entrerà in [API.md](../API.md) prima del codice (regola 4 di
-[IMPLEMENTING.md](../IMPLEMENTING.md)), e questo documento resterà come motivazione delle scelte.
+Stato: fasi 1–3 implementate, 29 dicembre 2026. Il contratto è in [API.md](../API.md#rambler), e dove differisce da qui
+vale quello; questo documento resta come motivazione delle scelte (sezione 9) e per le fasi 4–6, che mancano.
 
 Un programma manda un testo scritto come viene («domani devo portare la bici dal meccanico, e il capitolo entro
 venerdì») e riceve le task come le farebbe Pallino: titolo, giorno, ora, scadenza, priorità, persona, space e progetto.
@@ -113,8 +112,8 @@ Una per account, di Google o di Mistral. È distinta da quelle dei telefoni, che
   backup del database da solo non basta.
 - **Non è cifratura end-to-end.** Il server deve usarla, quindi chi controlla l'host può leggerla. Va detto dove la si
   inserisce, insieme al consiglio di metterle un limite di spesa.
-- **Senza `AI_SECRET_FILE`** il server non ha Rambler né queste route, e `GET /v1/capabilities` lo dice (`agent.rambler`
-  falso). Chi perde il file reinserisce le chiavi: nient'altro ne dipende.
+- **Senza `AI_SECRET_FILE`** il server non ha Rambler e non accetta chiavi (`503`); una rimasta da prima si vede e si elimina.
+  `GET /v1/capabilities` lo dice (`agent.rambler` falso). Chi perde il file reinserisce le chiavi: nient'altro ne dipende.
 
 **È giusto tenerla?** La regola è non custodire un segreto che non serve. Qui serve: un bot chiama quando il telefono è spento,
 quindi la chiave deve stare sul server o nel bot.
@@ -131,7 +130,7 @@ server può usarla e consiglia una chiave fatta solo per Pallino, con un limite 
 database (nei backup, cifrata, resta finché non scadono).
 
 Per la **privacy** la chiave conta meno dei testi. Note e task stanno già sul server senza cifratura end-to-end
-(architecture.md, §13); di nuovo c'è che testo e nomi, anche quelli degli altri membri di uno space condiviso, vanno dal server a
+(architecture.md, §14); di nuovo c'è che testo e nomi, anche quelli degli altri membri di uno space condiviso, vanno dal server a
 Google o Mistral. Con il piano gratuito di Google AI Studio possono servire a migliorare i suoi prodotti: va scritto
 accanto al campo, come nell'informativa.
 
@@ -184,7 +183,7 @@ Ognuna si può consegnare da sola.
    oggi. Gli serve il fuso in `.env`.
 6. **`POST /v1/rambler` con la sessione** (sezione 5), per il web e per i telefoni senza chiave propria.
 
-Più avanti: l'audio, la creazione diretta senza conferma, i progetti nuovi. Prima di pubblicare la fase 3 va aggiornata
+Più avanti: l'audio (su `/v1/agent/rambler/audio`, mai sullo stesso percorso), la creazione diretta senza conferma, i progetti nuovi. Prima di pubblicare la fase 3 va aggiornata
 l'informativa sulla privacy: il server manda testo e nomi a Google o Mistral.
 
 ## 8. I test che contano
@@ -208,10 +207,19 @@ Prese il 29 dicembre 2026:
 | Che cosa fa | Propone le task e non le salva |
 | Che cosa vede | Solo ciò che vede la chiave che lo chiama |
 | Dove sta | Nel server, per ogni app; non dentro il bot, che ne avrebbe una copia sua |
+| La chiave AI | Due tipi: quelle dei telefoni restano dove sono; quella di Rambler è una per account, cifrata sul server (sezione 4), con l'avviso su chi può usarla e il consiglio di un limite di spesa |
+| Servizi | Google e Mistral |
+| Audio | Un giorno, su un percorso suo; niente adesso |
 
-Da confermare:
+Scelte fatte implementando, da rivedere se non convincono:
 
-1. La chiave AI cifrata sul server (sezione 4), invece che mandata dal client a ogni richiesta.
-2. *Use Rambler* come permesso a parte e spento di default (sezione 3), invece che compreso in `task: create`.
-3. I dispositivi che usano la chiave attraverso il server, invece di riceverla (sezione 5).
-4. I numeri: 8.000 caratteri, 10 richieste al minuto per chiave, 60 secondi.
+1. *Use Rambler* è un permesso a parte e spento di default (sezione 3), non compreso in `task: create`.
+2. I numeri: 8.000 caratteri, 10 richieste al minuto per chiave, 60 secondi.
+3. **Il modello di Google**: `gemini-helium`, il più capace fra quelli gratuiti. Provato con una chiave gratuita: 15 risposte su 15
+   giuste, su testi in italiano e in inglese, con ripensamenti e ordini al modello. Ma gratis risponde a **20 domande al giorno**, e ha
+   dato `503` (sovraccarico) 4 volte su 14. Un sovraccarico si
+   riprova dopo 1, 2 e 4 secondi; finita la quota, Rambler risponde `429 ai_rate_limited`. **Nessun modello di riserva** (deciso il 29
+   dicembre 2026): chi vuole usarlo davvero paga la chiave, o usa Mistral.
+4. Il prompt è quello dell'app, scritto per la voce: su messaggi scritti si è comportato bene, e non è stato cambiato.
+
+Aperta: i dispositivi che usano la chiave attraverso il server, invece di riceverla (sezione 5).

@@ -12,10 +12,10 @@ TEST_DATABASE_URL='postgres://utente:password@localhost:5432/database?sslmode=di
 
 - Senza `TEST_DATABASE_URL` i test di `internal/httpapi` si saltano: **non** è un esito valido per consegnare una
   fase. Serve un PostgreSQL vero (16 o successivo); ogni test crea uno schema temporaneo e lo elimina.
-- Stato a oggi: 202 test passano (156 in `internal/httpapi`, 18 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
-  `internal/recovery`, 3 in `internal/webapp`, 13 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
-  il server MCP, l'icona dei progetti, quella di ciascuno per uno space e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 142 dei
-  156 di `internal/httpapi`: restano quelli che non aprono il database.
+- Stato a oggi: 230 test passano (166 in `internal/httpapi`, 20 in `internal/cloud`, 7 in `internal/ai`, 8 in `internal/rambler`, 5 in `internal/mail`, 4 in
+  `internal/blob`, 3 in `internal/recovery`, 3 in `internal/webapp`, 14 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
+  il server MCP, l'icona dei progetti, quella di ciascuno per uno space, la password dimenticata e Rambler sono scritti. Senza `TEST_DATABASE_URL` si saltano 152 dei
+  166 di `internal/httpapi`: restano quelli che non aprono il database.
 - La CI esegue anche staticcheck (`go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`).
 - `TestNewDir` prova una directory che non si può scrivere solo se i test non girano come root: i permessi non
   fermano root.
@@ -26,6 +26,7 @@ TEST_DATABASE_URL='postgres://utente:password@localhost:5432/database?sslmode=di
 | --- | --- | --- |
 | `internal/cloud/*_test.go` | Le regole pure: chi vince un conflitto, che cosa rende un record non valido, la tabella dei permessi, il cursore di pagina. **Ogni caso di una regola sta qui**, in una tabella | no |
 | `internal/blob/*_test.go` | La directory delle immagini: scrittura atomica, verifiche, concorrenza | no |
+| `internal/ai/*_test.go`, `internal/rambler/*_test.go` | Che cosa parte per un servizio di AI finto e che cosa si accetta da lui; la cifratura delle chiavi. **Ogni caso della risposta dell'AI sta qui**. Nessun test chiama i servizi veri | no |
 | `internal/mail/*_test.go`, `internal/recovery/*_test.go` | L'invio contro un server SMTP finto, sul loopback; il messaggio, i tentativi e la coda, con il tempo di `synctest` | no |
 | `internal/httpapi/*_test.go` | Il contratto, da fuori: richieste HTTP vere contro un server vero su PostgreSQL vero. Provano che la regola applicata è quella giusta, e ciò che esiste solo con il database: autorizzazione, transazioni, revisioni, avvisi | sì |
 
@@ -238,6 +239,34 @@ cambiamento lì va riportato qui.
 | `TestKeyLinksStayInTheirSpace` | Collegamenti nello stesso space e su due livelli; progetti creati, omonimi, rinominati, eliminati |
 | `TestKeyListsFilterAndPage` | Filtri, ordine e pagine degli elenchi; parametri sconosciuti o sbagliati |
 
+### Rambler (25, scritti)
+
+Il servizio di AI è finto e tiene ciò che riceve: è lì che si vede che nulla trapela.
+
+| Test | Che cosa prova |
+| --- | --- |
+| `cloud.TestRamblerSpaces` | Di quali space si parla all'AI: quelli dove la chiave crea task, e solo se può usare Rambler |
+| `ai.TestVault`, `ai.TestVaultSecret` | Una chiave AI si apre solo per il suo account, il suo servizio e con il suo segreto; segreti inutilizzabili |
+| `ai.TestGoogle`, `ai.TestMistral` | La richiesta a ciascun servizio, con la chiave solo nell'intestazione, e la lettura della risposta |
+| `ai.TestRefusals` | Che cosa significa ogni stato; nessun errore contiene chiave, domanda o risposta |
+| `ai.TestOverloadedServiceIsAskedAgain` | Solo un servizio sovraccarico si riprova, un numero limitato di volte |
+| `ai.TestRedirectIsNotFollowed` | La chiave non segue un redirect verso un altro host |
+| `rambler.TestContract` | Prompt e domanda sono quelli di `core/contracts/rambler.json`, che prova anche l'app |
+| `rambler.TestExampleOfThePrompt` | L'esempio del prompt è una risposta accettata, e dice ciò che il prompt promette |
+| `rambler.TestPlace`, `rambler.TestFields` | In quale space e progetto va una task; ogni campo; ciò che l'AI inventa cade |
+| `rambler.TestTodayIsTheWriters` | «Oggi» è quello di chi scrive, non del server |
+| `rambler.TestSubtasksAndRepetitions`, `rambler.TestEvidence` | Sottotask, doppioni, citazioni che non lo sono |
+| `rambler.TestAnswersRefused` | Le risposte che non si accettano |
+| `TestRamblerTellsOnlyWhatTheKeySees` | **Nulla trapela**: di uno space non concesso, o concesso senza `task: create`, e dei progetti senza `project: read` l'AI non riceve nulla, anche se il testo li nomina |
+| `TestRamblerProposesWhatCanBeCreated` | Rambler non salva; ciò che propone si crea rimandandolo com'è |
+| `TestRamblerIsAPermissionOfTheKey` | Spento di default, si accende con la password; una chiave che non crea task non lo usa |
+| `TestRamblerRefusals` | Campi sbagliati e rifiuti del servizio; testo e chiavi non sono nei log |
+| `TestRamblerIsLimitedForEachKey` | 10 testi al minuto per chiave |
+| `TestRamblerReadsTheTextWhenItWasWritten` | `at` e il fuso arrivano all'AI |
+| `TestAIKey` | Password, prova con il servizio, cifratura nel database, riga copiata su un altro account, sostituzione, eliminazione |
+| `TestServerWithoutRambler` | Senza `AI_SECRET_FILE` il server lo dice |
+| `TestSlowAIServiceDoesNotKeepOthersOut` | Un servizio lento a provare una chiave non ferma i login |
+
 ### Server MCP (6, scritti)
 
 | Test | Che cosa prova |
@@ -301,6 +330,7 @@ riceve.
 | `mail.TestSendChecksTheCertificate` | Un certificato che non è del server ferma l'invio |
 | `mail.TestSendInClear` | `off`, per Mailpit |
 | `mail.TestSendGivesUp` | Un server che non risponde non trattiene l'invio |
+| `config.TestAISecretFile` | Il file del segreto di Rambler, o nessuno |
 | `config.TestMail` | Le variabili, i loro default e gli errori |
 
 ### Documento OpenAPI (5, scritti)

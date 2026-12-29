@@ -47,6 +47,11 @@ func TestDeleteAccount(t *testing.T) {
 	// A key with a grant on its own space and one on another account's space.
 	key := f.key(tokens.AccessToken, grant(work.ID, "note:read"), grant(theirs.ID, "task:read"))
 
+	// Its key for an AI service: the server only ever sees it sealed.
+	if _, err := f.store.DB.Exec(`INSERT INTO ai_keys(user_id,service,sealed,ending) VALUES($1,'google','sealed','a1b2')`, owner.ID); err != nil {
+		t.Fatal(err)
+	}
+
 	// A link for a new password, not used yet.
 	if _, err := f.store.CreatePasswordReset(context.Background(), "owner", make([]byte, 32)); err != nil {
 		t.Fatal(err)
@@ -70,6 +75,10 @@ func TestDeleteAccount(t *testing.T) {
 	var keys int
 	if err := f.store.DB.QueryRow(`SELECT (SELECT count(*) FROM api_keys WHERE user_id=$1)+(SELECT count(*) FROM api_key_grants WHERE key_id=$2)`, owner.ID, key.ID).Scan(&keys); err != nil || keys != 0 {
 		t.Fatalf("keys left: %d %v", keys, err)
+	}
+	var aiKeys int
+	if err := f.store.DB.QueryRow(`SELECT count(*) FROM ai_keys`).Scan(&aiKeys); err != nil || aiKeys != 0 {
+		t.Fatalf("AI keys left: %d %v", aiKeys, err)
 	}
 	var links int
 	if err := f.store.DB.QueryRow(`SELECT count(*) FROM password_resets`).Scan(&links); err != nil || links != 0 {

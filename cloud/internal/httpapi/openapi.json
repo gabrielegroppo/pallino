@@ -1158,7 +1158,7 @@
         "tags": ["Chiavi API"],
         "operationId": "updateKey",
         "summary": "Rinomina una chiave, o ne cambia i permessi",
-        "description": "`name` rinomina; `grants` sostituisce **tutti** i permessi e chiede la password. Body fino a 64 KiB.\n\nHa il limite di frequenza delle route con una password: 20 richieste al minuto per IP, insieme.",
+        "description": "`name` rinomina; `grants` sostituisce **tutti** i permessi e chiede la password, come accendere `rambler`. Body fino a 64 KiB.\n\nHa il limite di frequenza delle route con una password: 20 richieste al minuto per IP, insieme.",
         "parameters": [{"$ref": "#/components/parameters/Key"}],
         "requestBody": {
           "required": true,
@@ -1210,6 +1210,142 @@
           },
           "429": {"$ref": "#/components/responses/RateLimited"}
         }
+      }
+    },
+    "/v1/ai-key": {
+      "get": {
+        "tags": ["Chiavi API"],
+        "operationId": "getAIKey",
+        "summary": "La chiave AI dell'account",
+        "description": "Quale servizio e come finisce: la chiave non si può rileggere.",
+        "responses": {
+          "200": {
+            "description": "La chiave AI, senza la chiave.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AIKey"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {
+            "description": "`not_found`: l'account non ne ha una.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "429": {"$ref": "#/components/responses/RateLimited"}
+        }
+      },
+      "put": {
+        "tags": ["Chiavi API"],
+        "operationId": "setAIKey",
+        "summary": "Mette la chiave AI dell'account, o la sostituisce",
+        "description": "Con una sessione, e di nuovo la password. Il server la prova con il servizio e la salva cifrata se è accettata. Chi controlla il server può usarla: conviene una chiave fatta solo per Pallino, con un limite di spesa. Body fino a 16 KiB.\n\nHa il limite di frequenza delle route con una password: 20 richieste al minuto per IP, insieme.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/AIKeyRequest"},
+              "example": {"service": "google", "key": "…", "password": "…"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La chiave AI, senza la chiave.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AIKey"}}}
+          },
+          "400": {
+            "description": "`invalid_json`; `invalid_input` con `field`: `service`, `key`.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "401": {
+            "description": "`unauthorized`; `invalid_credentials`: password sbagliata.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "409": {
+            "description": "`ai_key_rejected`: il servizio non accetta la chiave; `ai_no_credit`.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "413": {"$ref": "#/components/responses/BodyTooLarge"},
+          "415": {"$ref": "#/components/responses/NotJSON"},
+          "429": {
+            "description": "`rate_limited`; `ai_rate_limited`: il servizio non accetta altre richieste per ora.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "502": {
+            "description": "`ai_failed`: il servizio non risponde.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "`disabled`: questo server non ha Rambler.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Chiavi API"],
+        "operationId": "deleteAIKey",
+        "summary": "Elimina la chiave AI dell'account",
+        "responses": {
+          "204": {"description": "Fatto."},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {
+            "description": "`not_found`: l'account non ne ha una.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "429": {"$ref": "#/components/responses/RateLimited"}
+        }
+      }
+    },
+    "/v1/agent/rambler": {
+      "post": {
+        "tags": ["Con una chiave API"],
+        "operationId": "agentRambler",
+        "summary": "Le task che ci sono in un testo",
+        "description": "Con una chiave a cui è permesso Rambler (`rambler`). Legge il testo con la chiave AI dell'account e propone le task, senza salvare nulla: per crearne una si manda la sua `task` a `POST /v1/agent/spaces/{space}/tasks`. All'AI vanno il testo e, degli space dove la chiave può creare task, nome, membri e (con `project` `read`) progetti: nient'altro. Body fino a 64 KiB.\n\nAl massimo 10 richieste al minuto per chiave, e 60 secondi per rispondere.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RamblerRequest"},
+              "example": {"text": "domani alle 15 bici dal meccanico, e Marco prenota la sala entro venerdì", "timezone": "Europe/Rome"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Da nessuna a 30 task, nell'ordine in cui sono dette.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RamblerTasks"}}}
+          },
+          "400": {
+            "description": "`invalid_json`; `invalid_input` con `field`: `text`, `timezone`, `at`, `space_id`.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {
+            "description": "`forbidden`: la chiave non può usare Rambler, o non può creare task in `space_id` o in nessuno space.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "404": {
+            "description": "`not_found`: `space_id` non è fra gli space della chiave.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "409": {
+            "description": "`no_ai_key`: l'account non ha una chiave AI; `ai_key_rejected`: il servizio la rifiuta, o il server non riesce più ad aprirla; `ai_no_credit`.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "413": {"$ref": "#/components/responses/BodyTooLarge"},
+          "415": {"$ref": "#/components/responses/NotJSON"},
+          "429": {
+            "description": "`rate_limited`; `ai_rate_limited`: il servizio di AI ha finito la quota per ora.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "502": {
+            "description": "`ai_failed`: il servizio non risponde, o risponde qualcosa che non supera i controlli.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "`disabled`: questo server non ha Rambler.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        },
+        "security": [{"chiave": []}]
       }
     },
     "/v1/agent/spaces": {
@@ -2062,6 +2198,11 @@
             "description": "Quanti record dà al massimo un elenco di una chiave.",
             "example": 200
           },
+          "rambler": {
+            "type": "boolean",
+            "description": "Vero quando il server ha Rambler (`AI_SECRET_FILE`): solo allora ha senso `rambler` in una chiave.",
+            "example": true
+          },
           "actions": {
             "type": "object",
             "additionalProperties": {
@@ -2075,7 +2216,7 @@
             "example": {"project": ["read"], "note": ["read", "create"], "task": ["read", "complete"]}
           }
         },
-        "required": ["keys", "page", "actions"]
+        "required": ["keys", "page", "rambler", "actions"]
       },
       "Capabilities": {
         "type": "object",
@@ -3084,6 +3225,11 @@
             "maxItems": 100,
             "description": "Uno space per voce.",
             "nullable": true
+          },
+          "rambler": {
+            "type": "boolean",
+            "description": "Può usare `POST /v1/agent/rambler`, che consuma la quota AI dell'account. Senza, no.",
+            "example": false
           }
         },
         "required": ["name", "password"],
@@ -3099,12 +3245,17 @@
             "example": "Claude Desktop",
             "nullable": true
           },
-          "password": {"type": "string", "description": "Serve solo con `grants`.", "format": "password"},
+          "password": {"type": "string", "description": "Serve con `grants`, e per accendere `rambler`.", "format": "password"},
           "grants": {
             "type": "array",
             "items": {"$ref": "#/components/schemas/KeyGrant"},
             "maxItems": 100,
             "description": "Sostituisce **tutti** i permessi, e chiede la password.",
+            "nullable": true
+          },
+          "rambler": {
+            "type": "boolean",
+            "description": "Accende o spegne Rambler per la chiave; accenderlo chiede la password.",
             "nullable": true
           }
         },
@@ -3124,9 +3275,10 @@
             "nullable": true
           },
           "expired": {"type": "boolean", "example": false},
-          "grants": {"type": "array", "items": {"$ref": "#/components/schemas/KeyGrant"}}
+          "grants": {"type": "array", "items": {"$ref": "#/components/schemas/KeyGrant"}},
+          "rambler": {"type": "boolean", "description": "Può usare `POST /v1/agent/rambler`.", "example": false}
         },
-        "required": ["id", "name", "created_at", "expires_at", "last_used_at", "expired", "grants"]
+        "required": ["id", "name", "created_at", "expires_at", "last_used_at", "expired", "grants", "rambler"]
       },
       "KeyCreated": {
         "type": "object",
@@ -3143,13 +3295,14 @@
           },
           "expired": {"type": "boolean", "example": false},
           "grants": {"type": "array", "items": {"$ref": "#/components/schemas/KeyGrant"}},
+          "rambler": {"type": "boolean", "description": "Può usare `POST /v1/agent/rambler`.", "example": false},
           "secret": {
             "type": "string",
             "description": "`pallino_` e 43 caratteri base64url. C'è **solo** in questa risposta.",
             "example": "pallino_…"
           }
         },
-        "required": ["id", "name", "created_at", "expires_at", "last_used_at", "expired", "grants", "secret"]
+        "required": ["id", "name", "created_at", "expires_at", "last_used_at", "expired", "grants", "rambler", "secret"]
       },
       "AgentMember": {
         "type": "object",
@@ -3501,6 +3654,106 @@
           "revision",
           "updated_by"
         ]
+      },
+      "AIKey": {
+        "type": "object",
+        "properties": {
+          "service": {"type": "string", "enum": ["google", "mistral"]},
+          "ending": {"type": "string", "description": "I suoi ultimi 4 caratteri.", "example": "a1b2"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["service", "ending", "updated_at"]
+      },
+      "AIKeyRequest": {
+        "type": "object",
+        "properties": {
+          "service": {"type": "string", "enum": ["google", "mistral"], "description": "Google AI Studio o Mistral AI."},
+          "key": {"type": "string", "description": "16–200 caratteri, senza spazi.", "minLength": 16, "maxLength": 200},
+          "password": {"type": "string", "format": "password"}
+        },
+        "required": ["service", "key", "password"],
+        "additionalProperties": false
+      },
+      "RamblerRequest": {
+        "type": "object",
+        "properties": {
+          "text": {"type": "string", "description": "1–8000 caratteri.", "example": "domani alle 15 bici dal meccanico"},
+          "timezone": {
+            "type": "string",
+            "description": "Il nome IANA del fuso di chi l'ha scritto: il server non lo conosce, e «domani» ne dipende.",
+            "example": "Europe/Rome"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Quando è stato scritto: al massimo 7 giorni fa, mai nel futuro. Senza, adesso.",
+            "nullable": true
+          },
+          "space_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Lo space in cui vanno tutte le task: all'AI va solo quello.",
+            "nullable": true
+          }
+        },
+        "required": ["text", "timezone"],
+        "additionalProperties": false
+      },
+      "RamblerTasks": {
+        "type": "object",
+        "properties": {"tasks": {"type": "array", "items": {"$ref": "#/components/schemas/RamblerProposal"}}},
+        "required": ["tasks"]
+      },
+      "RamblerProposal": {
+        "type": "object",
+        "properties": {
+          "space_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "`null` quando la chiave raggiunge più space e il testo non dice quale: decide chi chiama.",
+            "nullable": true
+          },
+          "parent": {
+            "type": "integer",
+            "description": "La posizione in `tasks` della task di cui è sottotask: sempre precedente, e dello stesso space.",
+            "nullable": true
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Le parole del testo da cui viene; vuoto se l'AI non le ha copiate alla lettera.",
+            "example": "domani alle 15 bici dal meccanico"
+          },
+          "task": {"$ref": "#/components/schemas/ProposedTask"}
+        },
+        "required": ["space_id", "parent", "evidence", "task"]
+      },
+      "ProposedTask": {
+        "type": "object",
+        "description": "Il corpo di `POST /v1/agent/spaces/{space}/tasks` (`AgentTaskCreate`), con i soli campi che il testo dice.",
+        "properties": {
+          "title": {"type": "string", "example": "Portare la bici dal meccanico"},
+          "desc": {"type": "string"},
+          "due": {"type": "string", "format": "date", "example": "2026-12-30"},
+          "time": {"type": "string", "description": "`HH:MM` sulle 24 ore.", "example": "15:00"},
+          "deadline": {"type": "string", "format": "date"},
+          "deadline_time": {"type": "string", "description": "`HH:MM` sulle 24 ore."},
+          "prio": {"type": "integer", "description": "1 urgente, 3 media.", "minimum": 1, "maximum": 4},
+          "duration_minutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+          "who": {"type": "string", "description": "La membership, se è un membro dello space; altrimenti il nome com'è detto."},
+          "location": {"type": "string"},
+          "reminders": {"type": "array", "items": {"$ref": "#/components/schemas/Reminder"}},
+          "recurrence": {
+            "type": "object",
+            "properties": {
+              "unit": {"type": "string", "enum": ["day", "week", "month", "year", "weekday"]},
+              "interval": {"type": "integer", "minimum": 1, "maximum": 999},
+              "from_completion": {"type": "boolean"}
+            },
+            "required": ["unit", "interval", "from_completion"]
+          },
+          "project_id": {"type": "string", "format": "uuid"}
+        },
+        "required": ["title"]
       },
       "Reminder": {
         "type": "object",

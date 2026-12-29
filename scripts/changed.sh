@@ -18,7 +18,7 @@ cd "$(dirname "$0")/.."
 shared='core gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts .github/workflows/ci.yml scripts/changed.sh'
 android_paths="android $shared .github/workflows/android.yml"
 web_paths="web android/app/schemas $shared .github/workflows/web.yml"
-cloud_paths="cloud .doco-cd.yml .github/release-db.compose.yaml .github/workflows/ci.yml .github/workflows/cloud.yml .github/workflows/cloud-release.yml scripts/changed.sh"
+cloud_paths="cloud core/contracts/rambler.json .doco-cd.yml .github/release-db.compose.yaml .github/workflows/ci.yml .github/workflows/cloud.yml .github/workflows/cloud-release.yml scripts/changed.sh"
 site_paths="site .github/workflows/site.yml"
 
 android_version=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' android/app/build.gradle.kts)

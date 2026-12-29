@@ -25,6 +25,9 @@ type Config struct {
 	BlobDir string
 	// WebDir (WEB_DIR) is pallino-web's build, served at the server's origin next to the API. Empty: no web app.
 	WebDir string
+	// AISecretFile (AI_SECRET_FILE) is the file with the secret that seals the accounts' AI keys. Empty: the server
+	// keeps no such key and has no Rambler, and says so in its capabilities.
+	AISecretFile string
 	// Mail is the SMTP server the messages go through (SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD,
 	// SMTP_SECURITY) and their sender (MAIL_FROM). Without a host the server sends none, and a forgotten password
 	// can't be recovered.
@@ -33,7 +36,7 @@ type Config struct {
 
 func Load() (Config, error) {
 	c := Config{FCMCredentialsFile: os.Getenv("FCM_CREDENTIALS_FILE"), Address: os.Getenv("HTTP_ADDR"), DatabaseURL: os.Getenv("DATABASE_URL"), DirectDatabaseURL: os.Getenv("DIRECT_DATABASE_URL"),
-		BlobDir: os.Getenv("BLOB_DIR"), WebDir: os.Getenv("WEB_DIR")}
+		BlobDir: os.Getenv("BLOB_DIR"), WebDir: os.Getenv("WEB_DIR"), AISecretFile: os.Getenv("AI_SECRET_FILE")}
 	if c.Address == "" {
 		c.Address = ":8080"
 	}

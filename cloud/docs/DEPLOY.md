@@ -39,7 +39,7 @@ nessun segreto della macchina.
 | `.doco-cd.yml` (nella root del repository) | letto da doco-cd su `main` | Il deploy: nome del progetto, `cloud/deploy` come cartella, il file d'ambiente della macchina, il timeout |
 | `deploy/compose.yaml` | eseguito da doco-cd | Lo stack della release: `migrate` e l'API con l'immagine della versione, sul database che dice `pallino.env`, e `web` con quella di Pallino Web della stessa versione. Non compila niente |
 | `doco-cd/compose.yaml` | nel repository infra | doco-cd stesso: la voce di pallino nel `POLL_CONFIG`, il token, il login a ghcr.io, il file d'ambiente |
-| `deploy/pallino.env.example` | `/etc/pallino/pallino.env` sulla macchina | I valori fuori da git: le due stringhe del database, `PUBLIC_URL`, `REGISTRATION_MODE`, FCM, email |
+| `deploy/pallino.env.example` | `/etc/pallino/pallino.env` sulla macchina | I valori fuori da git: le due stringhe del database, `PUBLIC_URL`, `REGISTRATION_MODE`, FCM, Rambler, email |
 | `deploy/db/` | `/opt/pallino-db` sulla macchina, copiata a mano | Il PostgreSQL della release e Databasus, che ne fa i backup; i comandi per ripristinarli ([runbook](RUNBOOK.md)) |
 | `.github/release-db.compose.yaml` (nella root) | solo in CI | Un PostgreSQL per provare `deploy/compose.yaml`. doco-cd non lo legge |
 
@@ -68,8 +68,8 @@ già sulla macchina, avviato una volta con il `bootstrap.sh` del repository infr
    senza mostrarla. Con un PostgreSQL gestito, dietro un pooler in transaction mode, `DIRECT_DATABASE_URL` è invece la
    stringa diretta: serve alle migrazioni e a `LISTEN/NOTIFY`, che il pooler non fa passare, e senza i telefoni non ricevono
    gli avvisi delle modifiche. Per FCM
-   metti il JSON in `/etc/pallino/secrets` e imposta `FCM_CREDENTIALS_FILE=/run/secrets/<nome>.json`. Per le email
-   vedi «Email».
+   metti il JSON in `/etc/pallino/secrets` e imposta `FCM_CREDENTIALS_FILE=/run/secrets/<nome>.json`. Per Rambler
+   e per le email vedi «Rambler» ed «Email».
 
    Il database della release non è quello del server di sviluppo: `dev` riceve le migrazioni prima di una release,
    gli account di prova finirebbero fra quelli veri, e le immagini delle note di un server non sono sul disco
@@ -134,6 +134,27 @@ L'API serve Pallino Web dalla propria origine (`WEB_DIR`, README «App web»): o
   e doco-cd lo riprova a ogni controllo, con la versione prima ancora accesa.
 - **HTTPS.** Fuori da `localhost` un browser dà all'app la sua memoria e il service worker solo su HTTPS: senza, l'app
   si apre ma dice che non può tenere i dati. Serve il reverse proxy di «Che cosa resta fuori», come per i telefoni.
+
+## Rambler
+
+Rambler (API.md, [Rambler](API.md#rambler)) usa la chiave AI di ogni account, che il server tiene cifrata. Il segreto che
+la cifra è un file della macchina, fatto una volta:
+
+```bash
+openssl rand -base64 32 | sudo tee /etc/pallino/secrets/ai-secret >/dev/null
+sudo chown root:10001 /etc/pallino/secrets /etc/pallino/secrets/ai-secret   # il gruppo dell'utente del container
+sudo chmod 750 /etc/pallino/secrets && sudo chmod 640 /etc/pallino/secrets/ai-secret
+```
+
+Poi, in `pallino.env`: `AI_SECRET_FILE=/run/secrets/ai-secret`. L'API non gira come root: senza quei permessi non legge il
+file, e lo stesso vale per il JSON di FCM.
+
+- Senza `AI_SECRET_FILE` il server parte, non accetta chiavi AI e lo dice (`agent.rambler` falso). Con un file che non
+  c'è, o che non sono 32 byte in base64, non parte.
+- Il file **non** è nei backup del database, e deve restarne fuori: insieme aprirebbero le chiavi. Conservane una copia altrove. Se si
+  perde, gli account rimettono la propria chiave AI; nient'altro ne dipende.
+- La macchina deve raggiungere `generativelanguage.googleapis.com` e `api.mistral.ai`.
+- Chi controlla la macchina può leggere le chiavi, e gli account devono saperlo.
 
 ## Email
 

@@ -24,6 +24,12 @@ Tests, docs, refactors and CI get no line.
 
 ### Added
 
+- Rambler in the API: `POST /v1/agent/rambler` reads a text and answers with its tasks as Pallino would make them, each one
+  ready to be sent to `POST /v1/agent/spaces/{space}/tasks`. It saves nothing. The AI is told only the spaces, the
+  projects and the people the API key could see. A key uses it only when its account lets it (`rambler`, off by default).
+- An account's key of an AI service, Google or Mistral, for Rambler: `PUT`, `GET` and `DELETE /v1/ai-key`. It is kept
+  encrypted and never shown again. Whoever runs the server makes the secret and names its file in `AI_SECRET_FILE`; without
+  it there is no Rambler, and `agent.rambler` in the capabilities says so.
 - API keys read and set a task's reminders: `reminders`, each one some minutes before the task or at a moment. Over MCP too.
 - `deploy/db`: a PostgreSQL for the release on its own host, with encrypted backups to the disk and to a bucket (Databasus),
   and commands to go back to any instant or to rebuild the server. `docs/RUNBOOK.md` says how. A managed PostgreSQL still works.

@@ -10,13 +10,16 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the image has no time zones, and Rambler reads "tomorrow" in its user's
 
+	"github.com/GabrieleGroppo/pallino/cloud/internal/ai"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/blob"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/config"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/httpapi"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/mail"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/postgres"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/push"
+	"github.com/GabrieleGroppo/pallino/cloud/internal/rambler"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/recovery"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/version"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/webapp"
@@ -73,6 +76,13 @@ func run(logger *slog.Logger) error {
 			logger.Warn("links for a new password open the web app: without WEB_DIR, PUBLIC_URL/reset has to be served by something else")
 		}
 	}
+	if cfg.AISecretFile != "" {
+		vault, err := ai.OpenVault(cfg.AISecretFile)
+		if err != nil {
+			return err
+		}
+		options.Rambler = rambler.New(store, ai.New(), vault, logger)
+	}
 	var files *blob.Dir
 	if cfg.BlobDir != "" {
 		if files, err = blob.NewDir(cfg.BlobDir); err != nil {
@@ -88,7 +98,7 @@ func run(logger *slog.Logger) error {
 		}
 		logger.Info("web app served", "directory", cfg.WebDir)
 	}
-	// ReadTimeout and WriteTimeout hold for every route but the longer ones: POST /v1/sync and the images move both
+	// ReadTimeout and WriteTimeout hold for every route but the longer ones: POST /v1/sync, Rambler and the images move both
 	// deadlines of their own request past their 60 seconds (httpapi/api.go), and the event stream moves the write
 	// deadline at every event.
 	server := &http.Server{Addr: cfg.Address, Handler: webapp.Routes(httpapi.NewWithOptions(store, logger, options), web), ReadHeaderTimeout: 5 * time.Second,

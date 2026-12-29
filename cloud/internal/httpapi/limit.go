@@ -49,7 +49,32 @@ func (l *ipLimiter) allow(ip string, now time.Time) bool {
 	return true
 }
 
+// expensive is for the routes that check a password: few attempts, and a place for the hashing until the answer.
 func (a *API) expensive(next http.Handler) http.Handler {
+	return a.attempts(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		release, ok := a.hashSlot(w)
+		if !ok {
+			return
+		}
+		defer release()
+		next.ServeHTTP(w, r)
+	}))
+}
+
+// hashSlot takes one of the few places there are for hashing passwords, to give back with release; without one free it
+// answers 429.
+func (a *API) hashSlot(w http.ResponseWriter) (release func(), ok bool) {
+	select {
+	case a.hashSlots <- struct{}{}:
+		return func() { <-a.hashSlots }, true
+	default:
+		rateLimited(w)
+		return nil, false
+	}
+}
+
+// attempts is the frequency limit of the routes that check a password.
+func (a *API) attempts(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ip, _, err := net.SplitHostPort(r.RemoteAddr)
 		if err != nil {
@@ -61,13 +86,7 @@ func (a *API) expensive(next http.Handler) http.Handler {
 			rateLimited(w)
 			return
 		}
-		select {
-		case a.hashSlots <- struct{}{}:
-			defer func() { <-a.hashSlots }()
-			next.ServeHTTP(w, r)
-		default:
-			rateLimited(w)
-		}
+		next.ServeHTTP(w, r)
 	})
 }
 

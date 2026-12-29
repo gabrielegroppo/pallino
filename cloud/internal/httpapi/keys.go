@@ -80,7 +80,7 @@ func (a *API) createKey(w http.ResponseWriter, r *http.Request, account auth.Acc
 		cloudError(w, err)
 		return
 	}
-	k := cloud.APIKey{Name: strings.TrimSpace(in.Name), Grants: grants}
+	k := cloud.APIKey{Name: strings.TrimSpace(in.Name), Grants: grants, Rambler: in.Rambler}
 	if in.ExpiresAt != nil {
 		k.ExpiresAt = in.ExpiresAt.UTC()
 	}
@@ -113,8 +113,8 @@ func (a *API) listKeys(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, out)
 }
 
-// updateKey: PATCH /v1/keys/{key}. The body is updateKeyRequest: a name renames; grants replaces every grant and
-// asks for the password. 200 with the key as it now is.
+// updateKey: PATCH /v1/keys/{key}. The body is updateKeyRequest: a name renames, grants replaces every grant, rambler
+// turns it on or off; what can let the key do more (cloud.KeyUpdate.NeedsPassword) asks for the password. 200 with the key as it now is.
 func (a *API) updateKey(w http.ResponseWriter, r *http.Request, account auth.Account) {
 	id := r.PathValue("key")
 	if !uuidPattern.MatchString(id) {
@@ -125,7 +125,14 @@ func (a *API) updateKey(w http.ResponseWriter, r *http.Request, account auth.Acc
 	if !decodeJSONUpTo(w, r, &in, 64) {
 		return
 	}
-	if in.Grants != nil && !passwordOK(w, account, in.Password) {
+	change := cloud.KeyUpdate{Rambler: in.Rambler}
+	var grantsErr error
+	if in.Grants != nil {
+		var grants []cloud.KeyGrant
+		grants, grantsErr = grantsFrom(*in.Grants)
+		change.Grants = &grants
+	}
+	if change.NeedsPassword() && !passwordOK(w, account, in.Password) {
 		return
 	}
 	if in.Name != nil {
@@ -134,18 +141,13 @@ func (a *API) updateKey(w http.ResponseWriter, r *http.Request, account auth.Acc
 			return
 		}
 		name := strings.TrimSpace(*in.Name)
-		in.Name = &name
+		change.Name = &name
 	}
-	var grants *[]cloud.KeyGrant
-	if in.Grants != nil {
-		list, err := grantsFrom(*in.Grants)
-		if err != nil {
-			cloudError(w, err)
-			return
-		}
-		grants = &list
+	if grantsErr != nil {
+		cloudError(w, grantsErr)
+		return
 	}
-	k, err := a.store.UpdateAPIKey(r.Context(), auth.TokenHash(bearerToken(r)), account.PasswordHash, strings.ToLower(id), in.Name, grants)
+	k, err := a.store.UpdateAPIKey(r.Context(), auth.TokenHash(bearerToken(r)), account.PasswordHash, strings.ToLower(id), change)
 	if err != nil {
 		a.refuseKey(w, err, "key update")
 		return

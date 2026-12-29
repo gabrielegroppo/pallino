@@ -39,6 +39,7 @@ type Store interface {
 	VersionStore
 	BlobIndex
 	KeyStore
+	AIKeyStore
 	AgentStore
 }
 
@@ -53,6 +54,9 @@ type Options struct {
 	// Blobs keeps the files of the images; nil when the server is not configured for them (no BLOB_DIR): the blob
 	// routes then answer 503 disabled, and capabilities say so.
 	Blobs blob.Store
+	// Rambler reads tasks in a text with the account's AI; nil when the server has no secret to keep AI keys with (no
+	// AI_SECRET_FILE): its routes then answer 503 disabled, and capabilities say so.
+	Rambler Rambler
 	// Limits are those the server enforces and announces; the zero value means cloud.DefaultLimits.
 	Limits cloud.Limits
 }
@@ -71,6 +75,8 @@ type API struct {
 	dummyHash     string
 	hashSlots     chan struct{}
 	limiter       *ipLimiter
+	// ramblerLimiter counts the texts of each API key, by the digest of its secret.
+	ramblerLimiter *ipLimiter
 }
 
 func New(store Store, logger *slog.Logger) http.Handler {
@@ -81,7 +87,7 @@ func NewWithOptions(store Store, logger *slog.Logger, options Options) http.Hand
 		options.Limits = cloud.DefaultLimits
 	}
 	secret, _ := auth.NewToken()
-	a := &API{options: options, publicLimiter: newIPLimiter(20), apiLimiter: newIPLimiter(300), streamSlots: make(chan struct{}, 128), store: store, logger: logger, dummyHash: auth.HashPassword(secret), hashSlots: make(chan struct{}, 4), limiter: newIPLimiter(20)}
+	a := &API{options: options, publicLimiter: newIPLimiter(20), apiLimiter: newIPLimiter(300), streamSlots: make(chan struct{}, 128), store: store, logger: logger, dummyHash: auth.HashPassword(secret), hashSlots: make(chan struct{}, 4), limiter: newIPLimiter(20), ramblerLimiter: newIPLimiter(ramblerRequests)}
 	mux := http.NewServeMux()
 	// One function per area registers its routes; each lives in the file of its handlers.
 	mux.HandleFunc("GET /health/live", func(w http.ResponseWriter, r *http.Request) {
@@ -98,6 +104,7 @@ func NewWithOptions(store Store, logger *slog.Logger, options Options) http.Hand
 	a.capabilityRoutes(mux)
 	a.keyRoutes(mux)
 	a.agentRoutes(mux)
+	a.ramblerRoutes(mux)
 	a.mcpRoutes(mux)
 	a.openapiRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -108,10 +115,11 @@ func NewWithOptions(store Store, logger *slog.Logger, options Options) http.Hand
 			return
 		}
 		timeout := requestTimeout
-		if r.URL.Path == "/v1/sync" || isBlobPath(r.URL.Path) {
-			// A round reads and writes up to Limits.BodyBytes and a page, an image up to Limits.BlobBytes: they get
-			// a deadline of their own, and the connection's read and write deadlines are moved past it.
-			timeout = syncTimeout
+		if r.URL.Path == "/v1/sync" || r.URL.Path == "/v1/agent/rambler" || isBlobPath(r.URL.Path) {
+			// A round reads and writes up to Limits.BodyBytes and a page, an image up to Limits.BlobBytes, and Rambler
+			// waits for an AI: they get a deadline of their own, and the connection's read and write deadlines are
+			// moved past it.
+			timeout = longTimeout
 			rc := http.NewResponseController(w)
 			_ = rc.SetReadDeadline(time.Now().Add(timeout))
 			_ = rc.SetWriteDeadline(time.Now().Add(timeout + 5*time.Second))
@@ -122,11 +130,14 @@ func NewWithOptions(store Store, logger *slog.Logger, options Options) http.Hand
 	})
 }
 
-// The deadline of a request, and of POST /v1/sync and the images (docs/API.md, "Limiti e operatività").
+// The deadline of a request, and of POST /v1/sync, Rambler and the images (docs/API.md, "Limiti e operatività").
 const (
 	requestTimeout = 10 * time.Second
-	syncTimeout    = 60 * time.Second
+	longTimeout    = 60 * time.Second
 )
+
+// ramblerRequests is how many texts a minute one API key may have read: each one spends the account's AI quota.
+const ramblerRequests = 10
 
 func (a *API) ready(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)

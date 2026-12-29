@@ -36,6 +36,19 @@ var (
 	// ErrNameTaken: a project created or renamed by a key onto the name of another project of its space.
 	ErrNameTaken = errors.New("name_taken")
 
+	// Rambler.
+	// ErrNoAIKey: the account has no key for an AI service on this server.
+	ErrNoAIKey = errors.New("no_ai_key")
+	// ErrAIKeyRejected: the service refuses the account's key, or the server can no longer open it (its secret
+	// changed). Either way the account has to give it again.
+	ErrAIKeyRejected = errors.New("ai_key_rejected")
+	// ErrAINoCredit: the account's plan with the service has run out.
+	ErrAINoCredit = errors.New("ai_no_credit")
+	// ErrAIRateLimited: the service takes no more requests with this key for now.
+	ErrAIRateLimited = errors.New("ai_rate_limited")
+	// ErrAIFailed: the service did not answer, or answered something that can't be used.
+	ErrAIFailed = errors.New("ai_failed")
+
 	// ErrNotImplemented marks what the skeleton declares and nobody has written yet. No route may answer with it
 	// once its phase is done (docs/IMPLEMENTING.md).
 	ErrNotImplemented = errors.New("not_implemented")
