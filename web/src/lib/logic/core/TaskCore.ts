@@ -142,4 +142,6 @@ export interface TaskCore {
 	parse(text: string, now: LocalDateTime, dayParts?: DayParts): ParsedTask;
 	/** [signedIn]: also with a session that has [ended]; [failed]: the last sync did. */
 	cloudLink(signedIn: boolean, ended: boolean, network: boolean, failed: boolean): CloudLink;
+	/** The web address in a task's description, and how it is shown; null without one. */
+	taskLink(description: string): { url: string; shown: string } | null;
 }

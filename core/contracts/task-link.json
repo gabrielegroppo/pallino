@@ -1,0 +1,19 @@
+{
+  "cases": [
+    { "name":"nothing written", "description":"", "link":null, "shown":null },
+    { "name":"words only", "description":"Ask Luca about http and https", "link":null, "shown":null },
+    { "name":"an issue's address alone", "description":"https://github.com/acme/app/issues/12", "link":"https://github.com/acme/app/issues/12", "shown":"github.com/acme/app/issues/12" },
+    { "name":"among words, before a full stop", "description":"See https://example.com/a. Then call.", "link":"https://example.com/a", "shown":"example.com/a" },
+    { "name":"on a line of its own", "description":"Tickets\nhttps://example.com/t?id=1&x=2\nseat 4", "link":"https://example.com/t?id=1&x=2", "shown":"example.com/t?id=1&x=2" },
+    { "name":"the first of two", "description":"http://a.example http://b.example", "link":"http://a.example", "shown":"a.example" },
+    { "name":"in brackets", "description":"the page (https://example.com/a)", "link":"https://example.com/a", "shown":"example.com/a" },
+    { "name":"with brackets of its own", "description":"https://en.wikipedia.org/wiki/Ada_(name)", "link":"https://en.wikipedia.org/wiki/Ada_(name)", "shown":"en.wikipedia.org/wiki/Ada_(name)" },
+    { "name":"a Markdown link", "description":"[site](https://www.example.com/)", "link":"https://www.example.com/", "shown":"example.com" },
+    { "name":"between angle brackets", "description":"<https://example.com/a>", "link":"https://example.com/a", "shown":"example.com/a" },
+    { "name":"capital letters", "description":"HTTPS://Example.com", "link":"HTTPS://Example.com", "shown":"Example.com" },
+    { "name":"accented letters", "description":"https://it.wikipedia.org/wiki/Città", "link":"https://it.wikipedia.org/wiki/Città", "shown":"it.wikipedia.org/wiki/Città" },
+    { "name":"no host", "description":"https:// is how it starts", "link":null, "shown":null },
+    { "name":"not a web page", "description":"javascript:alert(1) file:///etc/hosts intent://x", "link":null, "shown":null },
+    { "name":"part of a longer word", "description":"xhttps://example.com", "link":null, "shown":null }
+  ]
+}

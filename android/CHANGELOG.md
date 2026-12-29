@@ -19,6 +19,10 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- A task whose description has a web address has a link that opens it, on its page and on the card over the list.
+
 ## [0.35.0] - 2026-12-29
 
 ### Added

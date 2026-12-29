@@ -10,6 +10,8 @@ import {
 	numberedItems,
 	numberedLine,
 	numbersFrom,
+	taskLink,
+	taskLinkShown,
 	textChanges,
 	type Mark
 } from '$core/dist/add.mjs';
@@ -119,6 +121,10 @@ function reading(text: string, p: AddReading): ParsedTask {
 /** The shared core, as the web's [TaskCore]. */
 export const kotlinCore: TaskCore = {
 	cloudLink: (signedIn, ended, network, failed) => cloudLink(signedIn, ended, network, failed) as CloudLink,
+	taskLink(description) {
+		const url = taskLink(description);
+		return url == null ? null : { url, shown: taskLinkShown(url) };
+	},
 	notes: {
 		merge: mergeText,
 		mergeWords: mergeNoteWords,

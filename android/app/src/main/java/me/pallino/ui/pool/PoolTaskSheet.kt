@@ -50,6 +50,8 @@ import me.pallino.ui.DayPickerDialog
 import me.pallino.ui.LocalToday
 import me.pallino.ui.tasks.CompleteParentDialog
 import me.pallino.ui.theme.Ink
+import me.pallino.logic.tasks.TaskLink
+import me.pallino.ui.tasks.TaskLinkRow
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -115,10 +117,12 @@ private fun PoolTaskSheet(
                     label = "The task, in one line", hint = "What is to be done?", dayParts = state.capture.dayParts, modifier = Modifier.weight(1f).padding(vertical = 12.dp), size = 18.sp, maxLines = 8,
                 )
             }
-            if (t.desc.isNotBlank()) Text(
+            val link = TaskLink.of(t.desc)
+            if (t.desc.isNotBlank() && t.desc != link) Text(
                 t.desc, color = Ink.Muted, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Details", onClick = onDetails).padding(horizontal = 4.dp),
             )
+            if (link != null) TaskLinkRow(link)
             if (opened.subtasks.isNotEmpty()) Column {
                 opened.subtasks.forEach { s ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

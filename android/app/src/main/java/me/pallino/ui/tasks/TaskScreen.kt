@@ -191,7 +191,9 @@ fun TaskScreen(
                         modifier = Modifier.weight(1f).padding(top = 9.dp),
                     )
                 }
-                if (t.desc.isNotEmpty()) Text(t.desc, color = Ink.Text, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(start = 12.dp))
+                val link = TaskLink.of(t.desc)
+                if (t.desc.isNotEmpty() && t.desc != link) Text(t.desc, color = Ink.Text, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(start = 12.dp))
+                if (link != null) TaskLinkRow(link, Modifier.padding(start = 8.dp))
             }
         }
 

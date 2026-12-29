@@ -50,6 +50,7 @@
 	const parent = $derived(pool.task(t.parentId));
 	const days = $derived(daysOffered(vm.today));
 	const otherDay = $derived(t.day != null && !days.some((d) => d.day === t.day));
+	const link = $derived(taskCore().taskLink(t.desc));
 	const people = $derived(space.people.map((p) => p.name));
 
 	let picking = $state(false);
@@ -142,7 +143,8 @@
 		<button class="round" aria-label="Close" title="Close (Esc)" onclick={onclose}><Icon name="close" size={19} /></button>
 	</div>
 
-	{#if t.desc && !details}<button class="desc" onclick={() => (details = true)}>{t.desc}</button>{/if}
+	{#if t.desc && t.desc !== link?.url && !details}<button class="desc" onclick={() => (details = true)}>{t.desc}</button>{/if}
+	{#if link}<a class="link" href={link.url} target="_blank" rel="noopener noreferrer"><Icon name="link" size={16} /><span>{link.shown}</span></a>{/if}
 
 	{#if subtasks.length > 0}
 		<div class="subs" role="group" aria-label="Subtasks">
@@ -373,6 +375,22 @@
 	}
 	.round:hover {
 		background: var(--chip);
+	}
+	.link {
+		align-self: flex-start;
+		max-width: 100%;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--text);
+		font-size: 14.5px;
+	}
+	.link span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 	.desc {
 		padding: 0;

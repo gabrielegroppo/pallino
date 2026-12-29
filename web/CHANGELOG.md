@@ -5,6 +5,10 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ## [Unreleased]
 
+### Added
+
+- Se la descrizione di una task ha un indirizzo web, c’è il link per aprirlo.
+
 ## [0.29.0] - 2026-12-27
 
 ### Added

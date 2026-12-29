@@ -6,6 +6,9 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+### Tasks
+- A web address in a task's description opens with a tap.
+
 ## [0.35.0] - 2026-12-29
 
 ### Timeline
