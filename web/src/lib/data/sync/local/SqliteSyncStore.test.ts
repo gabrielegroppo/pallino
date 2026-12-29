@@ -373,6 +373,14 @@ describe('a project’s icon', () => {
 		expect(projects()).toEqual([{ name: 'Thesis', icon: 'code' }]);
 		expect(rows(db, 'SELECT pending FROM project_sync')).toEqual([{ pending: 1 }]);
 	});
+
+	it('says which projects here are on the account, by its ids', async () => {
+		const there = remoteProject({});
+		apply(delta({ projects: [there] }));
+		const shared = store.sharedProjects();
+		expect(shared.map((p) => p.remoteId)).toEqual([there.id]);
+		expect(rows(db, 'SELECT id, name FROM projects')).toEqual([{ id: shared[0].projectId, name: there.name }]);
+	});
 });
 
 describe('the look of a space someone else shares', () => {

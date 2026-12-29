@@ -7,6 +7,7 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ### Added
 
+- **Pallino Cloud**: le issue di GitHub aperte e assegnate a te diventano task. Si collega da *Connections*, con un codice da scrivere su GitHub, e si sceglie in quale spazio e progetto vanno. Completare la task chiude la issue, e chiudere la issue completa la task; il titolo lo decide GitHub, data e priorità restano di Pallino. Serve un server con una GitHub App.
 - Se la descrizione di una task ha un indirizzo web, c’è il link per aprirlo.
 
 ## [0.29.0] - 2026-12-27

@@ -1,5 +1,7 @@
 package me.pallino.ui.keys
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -43,6 +45,15 @@ class ApiKeysScreenTest {
         rule.onNodeWithText("Claude").performClick()
         rule.onNodeWithText("New").performClick()
         assertEquals(listOf(ApiKeysAction.Open(claude.id), ApiKeysAction.NewKey), sent)
+    }
+
+    @Test fun gitHubIsAboveTheKeysAndNotOverOneBeingMade() {
+        val state = mutableStateOf(listed)
+        rule.setContent { ApiKeysScreen(state.value, { sent += it }, onBack = {}) { Text("GitHub here") } }
+        rule.onNodeWithText("GitHub here").assertExists()
+        state.value = listed.copy(editor = KeyEditor())
+        rule.onNodeWithText("New key").assertExists()
+        rule.onNodeWithText("GitHub here").assertDoesNotExist()
     }
 
     @Test fun aNewKeyShowsEveryActionOfEachKindAndAsksThePassword() {

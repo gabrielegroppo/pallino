@@ -40,6 +40,7 @@ type Store interface {
 	BlobIndex
 	KeyStore
 	AgentStore
+	GitHubStore
 }
 
 type Options struct {
@@ -50,6 +51,9 @@ type Options struct {
 	// PasswordLinks sends the link of who forgot their password; nil when the server is not configured to send mail
 	// (no SMTP_HOST): asking for one is then 503 disabled, and capabilities say so.
 	PasswordLinks PasswordLinks
+	// GitHub connects accounts to GitHub; nil when the server has no GitHub App (no GITHUB_CLIENT_ID): its routes then
+	// answer 503 disabled, and capabilities say so.
+	GitHub GitHub
 	// Blobs keeps the files of the images; nil when the server is not configured for them (no BLOB_DIR): the blob
 	// routes then answer 503 disabled, and capabilities say so.
 	Blobs blob.Store
@@ -60,6 +64,16 @@ type Options struct {
 // PasswordLinks sends links for a new password; *recovery.Links implements it. Ask answers at once, without having
 // looked for the account: false only when too many requests are waiting.
 type PasswordLinks interface{ Ask(login string) bool }
+
+// GitHub is the part of the server that talks to GitHub; *github.Sync implements it.
+type GitHub interface {
+	// Code asks GitHub for the code that connects the account; cloud.ErrGitHubUnavailable when it gives none.
+	Code(ctx context.Context, user string) (cloud.GitHubCode, error)
+	// Wake makes it look at once for what there is to do.
+	Wake()
+	// InstallURL is the page where a person chooses the repositories the GitHub App can see.
+	InstallURL() string
+}
 
 type API struct {
 	options       Options
@@ -99,6 +113,7 @@ func NewWithOptions(store Store, logger *slog.Logger, options Options) http.Hand
 	a.keyRoutes(mux)
 	a.agentRoutes(mux)
 	a.mcpRoutes(mux)
+	a.gitHubRoutes(mux)
 	a.openapiRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

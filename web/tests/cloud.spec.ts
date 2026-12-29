@@ -353,6 +353,103 @@ test('an API key made in Connections does what it was allowed, is renamed, chang
 	expect(await agent('/v1/agent/spaces')).toBe(401);
 });
 
+/** A GitHub App on the server, as far as this browser knows: the routes of cloud/docs/API.md, «Issue di GitHub». */
+async function withGitHub(page: Page) {
+	type Place = { space_id: string; project_id: string | null };
+	const active = (place: Place, more = {}) => ({
+		state: 'active', problem: null as string | null, user_code: null as string | null, verification_url: null as string | null, code_expires_at: null as string | null,
+		login: 'ada' as string | null, ...place, installed: true, install_url: 'https://github.com/apps/pallino/installations/new', issues: 2, synced_at: new Date().toISOString() as string | null, ...more
+	});
+	const server = { connection: null as ReturnType<typeof active> | null, sent: [] as string[], refuse: null as { status: number; code: string } | null, active };
+	await page.route('**/v1/capabilities', async (route) => {
+		const response = await route.fetch();
+		await route.fulfill({ response, json: { ...(await response.json()), github: true } });
+	});
+	await page.route(/\/v1\/github(\/sync)?$/, async (route) => {
+		const request = route.request();
+		const what = `${request.method()} ${new URL(request.url()).pathname}`;
+		if (request.method() !== 'GET') server.sent.push(what);
+		if (server.refuse) return route.fulfill({ status: server.refuse.status, json: { error: { code: server.refuse.code, message: 'refused' } } });
+		if (what === 'POST /v1/github/sync') {
+			server.connection!.synced_at = new Date().toISOString();
+			return route.fulfill({ status: 202, body: '' });
+		}
+		if (request.method() === 'DELETE') {
+			server.connection = null;
+			return route.fulfill({ status: 204, body: '' });
+		}
+		if (request.method() === 'POST') {
+			server.connection = server.active(request.postDataJSON(), {
+				state: 'pending', login: null, installed: false, issues: 0, synced_at: null,
+				user_code: 'WDJB-MJHT', verification_url: 'https://github.com/login/device', code_expires_at: new Date(Date.now() + 900_000).toISOString()
+			});
+		}
+		if (request.method() === 'PATCH') Object.assign(server.connection!, request.postDataJSON());
+		return route.fulfill({ status: request.method() === 'POST' ? 201 : 200, json: { connection: server.connection } });
+	});
+	return server;
+}
+
+test('GitHub is connected with a code, its issues go where they are told, and it is disconnected', async ({ browser }) => {
+	const a = await computer(browser);
+	const github = await withGitHub(a);
+	await startEmpty(a, 'Ada');
+	await addTask(a, 'Oil the engine #engine');
+	await register(a, unique('git'), 'Ada');
+
+	await a.goto('/connections');
+	const section = a.getByRole('region', { name: 'GitHub' });
+	await section.getByRole('combobox', { name: 'Project' }).selectOption({ label: 'engine' });
+	await section.getByRole('button', { name: 'Connect GitHub' }).click();
+	await expect(section.getByLabel('The code for GitHub')).toHaveText('WDJB-MJHT');
+	await expect(section.getByRole('link', { name: 'Open GitHub' })).toHaveAttribute('href', 'https://github.com/login/device');
+	const { space_id, project_id } = github.connection!;
+	expect(space_id).toMatch(/^[0-9a-f-]{36}$/);
+	expect(project_id).toMatch(/^[0-9a-f-]{36}$/);
+
+	// typed on GitHub: the page finds out by itself, and says what is left
+	github.connection = github.active({ space_id, project_id }, { installed: false, issues: 0 });
+	await expect(section.getByText('Connected as @ada')).toBeVisible();
+	await expect(section.getByRole('link', { name: 'Choose repositories' })).toHaveAttribute('href', /\/installations\/new$/);
+	github.connection = github.active({ space_id, project_id });
+	await section.getByRole('button', { name: 'Look now' }).click();
+	await expect(section.getByText('2 issues to do · Looked just now')).toBeVisible();
+	await expect(section.getByRole('link', { name: 'Choose repositories' })).toBeHidden();
+
+	// another place, from now on; a refusal is said and changes nothing
+	await section.getByRole('combobox', { name: 'Project' }).selectOption({ label: 'None' });
+	await expect.poll(() => github.connection!.project_id).toBeNull();
+	github.refuse = { status: 409, code: 'space_shared' };
+	await section.getByRole('combobox', { name: 'Project' }).selectOption({ label: 'engine' });
+	await expect(section.getByRole('alert')).toHaveText('Issues go only to a space with nobody else in it.');
+	github.refuse = null;
+
+	// ended on GitHub's side: said, with the way back
+	Object.assign(github.connection!, { state: 'ended', problem: 'signed_out' });
+	await a.reload();
+	await expect(section.getByRole('alert')).toContainText('GitHub has ended the connection');
+	await section.getByRole('button', { name: 'Connect again' }).click();
+	await section.getByRole('button', { name: 'Cancel' }).click();
+	await expect(section.getByRole('button', { name: 'Connect GitHub' })).toBeVisible();
+
+	await section.getByRole('button', { name: 'Connect GitHub' }).click();
+	await expect(section.getByLabel('The code for GitHub')).toBeVisible();
+	github.connection = github.active({ space_id, project_id: null });
+	await section.getByRole('button', { name: 'Disconnect…' }).click();
+	await a.getByRole('dialog', { name: 'Disconnect GitHub?' }).getByRole('button', { name: 'Disconnect' }).click();
+	await expect(section.getByRole('button', { name: 'Connect GitHub' })).toBeVisible();
+	expect(github.connection).toBeNull();
+});
+
+test('a server without a GitHub App offers no GitHub', async ({ browser }) => {
+	const a = await computer(browser);
+	await startEmpty(a, 'Ada');
+	await register(a, unique('nog'), 'Ada');
+	await a.goto('/connections');
+	await expect(a.getByText('No keys yet.')).toBeVisible();
+	await expect(a.getByRole('region', { name: 'GitHub' })).toHaveCount(0);
+});
+
 test('the ring around the initials: in step, without a network, with a server that does not answer', async ({ browser }) => {
 	const page = await computer(browser);
 	await startEmpty(page, 'Ada');

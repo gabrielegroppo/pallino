@@ -122,3 +122,19 @@ type AgentStore interface {
 	KeyChangeTask(ctx context.Context, key []byte, id string, c cloud.TaskChange, revision int64, today time.Time, l cloud.Limits) (cloud.Task, error)
 	KeyDeleteTask(ctx context.Context, key []byte, id string, l cloud.Limits) error
 }
+
+// GitHubStore is the GitHub connection of an account (docs/API.md, "Issue di GitHub"). Every method takes a session's
+// token. The rounds that follow it are not requests: github.Store.
+type GitHubStore interface {
+	// GitHub returns the connection, nil when there is none.
+	GitHub(ctx context.Context, token []byte) (*cloud.GitHubConnection, error)
+	// StartGitHub makes a pending connection in place of one that is not active (cloud.ErrAlreadyConnected).
+	StartGitHub(ctx context.Context, token []byte, space, project string, code cloud.GitHubCode) (*cloud.GitHubConnection, error)
+	// MoveGitHub changes where new issues go; cloud.ErrNotFound without a connection. Like StartGitHub, it refuses a
+	// space the account is not in (cloud.ErrNotFound) or not alone in (cloud.ErrSpaceShared).
+	MoveGitHub(ctx context.Context, token []byte, space, project string) (*cloud.GitHubConnection, error)
+	// SyncGitHub makes the next round due; cloud.ErrNotFound without an active connection.
+	SyncGitHub(ctx context.Context, token []byte) error
+	// DisconnectGitHub forgets the connection and its tokens. The tasks stay.
+	DisconnectGitHub(ctx context.Context, token []byte) error
+}

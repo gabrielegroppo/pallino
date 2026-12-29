@@ -42,6 +42,7 @@ cmd/api ─────────────▶ internal/httpapi ──▶ in
         ├──▶ internal/blob   (file delle immagini)
         ├──▶ internal/push   (FCM, facoltativo)
         ├──▶ internal/recovery ──▶ internal/mail   (link di una password dimenticata, facoltativo: SMTP_HOST)
+        ├──▶ internal/github (issue di GitHub come task, facoltativo: GITHUB_CLIENT_ID)
         └──▶ internal/webapp (l'app web, facoltativa: WEB_DIR)
 ```
 
@@ -55,6 +56,7 @@ cmd/api ─────────────▶ internal/httpapi ──▶ in
 | `internal/push` | Mandare avvisi FCM dopo un commit | Contenuti |
 | `internal/recovery` | Il link di chi ha dimenticato la password: farlo, scrivere il messaggio, riprovare | SMTP, HTTP, SQL |
 | `internal/mail` | Consegnare un messaggio a un server SMTP | Account, che cosa dice il messaggio |
+| `internal/github` | Parlare con GitHub per chi ha collegato il suo account: autorizzazione, token cifrati, che cosa chiedere e che cosa dire delle sue issue, e quando | HTTP dell'API, SQL, che cosa succede a una task (`cloud.IssueLink`) |
 | `internal/webapp` | Servire la build di Pallino Web (`web/`) e smistare fra app e API | API, account, contenuti |
 
 Regole di dipendenza, che il compilatore fa già rispettare e che vanno mantenute:
@@ -64,7 +66,8 @@ Regole di dipendenza, che il compilatore fa già rispettare e che vanno mantenut
   con lo store attraverso le interfacce di `httpapi/store.go` e `httpapi/api.go`.
 - `postgres` importa `cloud` e `auth`; non importa `httpapi`.
 - `recovery` importa `auth` e `mail`, e parla con lo store attraverso la propria interfaccia; `httpapi` non lo conosce:
-  gli affida le richieste con `PasswordLinks`.
+  gli affida le richieste con `PasswordLinks`. Lo stesso vale per `github`, che importa solo `cloud`: `httpapi` lo vede come
+  `GitHub`.
 - Solo `cmd/api` conosce tutti e li collega.
 
 Dove va una regola nuova: se si può decidere senza leggere il database (un limite, la forma di un record, chi vince
@@ -78,7 +81,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 
 | File | Responsabilità | Stato |
 | --- | --- | --- |
-| `cmd/api/main.go` | Legge la configurazione, apre lo store e la directory delle immagini, avvia listener degli avvisi, mittente FCM, mittente dei link di una password e server HTTP (con l'app web davanti, se c'è `WEB_DIR`); pulizia oraria (sessioni; immagini inutilizzate); spegnimento ordinato | fatto, con `PublicURL` e `BlobDir`. Le scadenze di 60 s non sono qui: le sposta `httpapi/api.go` per le sole route che le hanno |
+| `cmd/api/main.go` | Legge la configurazione, apre lo store e la directory delle immagini, avvia listener degli avvisi, mittente FCM, mittente dei link di una password, giri delle issue di GitHub e server HTTP (con l'app web davanti, se c'è `WEB_DIR`); pulizia oraria (sessioni; immagini inutilizzate); spegnimento ordinato | fatto, con `PublicURL` e `BlobDir`. Le scadenze di 60 s non sono qui: le sposta `httpapi/api.go` per le sole route che le hanno |
 | `cmd/migrate/main.go` | Applica le migrazioni; `rotate-epochs` dopo il ripristino di un backup | fatto |
 | `cmd/create-user/main.go` | Crea un account da riga di comando, con la password da stdin | fatto |
 
@@ -118,6 +121,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `conflict.go` | `Decide`: l'unica regola di conflitto | fatto |
 | `limits.go` | `Limits` e `DefaultLimits`: i numeri annunciati ai client | fatto |
 | `apikey.go` | Le azioni di una chiave per tipo (`KeyActions`), `KeyGrant`, `GrantsFault`, `APIKey`; `KeyAccess`: che cosa può una chiave in uno space (`Check`, `Sees`); i filtri degli elenchi | fatto |
+| `issue.go` | `GitHubConnection` e i suoi stati; `Issue`, `IssueLink` (l'ultimo stato su cui issue e task erano d'accordo), `Settle` e `Ahead`: chi dei due lati si muove; `IssueTitle`, `CloseTask` | fatto |
 | `content.go` | Ciò che le chiavi leggono e scrivono in `data` (DATA.md): `ReadNote`, `ReadTask`, `NoteChange`, `TaskChange` con le azioni che chiedono (`Needs`) e i loro difetti (`Fault`); `ChangeTask`, `CompleteTask`, `FollowParent`, `ReopenTask`; `Recurrence.Next` e `Habit.Completed`, portate dall'app | fatto |
 
 ### `internal/httpapi` — il contratto
@@ -125,7 +129,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | File | Responsabilità | Stato |
 | --- | --- | --- |
 | `api.go` | `Store`, `Options`, `API`; `NewWithOptions` monta le route di ogni area e le intestazioni comuni; `/health` | fatto; `/v1/sync` e le immagini hanno una scadenza propria di 60 s |
-| `store.go` | Che cosa ogni area nuova chiede allo store: `SharingStore`, `ContentStore`, `VersionStore`, `BlobIndex` | fatto (interfacce) |
+| `store.go` | Che cosa ogni area nuova chiede allo store: `SharingStore`, `ContentStore`, `VersionStore`, `BlobIndex`, `KeyStore`, `AgentStore`, `GitHubStore` | fatto (interfacce) |
 | `respond.go` | Leggere un body JSON entro un limite; scrivere JSON ed errori; `refusals`: come ogni rifiuto del dominio diventa stato e codice | fatto |
 | `auth.go` | Bearer token, `authenticated`, forma di UUID e segreti | fatto |
 | `limit.go` | Limiti per IP e per route, posti per l'hashing delle password | fatto |
@@ -144,6 +148,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `agent.go` | `/v1/agent/…`: ciò che una chiave fa con progetti, note e task; parametri degli elenchi | fatto |
 | `mcp.go` | `POST /mcp`: il protocollo MCP (versioni, intestazioni, errori) e la chiamata di un tool, cioè del gestore di `agent.go` nello stesso processo | fatto |
 | `mcp_tools.go` | I tool: nome, descrizione, argomenti e route di ciascuno; le istruzioni per il modello | fatto |
+| `github.go`, `dto_github.go` | `/v1/github`: collegare un account GitHub, dove vanno le sue issue, un giro adesso, scollegare | fatto |
 | `openapi.go`, `openapi.json` | `GET /v1/api`: il contratto come documento OpenAPI 3.0, incorporato nel binario, con la versione del server | fatto |
 | `dto_keys.go` | DTO delle chiavi e dei record come li vede una chiave; `optional`, il campo assente, nullo o valorizzato; conversione verso `cloud.NoteChange` e `cloud.TaskChange` | fatto |
 
@@ -169,11 +174,12 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `blobs.go` | Quale space ha quale immagine; quota; immagini inutilizzate e impronte rilasciate; `missingBlobs`, `copyBlobRefs` | fatto |
 | `keys.go` | Le chiavi: `keyAccess` (chiave, permessi e membership letti nella transazione), `keyWrite` e `keyRead` (il confine di `tx.go` con una chiave al posto della sessione), creazione, elenco, modifica e revoca | fatto |
 | `agent.go` | Ciò che una chiave fa: letture filtrate e paginate; scritture che passano da `writeProject`, `writeNote`, `writeTask` e dalle eliminazioni della sync, poi da `settleLinks` | fatto |
+| `github.go` | Il collegamento a GitHub, per il suo account; per i giri, chi tocca (`TakeGitHubTurn`), i collegamenti fra issue e task e `SettleIssues`, che porta alle task ciò che un giro ha trovato con `writeTask` e `deleteTask` | fatto |
 | `devices.go` | Dispositivi registrati per le push | fatto |
 | `events.go` | `LISTEN/NOTIFY` e canali che svegliano SSE e FCM | fatto |
 | `migrate.go` | Applica le migrazioni in ordine, in transazione, con checksum | fatto |
 
-### `internal/blob`, `internal/push`, `internal/recovery`, `internal/mail`, `migrations`
+### `internal/blob`, `internal/push`, `internal/recovery`, `internal/mail`, `internal/github`, `migrations`
 
 | File | Responsabilità | Stato |
 | --- | --- | --- |
@@ -183,8 +189,11 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `internal/recovery/recovery.go` | `Links`: la coda delle richieste (`Ask`), un messaggio alla volta (`Run`), tre tentativi; il testo del messaggio | fatto |
 | `internal/recovery/message.html` | Il messaggio in HTML, con l'icona presa da `PUBLIC_URL/icons/icon-192.png` (app web) | fatto |
 | `internal/mail/smtp.go` | `SMTP`: un messaggio di testo e HTML via SMTP, con STARTTLS o TLS dal primo byte; `off` solo senza password | fatto |
+| `internal/github/client.go` | Le richieste a GitHub, e quali rifiuti sono definitivi | fatto |
+| `internal/github/seal.go` | I token cifrati con `GITHUB_TOKEN_KEY`, legati al loro account | fatto |
+| `internal/github/sync.go` | `Sync`: il codice per collegarsi (`Code`), i giri (`Run`): token rinnovati, elenco, issue chieste una per una, che cosa dire a GitHub | fatto |
 | `internal/webapp/webapp.go` | `New`: la build di Pallino Web (`WEB_DIR`), file com'è e `index.html` per ogni altro percorso, cache e intestazioni, niente file nascosti; `Routes`: `/v1/` e `/health/` all'API, il resto all'app | fatto |
-| `migrations/*.sql` | Lo schema, una migrazione per file, incorporate nel binario | fatto fino a `018` |
+| `migrations/*.sql` | Lo schema, una migrazione per file, incorporate nel binario | fatto fino a `019` |
 
 ## 4. Due modi di chiamare lo store
 
@@ -359,7 +368,30 @@ Il contratto è in [API.md](API.md#chiavi-api); qui le responsabilità. Su di es
   campo nuovo di un DTO senza il suo argomento fa fallire `TestToolsAreTheRoutesOfAKey`. Tool e istruzioni derivano da
   pallino-mcp di Alessandro Gorla (`THIRD_PARTY_NOTICES.md`).
 
-## 13. Limiti di questa versione
+## 13. Issue di GitHub
+
+Il contratto è in [API.md](API.md#issue-di-github), la GitHub App in [DEPLOY.md](DEPLOY.md#github).
+
+- **Un client in più, sul server.** `internal/github` fa per l'account ciò che farebbe un dispositivo: legge da GitHub, e
+  `SettleIssues` scrive con `writeTask` e `deleteTask`, come `agent.go`. Telefoni e web ricevono task normali; `data` non
+  ha un campo per la issue.
+- **Tre stati, non due.** `github_issues` (migrazione `019`) tiene titolo e stato su cui i due lati erano d'accordo. Il
+  confronto con quello dice chi si è mosso: `IssueLink.Settle` se è stata la issue, `IssueLink.Ahead` se è stata la
+  task. Sono funzioni pure di `cloud`, e il loro test è la tabella del contratto.
+- **Nessuna chiamata sotto il lock.** Un giro parla con GitHub senza transazioni aperte, poi scrive a blocchi di 100
+  issue. Sotto il lock task e collegamenti si rileggono e `Settle` decide su ciò che sono adesso: una task completata nel
+  frattempo resta completata, e GitHub lo sa al giro dopo.
+- **Un giro alla volta per account.** `TakeGitHubTurn` prende il collegamento fino a `claimed_until`, che dà anche il nome al
+  giro: ogni sua scrittura vale solo se il collegamento lo ha ancora. Serve perché il refresh token di GitHub si consuma: due
+  processi che lo usano insieme si scollegano a vicenda.
+- **Quando.** Ogni cinque minuti, quando l'account lo chiede, e due secondi dopo una modifica (`Changes`, come le push) se una
+  task ha qualcosa da dire. Dopo un errore si aspetta il giro successivo.
+- **L'elenco propone, la issue decide.** `GET /issues` dà solo le aperte e può essere in ritardo di qualche istante: basta per
+  una issue nuova o un titolo. Una issue che manca, o che risulta riaperta, si chiede da sola prima di toccare la task.
+- **I token** sono gli unici segreti che il server deve rileggere: AES-256-GCM con `GITHUB_TOKEN_KEY`, che non sta nel database, e
+  l'account come dato autenticato. Nei log vanno stato e motivo di un errore, mai un token né il nome di un repository.
+
+## 14. Limiti di questa versione
 
 - Un solo owner per space, che non cambia: nessun trasferimento di proprietà.
 - Membri con account sullo stesso server: nessun ospite senza account, nessuna federazione fra server.
@@ -368,5 +400,6 @@ Il contratto è in [API.md](API.md#chiavi-api); qui le responsabilità. Su di es
 - L'ordine manuale di task e note, il cestino, le preferenze, i luoghi e le persone senza account restano per
   dispositivo.
 - Nessuna potatura delle tombstone, nessuna compressione, nessuna cifratura end-to-end.
+- Da GitHub arrivano le sole issue assegnate: non quelle dei Projects, e non le sotto-issue come sottotask.
 - L'indirizzo email non è verificato: chi si registra con uno sbagliato non recupera la password. Prima di
   più repliche esposte configurare limiti condivisi all'edge: quelli applicativi sono per processo e IP remoto.

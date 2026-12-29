@@ -38,7 +38,7 @@ nessun segreto della macchina.
 | `.doco-cd.yml` (nella root del repository) | letto da doco-cd su `main` | Il deploy: nome del progetto, `cloud/deploy` come cartella, il file d'ambiente della macchina, il timeout |
 | `deploy/compose.yaml` | eseguito da doco-cd | Lo stack della release: `migrate` e l'API con l'immagine della versione, sul database di Neon, e `web` con quella di Pallino Web della stessa versione. Non compila niente |
 | `doco-cd/compose.yaml` | nel repository infra | doco-cd stesso: la voce di pallino nel `POLL_CONFIG`, il token, il login a ghcr.io, il file d'ambiente |
-| `deploy/pallino.env.example` | `/etc/pallino/pallino.env` sulla macchina | I valori fuori da git: le due stringhe di Neon, `PUBLIC_URL`, `REGISTRATION_MODE`, FCM, email |
+| `deploy/pallino.env.example` | `/etc/pallino/pallino.env` sulla macchina | I valori fuori da git: le due stringhe di Neon, `PUBLIC_URL`, `REGISTRATION_MODE`, FCM, email, GitHub |
 | `.github/release-db.compose.yaml` (nella root) | solo in CI | Un PostgreSQL per provare `deploy/compose.yaml` senza Neon. doco-cd non lo legge |
 
 Il progetto Compose si chiama `pallino-cloud-release`, diverso da quello di `compose.yaml` (`pallino-cloud`): sulla
@@ -66,7 +66,7 @@ già sulla macchina, avviato una volta con il `bootstrap.sh` del repository infr
    ha `-pooler`), `DIRECT_DATABASE_URL` con il pooling spento. La seconda serve alle migrazioni e a
    `LISTEN/NOTIFY`, che il pooler non fa passare: senza, i telefoni non ricevono gli avvisi delle modifiche. Per FCM
    metti il JSON in `/etc/pallino/secrets` e imposta `FCM_CREDENTIALS_FILE=/run/secrets/<nome>.json`. Per le email
-   vedi «Email».
+   vedi «Email», per le issue di GitHub «GitHub».
 
    Il database della release non è quello del server di sviluppo: `dev` riceve le migrazioni prima di una release,
    gli account di prova finirebbero fra quelli veri, e le immagini delle note di un server non sono sul disco
@@ -202,6 +202,41 @@ spam.
 
 Il link apre `/reset` dell'app web: `x-web-image` deve nominare un'immagine che ha quella pagina («App web»), o si apre
 l'app senza poter scegliere la password. **Le due cose vanno nella stessa release.**
+
+## GitHub
+
+Le issue di GitHub assegnate a chi collega il suo account diventano task (API.md, «Issue di GitHub»). Serve una **GitHub App**
+tua, che chi usa il server autorizza: senza, il server non ha quelle route e le app non offrono il collegamento. Non serve che
+GitHub raggiunga la macchina: è il server a chiedere, ogni cinque minuti per account collegato e dopo ogni modifica.
+
+1. Registra l'App ([New GitHub App](https://github.com/settings/apps/new)):
+   - **GitHub App name**: il nome che vede chi autorizza, per esempio «Pallino di casa». Deve essere unico su GitHub.
+   - **Homepage URL**: `PUBLIC_URL`.
+   - **Enable Device Flow**: acceso. È il modo in cui ci si collega.
+   - **Expire user authorization tokens**: lascialo acceso.
+   - **Webhook → Active**: spento.
+   - **Repository permissions → Issues**: *Read and write*. Nessun altro permesso (*Metadata* si aggiunge da sé).
+   - **Where can this GitHub App be installed?**: *Only on this account* se sul server ci sei solo tu e le issue sono di
+     repository tuoi; altrimenti *Any account*, per le organizzazioni e per gli account di altri.
+2. In `/etc/pallino/pallino.env`:
+
+   ```bash
+   GITHUB_CLIENT_ID=<Client ID, nella pagina dell'App>
+   GITHUB_APP_SLUG=<il nome nell'indirizzo: github.com/apps/…>
+   GITHUB_TOKEN_KEY=<openssl rand -base64 32>
+   ```
+
+   Il *client secret* non serve: non crearlo.
+3. Riavvia doco-cd («Cambiare `pallino.env`»): `/v1/capabilities` risponde `"github":true`, e nelle app «Connections» offre
+   GitHub.
+4. Ognuno si collega dalla propria app, scrive il codice su GitHub e **installa** l'App sull'account o
+   sull'organizzazione che ha i repository («Choose repositories»). In un'organizzazione può servire il sì di un owner.
+
+`GITHUB_TOKEN_KEY` cifra i token nel database (AES-256-GCM), così un suo backup da solo non apre l'account GitHub di nessuno.
+Tienila fuori dai backup del database. Se la perdi o la cambi, chi era collegato rifà il collegamento e ritrova le sue task.
+
+Scollegare cancella i token dal server. L'autorizzazione resta nell'elenco di GitHub finché la persona non la toglie da
+[Settings → Applications](https://github.com/settings/apps/authorizations).
 
 ## Cambiare `pallino.env`
 

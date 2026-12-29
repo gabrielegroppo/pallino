@@ -22,6 +22,14 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- GitHub issues as tasks. An account connects GitHub (`GET`, `POST`, `PATCH`, `DELETE /v1/github`,
+  `POST /v1/github/sync`) by typing a code there, and the open issues assigned to it become tasks of a space it is alone
+  in. Closing or reopening works both ways and the title follows GitHub; date, priority and the rest of the task are
+  Pallino's alone. It needs a GitHub App of yours: `GITHUB_CLIENT_ID`, `GITHUB_APP_SLUG` and `GITHUB_TOKEN_KEY`
+  (`cloud/docs/DEPLOY.md`, "GitHub"). Without them nothing changes, and `github` in `GET /v1/capabilities` is false.
+
 ## [0.28.0] - 2026-12-26
 
 ### Breaking

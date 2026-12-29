@@ -819,6 +819,21 @@ Gli **space** sono sincronizzati con l'account: nome, colore e prompt.
   appena creata, fuori da screenshot e app recenti; si copia negli appunti come dato sensibile e non resta né sul
   telefono né sul server, che ne tiene solo l'impronta. I permessi su space che non sono su questo telefono restano
   come sono; *Revoke key* la spegne dalla richiesta successiva.
+- Le **issue di GitHub** aperte e assegnate a te diventano task: dalle tue iniziali → *Connections* → *GitHub*, con un
+  server che ha una GitHub App. *Connect GitHub* dà un codice da scrivere su GitHub (*Copy and open GitHub* lo copia e
+  apre la pagina), poi si scelgono lì i repository le cui issue possono arrivare. Sul telefono e sul web è uguale, e basta
+  farlo una volta: è il server che guarda GitHub, ogni cinque minuti o con *Look now*.
+  - **Il titolo è di GitHub, la data e la priorità sono di Pallino.** Se la issue cambia titolo, lo cambia anche la task;
+    rinominare la task non rinomina la issue. Giorno, ora, priorità, promemoria, progetto e sottotask non vanno su GitHub, e da
+    lì non arrivano corpo, commenti ed etichette.
+  - **Si chiude da tutte e due le parti**: completare la task chiude la issue a tuo nome, chiudere la issue completa la task;
+    lo stesso per riaprirla. Una task ricorrente, completata, passa alla data dopo e lascia aperta la issue.
+  - Le issue nuove vanno in uno space tuo **dove non c'è nessun altro**, e se vuoi in un suo progetto: in uno condiviso tutti
+    leggerebbero i titoli dei repository privati. Le task già create si possono spostare dove si vuole.
+  - Eliminare la task non tocca GitHub, e la issue non torna. Se la issue non è più tua la task non la segue più, e sparisce se
+    non l'avevi mai toccata. *Disconnect…* lascia le task dove sono.
+  - La descrizione della task è l'indirizzo della issue, che si apre con un tocco: vale per ogni task con un indirizzo web
+    nella descrizione (`TaskLink` nel core).
 - Ordine degli space e delle task, persone senza account e luoghi restano sul telefono.
 - *Erase all data* e il ripristino di un backup riguardano solo il telefono: non eliminano space sull'account. Al
   sync successivo gli space dell'account tornano e si uniscono per nome a quelli del telefono.

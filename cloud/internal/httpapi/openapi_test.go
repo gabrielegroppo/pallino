@@ -114,7 +114,7 @@ func TestOpenAPIHasTheFieldsOfTheDTOs(t *testing.T) {
 		"NoteTextInput": noteTextInput{}, "NoteInput": noteInput{}, "TaskInput": taskInput{}, "DeletionInput": deletionInput{}, "SyncRequest": roundRequest{},
 		"KeyGrant": keyGrantDTO{}, "KeyCreateRequest": createKeyRequest{}, "KeyUpdateRequest": updateKeyRequest{}, "AgentProjectCreate": agentProjectRequest{},
 		"AgentProjectRename": agentProjectRequest{}, "AgentNoteCreate": agentNoteCreate{}, "AgentNotePatch": agentNotePatch{}, "Recurrence": agentRecurrenceDTO{},
-		"AgentTaskCreate": agentTaskFields{}, "AgentTaskPatch": agentTaskPatch{},
+		"AgentTaskCreate": agentTaskFields{}, "AgentTaskPatch": agentTaskPatch{}, "GitHubPlace": gitHubPlaceRequest{},
 	}
 	// Fields a DTO shared by two routes has for the other one: they are accepted, and not read.
 	unread := map[string]string{"SpaceCreate": "version", "AgentProjectCreate": "revision"}
@@ -126,6 +126,7 @@ func TestOpenAPIHasTheFieldsOfTheDTOs(t *testing.T) {
 		"Deletion": deletionDTO{}, "Outcome": roundOutcomeDTO{}, "SyncResponse": roundResponse{}, "VersionAuthor": versionAuthorDTO{}, "NoteVersion": noteVersionDTO{},
 		"RestoredNote": restoredNoteDTO{}, "Key": keyDTO{}, "KeyCreated": keyCreatedDTO{}, "AgentMember": agentMemberDTO{}, "AgentSpace": agentSpaceDTO{},
 		"AgentProject": agentProjectDTO{}, "AgentNote": agentNoteDTO{}, "Habit": agentHabitDTO{}, "AgentTask": agentTaskDTO{},
+		"GitHub": gitHubDTO{}, "GitHubConnection": gitHubConnectionDTO{},
 	}
 	// No DTO of their own: the error, the health checks, a listing's wrapper, the push token.
 	bare := []string{"Error", "Live", "Ready", "AgentSpaces", "AgentProjects", "AgentNotes", "AgentTasks", "DeviceRequest"}

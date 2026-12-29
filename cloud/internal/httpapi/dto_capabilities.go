@@ -8,9 +8,12 @@ type capabilitiesDTO struct {
 	PushProjectID string `json:"push_project_id"`
 	// PasswordReset is true when the server can send the link of who forgot their password (SMTP_HOST). An earlier
 	// server has no such field, and no such route.
-	PasswordReset bool                 `json:"password_reset"`
-	Sync          syncCapabilitiesDTO  `json:"sync"`
-	Agent         agentCapabilitiesDTO `json:"agent"`
+	PasswordReset bool `json:"password_reset"`
+	// GitHub is true when the server has a GitHub App (GITHUB_CLIENT_ID). An earlier server has no such field, and no
+	// such routes.
+	GitHub bool                 `json:"github"`
+	Sync   syncCapabilitiesDTO  `json:"sync"`
+	Agent  agentCapabilitiesDTO `json:"agent"`
 }
 
 // agentCapabilitiesDTO: API keys and what they may be granted (docs/API.md, "Chiavi API"). A server without it has

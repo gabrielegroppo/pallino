@@ -32,6 +32,7 @@ di uno dei due: va corretto, non interpretato.
 | `POST`, `GET /v1/keys`; `PATCH`, `DELETE /v1/keys/{key}` | Chiavi API dell'account, con la sessione | fatto |
 | `GET /v1/agent/spaces`; `GET`, `POST /v1/agent/spaces/{space}/projects`, `…/notes`, `…/tasks` | Ciò che una chiave raggiunge; elenchi e creazioni | fatto |
 | `PATCH`, `DELETE /v1/agent/projects/{project}`; `GET`, `PATCH`, `DELETE /v1/agent/notes/{note}`, `/v1/agent/tasks/{task}` | Un record, con una chiave | fatto |
+| `GET`, `POST`, `PATCH`, `DELETE /v1/github`; `POST /v1/github/sync` | [Issue di GitHub](#issue-di-github) assegnate a chi collega il suo account, come task | fatto |
 | `POST /mcp` | Server MCP: ciò che fa una chiave, come tool per un client di intelligenza artificiale | fatto |
 | `GET` ogni altro percorso (`/`, `/tasks`, `/invite`, `/reset`…) | L'app web, se il server ha `WEB_DIR` (README, «App web»); altrimenti `404` | fatto |
 
@@ -64,6 +65,8 @@ di uno dei due: va corretto, non interpretato.
 | 409 | `space_full` | Troppi membri o troppi inviti in attesa |
 | 409 | `reset_required` | Il cursore appartiene a un'altra storia: vedi [Reset](#reset). Porta anche `epoch` |
 | 409 | `too_many_keys` | L'account ha già 20 chiavi API |
+| 409 | `already_connected` | L'account è già collegato a [GitHub](#issue-di-github) |
+| 409 | `space_shared` | Le issue di [GitHub](#issue-di-github) vanno in uno space con un solo membro |
 | 409 | `name_taken` | Una chiave crea o rinomina un progetto sul nome di un altro progetto dello space |
 | 410 | `gone` | Invito scaduto, usato o revocato; link di una password dimenticata scaduto, usato o superato |
 | 411 | `length_required` | Immagine caricata senza `Content-Length` |
@@ -73,6 +76,7 @@ di uno dei due: va corretto, non interpretato.
 | 429 | `rate_limited` | Troppe richieste; `Retry-After: 60` |
 | 501 | `not_implemented` | Route dichiarata e non ancora scritta |
 | 503 | `disabled`, `push_disabled`, `not_ready` | Funzione non configurata; database non pronto |
+| 503 | `github_unavailable` | GitHub non risponde o rifiuta la richiesta del server |
 
 ## Account e rinnovo
 
@@ -909,6 +913,76 @@ Un testo di nota che una chiave sostituisce diventa **sempre** una versione (`ov
 in cui l'autore che continua a scrivere non ne accumula: un programma che riscrive una nota non è il suo autore che
 sta ancora scrivendo.
 
+## Issue di GitHub
+
+Le issue **aperte e assegnate a chi collega il suo account GitHub** diventano task in uno space scelto da lui. Tutto
+avviene sul server: per un client sono task come le altre, e questa sezione gli serve solo per collegare, spostare e
+scollegare. C'è solo se il server ha una GitHub App (`github` in [`/v1/capabilities`](#capacità); DEPLOY.md,
+«GitHub»); altrimenti ogni route qui sotto risponde `503 disabled`.
+
+| Metodo e percorso | Comportamento |
+| --- | --- |
+| `GET /v1/github` | `200 {"connection": …}`: il collegamento dell'account, o `null` |
+| `POST /v1/github` | `{"space_id","project_id"}`; `201` con il collegamento in attesa e il codice da scrivere su GitHub |
+| `PATCH /v1/github` | `{"space_id","project_id"}`: dove vanno le issue nuove; `200` con il collegamento. Le task già create restano dove sono |
+| `POST /v1/github/sync` | Un giro adesso, senza aspettare il prossimo; `202` |
+| `DELETE /v1/github` | Scollega: `204`. Le task restano, e non seguono più le loro issue |
+
+```json
+{"connection": {
+  "state": "pending", "problem": null,
+  "user_code": "WDJB-MJHT", "verification_url": "https://github.com/login/device", "code_expires_at": "…",
+  "login": null, "space_id": "…", "project_id": null,
+  "installed": false, "install_url": "https://github.com/apps/pallino/installations/new",
+  "issues": 0, "synced_at": null
+}}
+```
+
+### Collegare
+
+Con il *device flow* di GitHub: il client mostra `user_code` e apre `verification_url`, dove la persona lo scrive e
+autorizza. Intanto il client rilegge `GET /v1/github` ogni pochi secondi. Nessun indirizzo di ritorno, quindi è lo
+stesso su telefono, web e server di casa.
+
+- `state` è `pending` finché il codice aspetta, `active` quando l'account è collegato, `ended` quando non lo è più, e
+  `problem` dice perché: `code_expired` (15 minuti senza autorizzare), `denied` (rifiutato su GitHub), `signed_out`
+  (GitHub non accetta più le credenziali: autorizzazione tolta, o sei mesi senza un giro). Da `ended` si ricomincia con `POST`.
+- `user_code`, `verification_url` e `code_expires_at` ci sono solo in `pending`. `POST` mentre un codice aspetta
+  ancora cambia solo la destinazione e risponde lo stesso codice. Su un account già collegato: `409 already_connected`.
+- `login` è lo username GitHub. `installed` è falso finché la GitHub App non è installata da nessuna parte: `install_url`
+  è la pagina dove la persona sceglie i repository. Una issue di un repository senza la App può non arrivare.
+- `problem` di un collegamento `active` è `unreachable` quando l'ultimo giro non è riuscito: il server riprova da sé.
+- `issues` è quante task aperte seguono una issue; `synced_at` l'ultimo giro riuscito.
+
+### Dove vanno
+
+- `space_id`: uno space di cui l'account è membro (`404` altrimenti) e in cui è **solo** (`409 space_shared`): in uno
+  space condiviso tutti leggerebbero i titoli delle issue di repository privati, e chiunque le chiuderebbe a suo nome.
+  `project_id`: facoltativo, un progetto di quello space (`400 invalid_input`, `field` `project_id`).
+- Se lo space sparisce o viene condiviso, `space_id` torna `null` e le issue nuove aspettano una destinazione. Le task
+  già create continuano a seguire le loro issue ovunque vengano spostate, finché l'account è membro di quello space.
+
+### Che cosa si sincronizza
+
+| Che cosa succede | Che cosa fa il server |
+| --- | --- |
+| Una issue aperta è assegnata a te | Crea una task: `title` è il titolo della issue, `desc` il suo indirizzo |
+| Il titolo della issue cambia | Cambia il titolo della task |
+| La issue viene chiusa, o riaperta | Completa la task, o la rimette da fare. Una task ricorrente smette di ripetersi |
+| Completi la task, o la rimetti da fare | Chiude la issue (`completed`), o la riapre, a tuo nome |
+| La issue non è più assegnata a te | La task non la segue più. Se nessuno l'ha mai toccata, sparisce |
+| Elimini la task | Niente su GitHub, e la issue non torna |
+| La issue non si vede più (eliminata, repository non più accessibile) | Niente: la task resta com'è |
+
+- **Il resto è solo di Pallino**: giorno, ora, priorità, durata, promemoria, descrizione, progetto, sottotask. Rinominare la
+  task non rinomina la issue. Corpo, commenti, etichette e milestone della issue non arrivano. Le pull request non contano.
+- **Non ci sono conflitti**: il server ricorda l'ultimo stato su cui i due lati erano d'accordo, e si muove solo il lato
+  rimasto indietro. Completare una **ricorrente** in Pallino la porta alla data successiva, e la issue resta aperta.
+- Se GitHub rifiuta di chiudere una issue (chi non può gestire le issue di quel repository), la task resta completata e la
+  issue aperta: il server non insiste.
+- Da GitHub a Pallino passano al più cinque minuti; da Pallino a GitHub pochi secondi. Al più 1000 issue aperte.
+- Le [chiavi API](#chiavi-api) non aprono queste route.
+
 ## Server MCP
 
 `POST /mcp`, con una chiave API: un client di intelligenza artificiale (Claude Code, claude.ai…) usa Pallino con il
@@ -951,6 +1025,7 @@ sta ancora scrivendo.
 {
   "push_project_id": "",
   "password_reset": true,
+  "github": true,
   "sync": {
     "protocol": 2, "kinds": ["project", "note", "task"], "sharing": true, "versions": true, "blobs": true,
     "project_icons": true, "space_looks": true,
@@ -981,6 +1056,8 @@ sta ancora scrivendo.
 - `push_project_id` è vuoto se FCM non è configurato.
 - `password_reset` è vero quando il server manda email (`SMTP_HOST`): solo allora il client offre di recuperare una
   [password dimenticata](#password-dimenticata). Un server senza il campo non ha quelle route.
+- `github` è vero quando il server ha una GitHub App: solo allora il client offre di collegare le
+  [issue di GitHub](#issue-di-github). Un server senza il campo non ha quelle route.
 - `agent`: le [chiavi API](#chiavi-api). `keys` è quante ne può avere un account, `page` quanti record al massimo
   dà un elenco, `actions` il vocabolario dei permessi per tipo, nell'ordine in cui mostrarli. Un server senza
   `agent` non ha chiavi.
@@ -1054,7 +1131,7 @@ non è una garanzia temporale.
 
 ## Limiti e operatività
 
-- Refresh: 20 richieste/minuto per IP. Route con Bearer: 300 richieste/minuto per IP, condivise. Registrazione,
+- Refresh e `POST /v1/github`: 20 richieste/minuto per IP, ognuna le sue. Route con Bearer: 300 richieste/minuto per IP, condivise. Registrazione,
   login, cambio password e scelta di una nuova da un link hanno il proprio limite; `POST /v1/auth/password/forgot` ne
   ha uno suo, di 20 richieste/minuto per IP. Tutti i limiti sono per processo; `429` include `Retry-After: 60`.
 - Scadenze: 10 secondi per richiesta; 60 secondi per `/v1/sync` e per le immagini.

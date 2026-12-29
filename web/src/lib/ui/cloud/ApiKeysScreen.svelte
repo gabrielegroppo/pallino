@@ -8,11 +8,12 @@
 	import Icon from '$lib/ui/components/Icon.svelte';
 	import { shell } from '$lib/ui/context';
 	import Page from '$lib/ui/shell/Page.svelte';
+	import GitHubSection from './GitHubSection.svelte';
 
 	/**
 	 * The API keys of the Pallino Cloud account (the app's ui/keys/ApiKeysScreen.kt): listed, made with what each may do
 	 * space by space, its secret shown once, renamed, changed and revoked. Making a key and changing what it may do ask
-	 * for the password again: a key outlives the session that makes it.
+	 * for the password again: a key outlives the session that makes it. Above them GitHub, where the server offers it.
 	 */
 	const { app, toast, vm: frame } = shell();
 	/** Whether there is an account to have keys: null while it isn't known. */
@@ -77,8 +78,11 @@
 		loading = false;
 	}
 
+	let gitHub = $state(false);
 	$effect(() => {
 		if (signedIn) void reload();
+		if (signedIn) void app.cloud.offersGitHub().then((yes) => (gitHub = yes));
+		else gitHub = false;
 	});
 
 	function edit(key: ApiKey | null) {
@@ -231,6 +235,10 @@
 				</div>
 			</form>
 		{:else}
+			{#if gitHub}
+				<GitHubSection />
+				<h2 class="next">API keys</h2>
+			{/if}
 			<p>For programs that act for you, such as an MCP server: each API key does only what you allow, space by space.</p>
 			{#if signedIn === false}
 				<p class="help">The keys are on the Pallino Cloud account: <a href="/profile">sign in</a> to make one.</p>
@@ -282,6 +290,9 @@
 	h2 {
 		margin: 0;
 		font-size: 22px;
+	}
+	.next {
+		margin-top: 18px;
 	}
 	p {
 		margin: 0;

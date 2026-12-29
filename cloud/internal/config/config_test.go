@@ -1,6 +1,8 @@
 package config
 
 import (
+	"encoding/base64"
+	"strings"
 	"testing"
 
 	"github.com/GabrieleGroppo/pallino/cloud/internal/mail"
@@ -129,6 +131,35 @@ func TestMail(t *testing.T) {
 	} {
 		if _, err := load(bad...); err == nil {
 			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+// GitHub is off without a GitHub App; with one, its name and the key of its tokens have to be there and make sense.
+func TestGitHub(t *testing.T) {
+	load := func(id, slug, key string) (Config, error) {
+		t.Helper()
+		t.Setenv("DATABASE_URL", "postgres://localhost/pallino")
+		t.Setenv("GITHUB_CLIENT_ID", id)
+		t.Setenv("GITHUB_APP_SLUG", slug)
+		t.Setenv("GITHUB_TOKEN_KEY", key)
+		return Load()
+	}
+	key := base64.StdEncoding.EncodeToString(make([]byte, 32))
+	if c, err := load("", "", ""); err != nil || c.GitHub.ClientID != "" {
+		t.Fatalf("GitHub without an App: %+v %v", c.GitHub, err)
+	}
+	if c, err := load("Iv23abc", "my-pallino", key); err != nil || c.GitHub.ClientID != "Iv23abc" || c.GitHub.Slug != "my-pallino" || len(c.GitHub.Key) != 32 {
+		t.Fatalf("not read: %+v %v", c.GitHub, err)
+	}
+	for _, bad := range [][3]string{
+		{"", "my-pallino", ""}, {"", "", key}, {"Iv23abc", "", key}, {"Iv23abc", "https://github.com/apps/my-pallino", key}, {"Iv23abc", "my-pallino", ""},
+		{"Iv23abc", "my-pallino", "not base64"}, {"Iv23abc", "my-pallino", base64.StdEncoding.EncodeToString(make([]byte, 16))},
+	} {
+		if _, err := load(bad[0], bad[1], bad[2]); err == nil {
+			t.Errorf("%q accepted", bad)
+		} else if bad[2] != "" && strings.Contains(err.Error(), bad[2]) {
+			t.Errorf("the key is in the error: %v", err)
 		}
 	}
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/GabrieleGroppo/pallino/cloud/internal/blob"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/config"
+	"github.com/GabrieleGroppo/pallino/cloud/internal/github"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/httpapi"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/mail"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/postgres"
@@ -72,6 +73,16 @@ func run(logger *slog.Logger) error {
 		if cfg.WebDir == "" {
 			logger.Warn("links for a new password open the web app: without WEB_DIR, PUBLIC_URL/reset has to be served by something else")
 		}
+	}
+	if cfg.GitHub.ClientID != "" {
+		rounds, err := github.New(cfg.GitHub, store, logger)
+		if err != nil {
+			return err
+		}
+		options.GitHub = rounds
+		done := make(chan struct{})
+		go func() { defer close(done); rounds.Run(ctx) }()
+		defer func() { stop(); <-done }()
 	}
 	var files *blob.Dir
 	if cfg.BlobDir != "" {

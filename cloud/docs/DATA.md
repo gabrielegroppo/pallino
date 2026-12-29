@@ -17,6 +17,9 @@ salva una task (`fitTask`, `updateTask`) o la completa (`completeOccurrence`, `R
 `HabitProgress.completed`). **Un cambiamento di questo documento, o di quelle regole dell'app, va portato anche lì**,
 con i suoi test in `internal/cloud/keys_test.go`.
 
+Lo stesso vale per le task fatte dalle [issue di GitHub](API.md#issue-di-github) (`internal/cloud/issue.go`): il server
+scrive `title`, `desc` e i campi del completamento, e lascia intatto il resto.
+
 ## Regole comuni
 
 - **`schema`** (intero) dice la versione di questo documento con cui `data` è stato scritto: oggi `1`.

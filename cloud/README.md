@@ -61,7 +61,8 @@ Per Neon impostare `DIRECT_DATABASE_URL` con la stringa non pooled: viene usata
 da migrazioni e listener `LISTEN/NOTIFY`.
 Senza questa variabile viene usata `DATABASE_URL` anche per queste operazioni.
 
-`SMTP_HOST` accende le email (vedi «Email»); senza, il server non ne manda.
+`SMTP_HOST` accende le email (vedi «Email»); senza, il server non ne manda. `GITHUB_CLIENT_ID` accende le issue di
+GitHub (vedi «GitHub»); senza, nessun account le può collegare.
 
 Per un server con registrazione disabilitata, dopo le migrazioni creare il primo
 account con il comando amministrativo; la password va letta da un file protetto
@@ -148,6 +149,18 @@ docker run --rm -p 1025:1025 -p 8025:8025 axllent/mailpit
 SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURITY=off MAIL_FROM=no-reply@localhost \
   WEB_DIR=../web/build go run ./cmd/api
 ```
+
+## GitHub
+
+Con una GitHub App le issue assegnate a chi collega il suo account diventano task, e completarle le chiude. Il contratto è
+in [docs/API.md](docs/API.md#issue-di-github); come si registra l'App, che funziona anche con un server in locale, in
+[docs/DEPLOY.md](docs/DEPLOY.md#github).
+
+| Variabile | Che cosa è |
+| --- | --- |
+| `GITHUB_CLIENT_ID` | Il Client ID dell'App. Vuota: niente issue, e `github` è falso in `/v1/capabilities` |
+| `GITHUB_APP_SLUG` | Il nome dell'App nel suo indirizzo, `github.com/apps/…` |
+| `GITHUB_TOKEN_KEY` | 32 byte in base64 (`openssl rand -base64 32`): cifra i token nel database |
 
 ## API v1
 

@@ -6,6 +6,7 @@ package me.pallino.data.sync
  * [blobs] whether it has spaces shared between accounts, the versions of a note's text and the pictures of notes.
  * [pushProjectId] is the Firebase project its pushes come from, empty without them. [agent] is null on a server
  * without API keys. [projectIcons] allows an icon key on project writes, independently of the protocol number.
+ * [gitHub]: it can make tasks of the GitHub issues assigned to the user.
  */
 data class ServerCapabilities(
     val protocol: Int = 1,
@@ -17,6 +18,7 @@ data class ServerCapabilities(
     val pushProjectId: String = "",
     val agent: AgentCapabilities? = null,
     val projectIcons: Boolean = false,
+    val gitHub: Boolean = false,
 )
 
 /**

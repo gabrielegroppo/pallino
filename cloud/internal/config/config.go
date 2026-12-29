@@ -1,12 +1,15 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"net"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 
+	"github.com/GabrieleGroppo/pallino/cloud/internal/github"
 	"github.com/GabrieleGroppo/pallino/cloud/internal/mail"
 )
 
@@ -29,6 +32,9 @@ type Config struct {
 	// SMTP_SECURITY) and their sender (MAIL_FROM). Without a host the server sends none, and a forgotten password
 	// can't be recovered.
 	Mail mail.Config
+	// GitHub is the GitHub App accounts connect with (GITHUB_CLIENT_ID, GITHUB_APP_SLUG) and the key its tokens are
+	// sealed with (GITHUB_TOKEN_KEY). Without a client ID the server has no GitHub issues.
+	GitHub github.Config
 }
 
 func Load() (Config, error) {
@@ -62,8 +68,33 @@ func Load() (Config, error) {
 		return c, errors.New("REGISTRATION_MODE must be open or disabled")
 	}
 	var err error
-	c.Mail, err = loadMail()
+	if c.Mail, err = loadMail(); err != nil {
+		return c, err
+	}
+	c.GitHub, err = loadGitHub()
 	return c, err
+}
+
+var slugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+// loadGitHub: the three go together, since a server that lost the key could not open what it kept with it.
+func loadGitHub() (github.Config, error) {
+	g := github.Config{ClientID: os.Getenv("GITHUB_CLIENT_ID"), Slug: os.Getenv("GITHUB_APP_SLUG")}
+	key := os.Getenv("GITHUB_TOKEN_KEY")
+	if g.ClientID == "" {
+		if g.Slug != "" || key != "" {
+			return github.Config{}, errors.New("GITHUB_CLIENT_ID is required with GITHUB_APP_SLUG and GITHUB_TOKEN_KEY")
+		}
+		return github.Config{}, nil
+	}
+	if !slugPattern.MatchString(g.Slug) {
+		return g, errors.New("GITHUB_APP_SLUG must be the name in the address of the GitHub App, github.com/apps/…")
+	}
+	var err error
+	if g.Key, err = base64.StdEncoding.DecodeString(key); err != nil || len(g.Key) != github.KeySize {
+		return g, errors.New("GITHUB_TOKEN_KEY must be 32 bytes in base64 (openssl rand -base64 32)")
+	}
+	return g, nil
 }
 
 // loadMail: port 587 and STARTTLS unless said otherwise; 465 and 2465 are the ports of TLS from the first byte.

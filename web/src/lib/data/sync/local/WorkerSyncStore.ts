@@ -1,7 +1,7 @@
 import type { BlobStorePort } from '$lib/data/blobs/BlobTransfer';
 import type { Database } from '$lib/data/local/Database';
 import type { SyncStorePort } from '../ContentSync';
-import type { SharedSpace, SyncState } from './SqliteSyncStore';
+import type { SharedProject, SharedSpace, SyncState } from './SqliteSyncStore';
 
 /*
  * The sync's store as the page reaches it: each call a message to the database worker, where SqliteSyncStore runs it
@@ -11,6 +11,7 @@ import type { SharedSpace, SyncState } from './SqliteSyncStore';
 export type WorkerSyncStore = SyncStorePort & {
 	state(): Promise<SyncState>;
 	sharing(): Promise<SharedSpace[]>;
+	sharedProjects(): Promise<SharedProject[]>;
 	forget(): Promise<void>;
 } & BlobStorePort;
 

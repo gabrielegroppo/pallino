@@ -12,10 +12,10 @@ TEST_DATABASE_URL='postgres://utente:password@localhost:5432/database?sslmode=di
 
 - Senza `TEST_DATABASE_URL` i test di `internal/httpapi` si saltano: **non** è un esito valido per consegnare una
   fase. Serve un PostgreSQL vero (16 o successivo); ogni test crea uno schema temporaneo e lo elimina.
-- Stato a oggi: 202 test passano (156 in `internal/httpapi`, 18 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
-  `internal/recovery`, 3 in `internal/webapp`, 13 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
-  il server MCP, l'icona dei progetti, quella di ciascuno per uno space e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 142 dei
-  156 di `internal/httpapi`: restano quelli che non aprono il database.
+- Stato a oggi: 216 test passano (162 in `internal/httpapi`, 21 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 4 in
+  `internal/github`, 3 in `internal/recovery`, 3 in `internal/webapp`, 14 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le
+  cinque fasi, le chiavi API, il server MCP, l'icona dei progetti, quella di ciascuno per uno space, la password dimenticata e le issue
+  di GitHub sono scritti. Senza `TEST_DATABASE_URL` si saltano 148 dei 162 di `internal/httpapi`: restano quelli che non aprono il database.
 - La CI esegue anche staticcheck (`go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`).
 - `TestNewDir` prova una directory che non si può scrivere solo se i test non girano come root: i permessi non
   fermano root.
@@ -27,6 +27,7 @@ TEST_DATABASE_URL='postgres://utente:password@localhost:5432/database?sslmode=di
 | `internal/cloud/*_test.go` | Le regole pure: chi vince un conflitto, che cosa rende un record non valido, la tabella dei permessi, il cursore di pagina. **Ogni caso di una regola sta qui**, in una tabella | no |
 | `internal/blob/*_test.go` | La directory delle immagini: scrittura atomica, verifiche, concorrenza | no |
 | `internal/mail/*_test.go`, `internal/recovery/*_test.go` | L'invio contro un server SMTP finto, sul loopback; il messaggio, i tentativi e la coda, con il tempo di `synctest` | no |
+| `internal/github/*_test.go` | I token cifrati; le risposte di GitHub, definitive o no; nessun token a un altro host | no |
 | `internal/httpapi/*_test.go` | Il contratto, da fuori: richieste HTTP vere contro un server vero su PostgreSQL vero. Provano che la regola applicata è quella giusta, e ciò che esiste solo con il database: autorizzazione, transazioni, revisioni, avvisi | sì |
 
 Non ci sono test di `internal/postgres` da solo, né store finti: un comportamento che non si vede dall'HTTP non è
@@ -298,6 +299,26 @@ riceve.
 | `mail.TestSendRefusesClear` | Senza STARTTLS offerto non parte nulla; una password con `off` è un errore |
 | `mail.TestSendChecksTheCertificate` | Un certificato che non è del server ferma l'invio |
 | `mail.TestSendInClear` | `off`, per Mailpit |
+
+### Issue di GitHub (14, scritti)
+
+Le issue assegnate come task, con la migrazione `019`. In `internal/httpapi/github_test.go` il server ha `github.Sync` vero e
+parla con un GitHub finto, via HTTP: consuma i token come quello vero, può sparire, rifiutare una modifica, dare un elenco in ritardo.
+Le task si cambiano con una chiave API, come farebbe un dispositivo. Un GitHub vero non è nei test: lo prova chi registra l'App.
+
+| Test | Che cosa prova |
+| --- | --- |
+| `TestGitHubConnects` | Rifiuti, codice, attesa, collegamento; nessun segreto leggibile nel database o nei log; scollegare e ricollegare senza doppioni |
+| `TestGitHubConnectionEnds` | Rifiutato, scaduto, revocato, e perché; token rinnovati; GitHub irraggiungibile non scollega |
+| `TestGitHubIssuesBecomeTasks` | Ciò che cambia su GitHub, riga per riga della tabella di API.md; un giro senza novità non scrive nulla |
+| `TestGitHubHearsOfTasks` | Ciò che cambia in Pallino: chiudere, riaprire, ricorrenti, un rifiuto chiesto una volta sola, eliminare e recuperare |
+| `TestGitHubIssuesGoWhereNobodyElseIs` | Solo uno space in cui si è soli; condiviso o eliminato, le issue nuove aspettano |
+| `TestGitHubNotConfigured` | Senza GitHub App `503 disabled` e `github` falso |
+| `cloud.TestIssueLinkSettles` | Chi dei due lati si muove, caso per caso |
+| `cloud.TestIssueTitle`, `cloud.TestCloseTask` | Il titolo di una task; una ricorrente finisce con la sua issue |
+| `github.TestSeal` | Un token si apre solo con la sua chiave e per il suo account |
+| `github.TestAnswers`, `github.TestRedirects`, `github.TestDescribe` | Rifiuti definitivi e passeggeri; un token non va a un altro host; un errore senza il nome del repository |
+| `config.TestGitHub` | Le tre variabili insieme, e valide |
 | `mail.TestSendGivesUp` | Un server che non risponde non trattiene l'invio |
 | `config.TestMail` | Le variabili, i loro default e gli errori |
 

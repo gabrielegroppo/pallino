@@ -62,6 +62,7 @@ func (a *API) capabilities() capabilitiesDTO {
 	return capabilitiesDTO{
 		PushProjectID: a.options.PushProjectID,
 		PasswordReset: a.options.PasswordLinks != nil,
+		GitHub:        a.options.GitHub != nil,
 		Sync: syncCapabilitiesDTO{
 			Protocol: 2, Kinds: kinds, Sharing: true, Versions: true, Blobs: a.options.Blobs != nil, ProjectIcons: true, SpaceLooks: true,
 			Limits: limitsDTO{

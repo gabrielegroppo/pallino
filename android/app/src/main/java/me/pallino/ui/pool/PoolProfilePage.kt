@@ -58,7 +58,7 @@ enum class UserPlace(internal val label: String, internal val icon: ImageVector,
         @Composable get() = when (this) {
             Spaces -> "Who you share with"
             Profile -> "Account, backup, looks"
-            Connections -> "API keys for other programs"
+            Connections -> "Other programs and services"
             About -> "Version ${appVersion()}"
         }
 }

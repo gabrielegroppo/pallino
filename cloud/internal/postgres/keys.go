@@ -71,15 +71,24 @@ func (s *Store) keyWrite(ctx context.Context, digest []byte, l cloud.Limits, fn 
 		key, err = keyAccess(ctx, tx, digest)
 		return cloud.Principal{UserID: key.UserID}, err
 	}, func(tx *sql.Tx, p cloud.Principal, w *writing) error {
-		var now time.Time
-		if err := tx.QueryRowContext(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+		st, err := newSyncState(ctx, tx, p.UserID, l, w)
+		if err != nil {
 			return err
 		}
-		st := &syncState{user: p.UserID, now: now.UTC().Truncate(time.Microsecond), limits: l, w: w, deletingSpaces: map[string]bool{}}
 		return fn(tx, st, key)
 	})
 	s.keyUsed(ctx, key.KeyID)
 	return err
+}
+
+// newSyncState is the state of a write that uses the functions of the synchronization without being a round of it: the
+// database's clock read once, the limits l, the write in progress.
+func newSyncState(ctx context.Context, tx *sql.Tx, user string, l cloud.Limits, w *writing) (*syncState, error) {
+	var now time.Time
+	if err := tx.QueryRowContext(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+		return nil, err
+	}
+	return &syncState{user: user, now: now.UTC().Truncate(time.Microsecond), limits: l, w: w, deletingSpaces: map[string]bool{}}, nil
 }
 
 // keyRead is read (tx.go) for a request of an API key.

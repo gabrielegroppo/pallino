@@ -6,6 +6,10 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+### Connections
+- The GitHub issues assigned to you become tasks: connect your account once.
+- Complete one and its issue is closed on GitHub, and the other way round.
+
 ### Tasks
 - A web address in a task's description opens with a tap.
 

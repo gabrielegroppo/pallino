@@ -224,6 +224,9 @@ fatto, le misure delle soglie, e dove il codice si discosta dal piano, con il pe
   e si tengono. Una che l'account non ha ancora è il suo spazio, «On its way from Pallino Cloud», richiesta ogni
   mezzo minuto mentre la nota è aperta. Le schede la dicono con le sue parole; la stampa mette quelle già mostrate.
 - **Chiavi API** (23 novembre): Profilo → Pallino Cloud → *API keys…*, come sul telefono (vedi «Pallino Cloud»).
+- **Issue di GitHub** (29 dicembre): *Connections* → *GitHub*, come sul telefono: le issue aperte assegnate a te sono task
+  (`docs/FEATURES.md`; il server fa tutto, `cloud/docs/API.md`, «Issue di GitHub»). Qui ci sono solo il collegamento
+  (`ui/cloud/GitHubSection.svelte`) e, in una task, il link che la sua descrizione contiene.
 - **Progetto di una nota** dal suo menu, fra quelli del suo spazio o nessuno.
 - **Ricerca**: Invio apre ciò che risponde alle parole scritte, anche appena digitate; prima, con la ricerca nel
   worker, poteva aprire un risultato delle parole di prima, o nessuno.

@@ -196,6 +196,7 @@ const SYNC_CALLS = new Set([
 	'pending',
 	'state',
 	'sharing',
+	'sharedProjects',
 	'reset',
 	'startKinds',
 	'declarePictures',

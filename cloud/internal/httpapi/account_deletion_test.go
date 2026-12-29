@@ -52,6 +52,14 @@ func TestDeleteAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// A GitHub account, with the task of an issue.
+	if _, err := f.store.DB.Exec(`INSERT INTO github_connections(user_id,state,secret) VALUES($1,'pending','x')`, owner.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.store.DB.Exec(`INSERT INTO github_issues(user_id,issue_id,repo,number,title,closed,task_id,task_revision) VALUES($1,1,'a/b',1,'x',false,gen_random_uuid(),1)`, owner.ID); err != nil {
+		t.Fatal(err)
+	}
+
 	// The password is asked again; a wrong one changes nothing.
 	refused := parse[map[string]map[string]string](t, f.call("POST", "/v1/users/me/delete", map[string]string{"password": "not the password at all"}, tokens.AccessToken, 401))
 	if refused["error"]["code"] != "invalid_credentials" {
@@ -74,6 +82,10 @@ func TestDeleteAccount(t *testing.T) {
 	var links int
 	if err := f.store.DB.QueryRow(`SELECT count(*) FROM password_resets`).Scan(&links); err != nil || links != 0 {
 		t.Fatalf("links for a new password left: %d %v", links, err)
+	}
+	var issues int
+	if err := f.store.DB.QueryRow(`SELECT (SELECT count(*) FROM github_connections)+(SELECT count(*) FROM github_issues)`).Scan(&issues); err != nil || issues != 0 {
+		t.Fatalf("GitHub left: %d %v", issues, err)
 	}
 	var users, spaces, memberships, tombstones, sessions, invitations, notes, tasks, blobs int
 	if err := f.store.DB.QueryRow(`SELECT (SELECT count(*) FROM users WHERE id=$1),(SELECT count(*) FROM spaces WHERE owner_id=$1),

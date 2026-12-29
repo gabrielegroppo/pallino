@@ -70,23 +70,24 @@ import me.pallino.ui.FilterChoices
 import me.pallino.ui.Pill
 import me.pallino.ui.common.EntryScope
 import me.pallino.ui.common.LocalMessages
+import me.pallino.ui.github.GitHubRoute
 import me.pallino.ui.pool.PageTitle
 import me.pallino.ui.theme.Ink
 import me.pallino.ui.theme.NeutralHeader
 
 @Composable
-fun ApiKeysRoute(factory: ViewModelProvider.Factory, onBack: () -> Unit) = EntryScope("keys") {
+fun ApiKeysRoute(factory: ViewModelProvider.Factory, gitHub: ViewModelProvider.Factory?, onBack: () -> Unit) = EntryScope("keys") {
     val viewModel: ApiKeysViewModel = viewModel(factory = factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ApiKeysScreen(state, viewModel::onAction, onBack)
+    ApiKeysScreen(state, viewModel::onAction, onBack) { gitHub?.let { GitHubRoute(it) } }
 }
 
 /**
- * Connections: the account's API keys, for programs that act for it (an MCP server, a script): the list, and a key being made or
- * changed with what it may do space by space. A key just made shows its secret once.
+ * Connections: GitHub ([gitHub]), then the account's API keys, for programs that act for it (an MCP server, a script): the list,
+ * and a key being made or changed with what it may do space by space. A key just made shows its secret once.
  */
 @Composable
-fun ApiKeysScreen(state: ApiKeysUiState, onAction: (ApiKeysAction) -> Unit, onBack: () -> Unit) {
+fun ApiKeysScreen(state: ApiKeysUiState, onAction: (ApiKeysAction) -> Unit, onBack: () -> Unit, gitHub: @Composable () -> Unit = {}) {
     val h = NeutralHeader
     val editor = state.editor
     BackHandler(enabled = editor != null) { onAction(ApiKeysAction.EditorClosed) }
@@ -123,6 +124,7 @@ fun ApiKeysScreen(state: ApiKeysUiState, onAction: (ApiKeysAction) -> Unit, onBa
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (editor == null) {
+                gitHub()
                 Text("API keys", color = Ink.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
                 Text(
                     "With a key another program, such as an MCP server or a script, reads and writes in Pallino for you, only where you let it.",

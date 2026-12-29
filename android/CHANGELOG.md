@@ -21,6 +21,10 @@ Tests, docs, refactors and CI get no line.
 
 ### Added
 
+- With Pallino Cloud, the open GitHub issues assigned to you become tasks. Connect GitHub in *Connections*, with a code to type
+  there, and choose which space and project they go to. Completing the task closes the issue, and closing the issue completes
+  the task; the title is GitHub's, dates and priorities stay in Pallino. It needs a server with a GitHub App: without one,
+  *Connections* is as before.
 - A task whose description has a web address has a link that opens it, on its page and on the card over the list.
 
 ## [0.35.0] - 2026-12-29

@@ -79,6 +79,8 @@ class AppContainer(
     blobScheduler: me.pallino.data.blobs.BlobScheduler? = null,
     /** The API keys of the Pallino Cloud account; none in tests that don't need them. */
     val keys: me.pallino.data.keys.ApiKeyRepository? = null,
+    /** The GitHub account whose issues become tasks of the Pallino Cloud account; none in tests that don't need it. */
+    val gitHub: me.pallino.data.github.GitHubRepository? = null,
     /** The phone's calendars, whose events Timeline shows; none in tests that don't need them. */
     val calendars: me.pallino.data.calendar.CalendarRepository? = null,
     /** What each version brings, and what was read of it; none in tests that don't need it. */

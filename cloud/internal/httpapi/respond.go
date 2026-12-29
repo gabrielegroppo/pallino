@@ -123,6 +123,9 @@ var refusals = []struct {
 	{cloud.ErrDisabled, 503, "disabled"},
 	{cloud.ErrTooManyKeys, 409, "too_many_keys"},
 	{cloud.ErrNameTaken, 409, "name_taken"},
+	{cloud.ErrAlreadyConnected, 409, "already_connected"},
+	{cloud.ErrSpaceShared, 409, "space_shared"},
+	{cloud.ErrGitHubUnavailable, 503, "github_unavailable"},
 	{cloud.ErrNotImplemented, 501, "not_implemented"},
 }
 

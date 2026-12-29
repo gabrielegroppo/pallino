@@ -46,6 +46,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_SECURITY: ${SMTP_SECURITY:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # GitHub issues (docs/DEPLOY.md, «GitHub»): empty, no account can connect.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+      GITHUB_TOKEN_KEY: ${GITHUB_TOKEN_KEY:-}
       BLOB_DIR: ${BLOB_DIR-/var/lib/pallino/blobs}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in /etc/pallino/pallino.env}
       # LISTEN/NOTIFY, which a pooler in transaction mode doesn't carry; empty, the API uses DATABASE_URL

@@ -119,6 +119,12 @@ export interface SharedSpace {
 	ownLook: boolean;
 }
 
+/** A project here, and the account's id for it. */
+export interface SharedProject {
+	projectId: string;
+	remoteId: string;
+}
+
 /** A look chosen here, as [LOOKS] keeps it. */
 interface KeptLook {
 	palette: number;
@@ -284,6 +290,14 @@ export class SqliteSyncStore {
 			owner: r.owner,
 			members: readMembers(r.members).filter((m) => m.role !== LEFT),
 			ownLook: looks && r.role === 'member'
+		}));
+	}
+
+	/** The projects here that are on the account: this browser's id, and the account's. */
+	sharedProjects(): SharedProject[] {
+		return this.all<ProjectSyncRow>('SELECT * FROM project_sync WHERE remote_id IS NOT NULL AND deleted_at IS NULL').map((r) => ({
+			projectId: r.project_id,
+			remoteId: r.remote_id!
 		}));
 	}
 

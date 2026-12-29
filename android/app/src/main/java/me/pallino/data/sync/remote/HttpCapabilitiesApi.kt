@@ -20,12 +20,13 @@ internal data class CapabilitiesDto(
     @SerialName("push_project_id") val pushProjectId: String = "",
     val sync: SyncCapabilitiesDto? = null,
     val agent: AgentCapabilitiesDto? = null,
+    @SerialName("github") val gitHub: Boolean = false,
 ) {
     fun toModel(): ServerCapabilities {
         val agent = agent?.toModel()
-        val s = sync ?: return ServerCapabilities(pushProjectId = pushProjectId, agent = agent)
+        val s = sync ?: return ServerCapabilities(pushProjectId = pushProjectId, agent = agent, gitHub = gitHub)
         return ServerCapabilities(s.protocol, s.kinds.toSet(), s.sharing, s.versions, s.blobs, s.limits.toModel(), pushProjectId, agent,
-            projectIcons = s.projectIcons)
+            projectIcons = s.projectIcons, gitHub = gitHub)
     }
 }
 

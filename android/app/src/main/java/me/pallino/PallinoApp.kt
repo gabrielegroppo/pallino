@@ -39,6 +39,9 @@ import me.pallino.data.sync.SyncScheduler
 import me.pallino.data.sync.local.RoomContentSyncStore
 import me.pallino.data.push.remote.FcmPushRegistrar
 import me.pallino.data.sharing.local.RoomSharingStore
+import me.pallino.data.github.local.RoomGitHubPlaces
+import me.pallino.data.github.remote.CloudGitHubRepository
+import me.pallino.data.github.remote.HttpGitHubApi
 import me.pallino.data.keys.local.RoomKeySpaces
 import me.pallino.data.keys.remote.CloudApiKeyRepository
 import me.pallino.data.keys.remote.HttpApiKeysApi
@@ -100,6 +103,7 @@ open class PallinoApp : Application(), androidx.work.Configuration.Provider {
         val sharing = CloudSharingRepository(session, HttpSharingApi(cloudHttp), RoomSharingStore(data), capabilities, contentSync)
         val versions = CloudNoteVersionRepository(session, HttpVersionsApi(cloudHttp), capabilities, contentSync)
         val keys = CloudApiKeyRepository(session, HttpApiKeysApi(cloudHttp), RoomKeySpaces(data), capabilities)
+        val gitHub = CloudGitHubRepository(session, HttpGitHubApi(cloudHttp), RoomGitHubPlaces(data), capabilities)
         val push = FcmPushRegistrar(this, session, capabilities, HttpDevicesApi(cloudHttp))
         val attachments = LocalAttachmentRepository(this, data)
         val blobScheduler = WorkBlobScheduler(this)
@@ -118,7 +122,7 @@ open class PallinoApp : Application(), androidx.work.Configuration.Provider {
         AppContainer(data, account, ai, CheckedAiKeyRepository(aiVaults, aiApis), contentSync = contentSync, sharing = sharing, noteVersions = versions, scheduler = syncScheduler, push = push, network = network.changes(), online = network.online(), drafts = FileCaptureDraftRepository(File(noBackupFilesDir, "add-draft.json")),
             noteCursors = FileNoteCursorRepository(File(noBackupFilesDir, "note-cursors.json")),
             noteModes = FileNoteModeRepository(File(noBackupFilesDir, "note-modes.json")),
-            attachments = attachments, blobs = blobs, blobScheduler = blobScheduler, keys = keys,
+            attachments = attachments, blobs = blobs, blobScheduler = blobScheduler, keys = keys, gitHub = gitHub,
             calendars = PhoneCalendarRepository(this),
             news = PhoneNewsRepository(this, File(noBackupFilesDir, "news-seen"))).also { c ->
             // before any work is queued again: what was queued under the old package's names

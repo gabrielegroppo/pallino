@@ -9,6 +9,8 @@ import type { Database } from '$lib/data/local/Database';
 import { LiveQuery } from '$lib/data/local/LiveQuery';
 import { VersionsApi, type NoteVersion } from '$lib/data/notes/remote/VersionsApi';
 import { BlobsApi } from '$lib/data/blobs/remote/BlobsApi';
+import type { GitHubConnection, GitHubPlace, GitHubProblem } from '$lib/data/github/GitHubConnection';
+import { GitHubApi, type GitHubDto, type GitHubPlaceDto } from '$lib/data/github/remote/GitHubApi';
 import { KEY_KINDS, type ApiKey, type KeyAccess, type KeyKind, type KeyOffer } from '$lib/data/keys/ApiKey';
 import { ApiKeysApi, type KeyDto, type KeyGrantDto } from '$lib/data/keys/remote/ApiKeysApi';
 import type { SettingsRepository } from '$lib/data/settings/SettingsRepository';
@@ -72,6 +74,38 @@ export interface CloudContainer {
 	/** Renames key [id] ([name]), or gives it [access] on the spaces here with the [password]; its other spaces stay. */
 	editKey(id: string, change: { name?: string; access?: KeyAccess; password?: string }): Promise<CloudResult<ApiKey>>;
 	revokeKey(id: string): Promise<CloudResult<void>>;
+	/** Whether the server can make tasks of GitHub's issues, and there is an account for it. */
+	offersGitHub(): Promise<boolean>;
+	/** The account's connection to GitHub, null without one. */
+	gitHub(): Promise<CloudResult<GitHubConnection | null>>;
+	/** Asks for the code to type on GitHub; the one still waiting, if there is. */
+	connectGitHub(place: GitHubPlace): Promise<CloudResult<GitHubConnection | null>>;
+	/** Sends new issues to [place]; the tasks already made stay where they are. */
+	moveGitHub(place: GitHubPlace): Promise<CloudResult<GitHubConnection | null>>;
+	/** Asks the server to look at GitHub now; what it finds comes with the sync. */
+	syncGitHub(): Promise<CloudResult<void>>;
+	/** The tasks stay, and no longer follow their issues. */
+	disconnectGitHub(): Promise<CloudResult<void>>;
+}
+
+const GITHUB_PROBLEMS: GitHubProblem[] = ['code_expired', 'denied', 'signed_out', 'unreachable'];
+
+/** [dto] with its space and project named as in this browser ([spaces], [projects]: the account's ids to this browser's). */
+function connectionFrom(dto: GitHubDto | null, spaces: Map<string, string>, projects: Map<string, string>): GitHubConnection | null {
+	if (!dto) return null;
+	const space = dto.space_id ? (spaces.get(dto.space_id.toLowerCase()) ?? null) : null;
+	return {
+		state: dto.state === 'pending' || dto.state === 'active' ? dto.state : 'ended',
+		problem: GITHUB_PROBLEMS.find((p) => p === dto.problem) ?? null,
+		code: dto.user_code && dto.verification_url ? { text: dto.user_code, url: dto.verification_url, expiresAt: dto.code_expires_at ?? '' } : null,
+		login: dto.login,
+		place: space ? { space, project: dto.project_id ? (projects.get(dto.project_id.toLowerCase()) ?? null) : null } : null,
+		elsewhere: dto.space_id != null && space == null,
+		installed: dto.installed,
+		installUrl: dto.install_url,
+		issues: dto.issues,
+		syncedAt: dto.synced_at
+	};
 }
 
 /** The kinds of the server's names that this app knows, in its order. */
@@ -106,6 +140,7 @@ export function cloudContainer(db: Database, settings: SettingsRepository, serve
 	const versionsApi = new VersionsApi();
 	const blobsApi = new BlobsApi();
 	const keysApi = new ApiKeysApi();
+	const gitHubApi = new GitHubApi();
 	/** The spaces here that are on the account: this browser's id to the account's, and back (in lower case). */
 	const onAccount = async () => {
 		const shared = await store.sharing();
@@ -123,7 +158,21 @@ export function cloudContainer(db: Database, settings: SettingsRepository, serve
 		}
 		return out;
 	};
-	const notOnAccount = failed<never>({ kind: 'rejected', status: 0, code: 'not_on_account', message: 'A space reaches your account at the next sync: try again in a moment.' });
+	/** The connection [r] answers, as this browser names its place. */
+	const connected = async (r: CloudResult<GitHubDto | null>): Promise<CloudResult<GitHubConnection | null>> => {
+		if (!r.ok) return r;
+		const [{ local }, projects] = await Promise.all([onAccount(), store.sharedProjects()]);
+		return ok(connectionFrom(r.value, local, new Map(projects.map((p) => [p.remoteId.toLowerCase(), p.projectId]))));
+	};
+	/** [place] as the account names it, sent with [call]. */
+	const sendPlace = async (place: GitHubPlace, call: (server: string, token: string, body: GitHubPlaceDto) => Promise<CloudResult<GitHubDto | null>>) => {
+		const [{ remote }, projects] = await Promise.all([onAccount(), store.sharedProjects()]);
+		const space = remote.get(place.space);
+		const project = place.project == null ? null : projects.find((p) => p.projectId === place.project)?.remoteId;
+		if (!space || project === undefined) return notOnAccount;
+		return connected(await session.authorized((sv, t) => call(sv, t, { space_id: space, project_id: project })));
+	};
+	const notOnAccount = failed<never>({ kind: 'rejected', status: 0, code: 'not_on_account', message: 'A space or a project reaches your account at the next sync: try again in a moment.' });
 	const session = new CloudSession(api, new LocalStorageVault(), browserLock);
 	const store = workerSyncStore(db);
 	let known: { server: string; value: ServerCapabilities } | null = null;
@@ -374,6 +423,12 @@ export function cloudContainer(db: Database, settings: SettingsRepository, serve
 			return r.ok ? ok(keyFrom(r.value, local)) : r;
 		},
 		revokeKey: (id) => session.authorized((sv, t) => keysApi.revoke(sv, t, id)),
+		offersGitHub: async () => session.account.kind === 'signedIn' && (await capabilities())?.github === true,
+		gitHub: async () => connected(await session.authorized((sv, t) => gitHubApi.get(sv, t))),
+		connectGitHub: (place) => sendPlace(place, (sv, t, body) => gitHubApi.connect(sv, t, body)),
+		moveGitHub: (place) => sendPlace(place, (sv, t, body) => gitHubApi.move(sv, t, body)),
+		syncGitHub: () => session.authorized((sv, t) => gitHubApi.syncNow(sv, t)),
+		disconnectGitHub: () => session.authorized((sv, t) => gitHubApi.disconnect(sv, t)),
 		async picture(spaceId, file) {
 			if (session.account.kind !== 'signedIn') return ok(null);
 			const caps = await capabilities();

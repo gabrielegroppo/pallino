@@ -36,6 +36,14 @@ var (
 	// ErrNameTaken: a project created or renamed by a key onto the name of another project of its space.
 	ErrNameTaken = errors.New("name_taken")
 
+	// GitHub issues.
+	// ErrAlreadyConnected: the account has an active GitHub connection.
+	ErrAlreadyConnected = errors.New("already_connected")
+	// ErrSpaceShared: issues only go to a space the account is alone in.
+	ErrSpaceShared = errors.New("space_shared")
+	// ErrGitHubUnavailable: GitHub does not answer, or refuses this server.
+	ErrGitHubUnavailable = errors.New("github_unavailable")
+
 	// ErrNotImplemented marks what the skeleton declares and nobody has written yet. No route may answer with it
 	// once its phase is done (docs/IMPLEMENTING.md).
 	ErrNotImplemented = errors.New("not_implemented")

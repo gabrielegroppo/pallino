@@ -124,7 +124,7 @@ lista o in Timeline, e le note) sulla stessa barra in basso. Viene dai punti 1, 
   una, spuntarla, modificarla o scollegarla. *Make task* lascia le righe selezionate nel testo. Le vecchie task
   incorporate restano leggibili e funzionanti. Dalla lista delle task, *Open note* riapre la nota collegata.
 - **Dalle iniziali** si apre la pagina di chi la usa: le task in numeri, quanto è fatto in ogni
-  spazio, gli spazi e le persone, il Profilo, *Connections* (le chiavi API, per altri programmi) e *About*, con la
+  spazio, gli spazi e le persone, il Profilo, *Connections* (GitHub e le chiavi API, per altri programmi e servizi) e *About*, con la
   versione e *What's new*. Non ci si arriva con il dito.
 - **Focus è un modo, non una pagina**: tirando giù a lungo la lista, con una vibrazione, resta solo quello che non può
   aspettare (urgente, scaduto o di oggi), con la revisione di oggi; × o Back ne escono.

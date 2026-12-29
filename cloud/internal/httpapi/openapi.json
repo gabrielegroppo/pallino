@@ -23,6 +23,7 @@
     {"name": "Immagini", "description": "I file delle note, per space, nominati dal loro SHA-256."},
     {"name": "Avvisi", "description": "SSE e push: dicono solo che qualcosa è cambiato."},
     {"name": "Chiavi API", "description": "Le chiavi dell'account, gestite con una sessione."},
+    {"name": "GitHub", "description": "Le issue assegnate a chi collega il suo account, come task."},
     {
       "name": "Con una chiave API",
       "description": "Ciò che un programma fa per l'account, entro i permessi della sua chiave."
@@ -1212,6 +1213,144 @@
         }
       }
     },
+    "/v1/github": {
+      "get": {
+        "tags": ["GitHub"],
+        "operationId": "gitHub",
+        "summary": "Il collegamento a GitHub",
+        "description": "Da rileggere ogni pochi secondi finché `state` è `pending`.",
+        "responses": {
+          "200": {
+            "description": "Il collegamento, o `null`.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GitHub"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "429": {"$ref": "#/components/responses/RateLimited"},
+          "503": {
+            "description": "`disabled`: il server non ha una GitHub App.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      },
+      "post": {
+        "tags": ["GitHub"],
+        "operationId": "connectGitHub",
+        "summary": "Collega un account GitHub",
+        "description": "La persona scrive `user_code` su `verification_url` e autorizza. Mentre un codice aspetta ancora, una nuova richiesta cambia solo la destinazione e risponde lo stesso codice.\n\nHa un limite di frequenza suo: 20 richieste al minuto per IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GitHubPlace"},
+              "example": {"space_id": "6f0c1f3e-0000-4000-8000-000000000001", "project_id": null}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Il collegamento in attesa, con il codice.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GitHub"}}}
+          },
+          "400": {
+            "description": "`invalid_json`; `invalid_input` con `field`: `space_id`, `project_id`.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {
+            "description": "`not_found`: uno space di cui l'account non è membro.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "409": {
+            "description": "`already_connected`; `space_shared`: lo space ha altri membri.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "413": {"$ref": "#/components/responses/BodyTooLarge"},
+          "415": {"$ref": "#/components/responses/NotJSON"},
+          "429": {"$ref": "#/components/responses/RateLimited"},
+          "503": {
+            "description": "`disabled`: il server non ha una GitHub App; `github_unavailable`: GitHub non risponde, o rifiuta la richiesta del server.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      },
+      "patch": {
+        "tags": ["GitHub"],
+        "operationId": "moveGitHub",
+        "summary": "Cambia dove vanno le issue nuove",
+        "description": "Le task già create restano dove sono.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GitHubPlace"},
+              "example": {"space_id": "6f0c1f3e-0000-4000-8000-000000000001", "project_id": null}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Il collegamento com'è ora.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GitHub"}}}
+          },
+          "400": {
+            "description": "`invalid_json`; `invalid_input` con `field`: `space_id`, `project_id`.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {
+            "description": "`not_found`: nessun collegamento, o uno space di cui l'account non è membro.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "409": {
+            "description": "`space_shared`: lo space ha altri membri.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "413": {"$ref": "#/components/responses/BodyTooLarge"},
+          "415": {"$ref": "#/components/responses/NotJSON"},
+          "429": {"$ref": "#/components/responses/RateLimited"},
+          "503": {
+            "description": "`disabled`: il server non ha una GitHub App.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      },
+      "delete": {
+        "tags": ["GitHub"],
+        "operationId": "disconnectGitHub",
+        "summary": "Scollega GitHub",
+        "description": "Le task restano, e non seguono più le loro issue.",
+        "responses": {
+          "204": {"description": "Fatto, anche senza un collegamento."},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "429": {"$ref": "#/components/responses/RateLimited"},
+          "503": {
+            "description": "`disabled`: il server non ha una GitHub App.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      }
+    },
+    "/v1/github/sync": {
+      "post": {
+        "tags": ["GitHub"],
+        "operationId": "syncGitHub",
+        "summary": "Un giro adesso",
+        "description": "Senza aspettare il prossimo. Ciò che cambia arriva con la sincronizzazione.",
+        "responses": {
+          "202": {"description": "Il giro comincia."},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {
+            "description": "`not_found`: nessun collegamento attivo.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "429": {"$ref": "#/components/responses/RateLimited"},
+          "503": {
+            "description": "`disabled`: il server non ha una GitHub App.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      }
+    },
     "/v1/agent/spaces": {
       "get": {
         "tags": ["Con una chiave API"],
@@ -2086,10 +2225,11 @@
             "example": ""
           },
           "password_reset": {"type": "boolean", "description": "Il server manda il link di chi ha dimenticato la password."},
+          "github": {"type": "boolean", "description": "Il server ha una GitHub App: le issue assegnate possono diventare task."},
           "sync": {"$ref": "#/components/schemas/SyncCapabilities"},
           "agent": {"$ref": "#/components/schemas/AgentCapabilities"}
         },
-        "required": ["push_project_id", "password_reset", "sync", "agent"]
+        "required": ["push_project_id", "password_reset", "github", "sync", "agent"]
       },
       "RegisterRequest": {
         "type": "object",
@@ -3150,6 +3290,86 @@
           }
         },
         "required": ["id", "name", "created_at", "expires_at", "last_used_at", "expired", "grants", "secret"]
+      },
+      "GitHubPlace": {
+        "type": "object",
+        "description": "Dove vanno le issue nuove.",
+        "properties": {
+          "space_id": {"type": "string", "format": "uuid", "description": "Uno space in cui l'account è solo."},
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Un progetto di quello space.",
+            "nullable": true
+          }
+        },
+        "required": ["space_id"],
+        "additionalProperties": false
+      },
+      "GitHub": {
+        "type": "object",
+        "properties": {"connection": {"$ref": "#/components/schemas/GitHubConnection"}},
+        "required": ["connection"]
+      },
+      "GitHubConnection": {
+        "type": "object",
+        "nullable": true,
+        "description": "`null` senza un collegamento.",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["pending", "active", "ended"],
+            "description": "`pending` finché il codice aspetta; da `ended` si ricomincia.",
+            "example": "active"
+          },
+          "problem": {
+            "type": "string",
+            "enum": ["code_expired", "denied", "signed_out", "unreachable", null],
+            "description": "Perché è `ended`: `code_expired`, `denied`, `signed_out`. `unreachable`: l'ultimo giro di un collegamento `active` non è riuscito.",
+            "nullable": true
+          },
+          "user_code": {
+            "type": "string",
+            "description": "Da scrivere su `verification_url`. Solo in `pending`, come i due campi che seguono.",
+            "nullable": true
+          },
+          "verification_url": {"type": "string", "nullable": true},
+          "code_expires_at": {"type": "string", "format": "date-time", "nullable": true},
+          "login": {"type": "string", "description": "Lo username GitHub.", "example": "ada", "nullable": true},
+          "space_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dove vanno le issue nuove; `null` se lo space non c'è più o ha altri membri.",
+            "nullable": true
+          },
+          "project_id": {"type": "string", "format": "uuid", "nullable": true},
+          "installed": {
+            "type": "boolean",
+            "description": "La GitHub App è installata su almeno un account che la persona raggiunge."
+          },
+          "install_url": {"type": "string", "description": "La pagina di GitHub dove scegliere i repository."},
+          "issues": {"type": "integer", "description": "Quante task aperte seguono una issue."},
+          "synced_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "L'ultimo giro riuscito.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "state",
+          "problem",
+          "user_code",
+          "verification_url",
+          "code_expires_at",
+          "login",
+          "space_id",
+          "project_id",
+          "installed",
+          "install_url",
+          "issues",
+          "synced_at"
+        ]
       },
       "AgentMember": {
         "type": "object",

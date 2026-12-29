@@ -16,6 +16,7 @@ import me.pallino.ui.timeline.TimelineRoute
 import me.pallino.ui.timeline.TimelineViewModel
 import me.pallino.BuildConfig
 import me.pallino.ui.account.AccountRoute
+import me.pallino.ui.github.GitHubViewModel
 import me.pallino.ui.keys.ApiKeysRoute
 import me.pallino.ui.keys.ApiKeysViewModel
 import me.pallino.ui.account.AccountViewModel
@@ -444,6 +445,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
                 )
                 Screen.Keys -> ApiKeysRoute(
                     factory = ApiKeysViewModel.factory(container),
+                    gitHub = if (container.gitHub == null) null else GitHubViewModel.factory(container),
                     onBack = { screen = Screen.Pool },
                 )
                 Screen.Space -> SpaceRoute(

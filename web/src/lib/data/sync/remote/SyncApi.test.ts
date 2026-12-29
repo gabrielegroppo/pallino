@@ -110,5 +110,7 @@ describe('the answer', () => {
 		expect(capabilitiesOf({ sync: { protocol: 2, space_looks: true } }).spaceLooks).toBe(true);
 		expect(c.passwordReset).toBe(false);
 		expect(capabilitiesOf({ password_reset: true, sync: { protocol: 2 } }).passwordReset).toBe(true);
+		expect(c.github).toBe(false);
+		expect(capabilitiesOf({ github: true, sync: { protocol: 2 } }).github).toBe(true);
 	});
 });

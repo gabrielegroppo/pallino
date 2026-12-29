@@ -160,6 +160,7 @@ interface DataDao {
     fun sendTextsWithPicturesAgain()
 
     @Query("SELECT * FROM project_sync") fun projectSync(): List<ProjectSyncEntity>
+    @Query("SELECT * FROM project_sync") fun observeAllProjectSync(): Flow<List<ProjectSyncEntity>>
     @Query("SELECT p.name AS name, s.error AS reason FROM project_sync s JOIN projects p ON p.id = s.project_id WHERE s.error IS NOT NULL ORDER BY p.name")
     fun observeRefusedProjects(): Flow<List<RefusedProjectRow>>
     @Query("UPDATE project_sync SET base_revision = 0, pending = 1 WHERE remote_id IS NOT NULL") fun sendAllProjectsAgain()

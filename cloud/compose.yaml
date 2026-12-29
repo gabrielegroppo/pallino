@@ -37,6 +37,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_SECURITY: ${SMTP_SECURITY:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # GitHub issues (docs/DEPLOY.md, «GitHub»): empty, no account can connect.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+      GITHUB_TOKEN_KEY: ${GITHUB_TOKEN_KEY:-}
       # The images of notes, on the blob_data volume. Set BLOB_DIR empty in .env to keep no images.
       BLOB_DIR: ${BLOB_DIR-/var/lib/pallino/blobs}
       DATABASE_URL: postgres://${POSTGRES_USER:-pallino}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pallino}?sslmode=disable
