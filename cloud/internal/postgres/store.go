@@ -26,6 +26,8 @@ func Open(ctx context.Context, url string) (*Store, error) {
 	db.SetMaxOpenConns(10)
 	db.SetMaxIdleConns(5)
 	db.SetConnMaxLifetime(30 * time.Minute)
+	// Closed by us before a database that suspends when idle (Neon, after 5 minutes) drops them.
+	db.SetConnMaxIdleTime(2 * time.Minute)
 	if err := db.PingContext(ctx); err != nil {
 		db.Close()
 		return nil, errors.New("cannot connect to PostgreSQL")

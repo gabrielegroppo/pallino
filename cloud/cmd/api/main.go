@@ -38,15 +38,17 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	startup, cancel := context.WithTimeout(ctx, 10*time.Second)
-	store, err := postgres.Open(startup, cfg.DatabaseURL)
+	store, err := open(startup, cfg.DatabaseURL)
 	cancel()
 	if err != nil {
 		return err
 	}
 	defer store.DB.Close()
-	listenerDone := make(chan struct{})
-	go func() { defer close(listenerDone); store.Listen(ctx, cfg.DirectDatabaseURL, logger) }()
-	defer func() { stop(); <-listenerDone }()
+	if !cfg.SingleInstance {
+		done := make(chan struct{})
+		go func() { defer close(done); store.Listen(ctx, cfg.DirectDatabaseURL, logger) }()
+		defer func() { stop(); <-done }()
+	}
 	var pushProject string
 	if cfg.FCMCredentialsFile != "" {
 		sender, err := push.New(cfg.FCMCredentialsFile)
@@ -58,7 +60,7 @@ func run(logger *slog.Logger) error {
 		go func() { defer close(done); sender.Run(ctx, store, logger) }()
 		defer func() { stop(); <-done }()
 	}
-	options := httpapi.Options{RegistrationDisabled: cfg.RegistrationDisabled, PushProjectID: pushProject, PublicURL: cfg.PublicURL}
+	options := httpapi.Options{RegistrationDisabled: cfg.RegistrationDisabled, PushProjectID: pushProject, PublicURL: cfg.PublicURL, SingleInstance: cfg.SingleInstance}
 	if cfg.Mail.Host != "" {
 		mailer, err := mail.NewSMTP(cfg.Mail)
 		if err != nil {
@@ -96,34 +98,73 @@ func run(logger *slog.Logger) error {
 	result := make(chan error, 1)
 	go func() { result <- server.ListenAndServe() }()
 	logger.Info("API listening", "address", cfg.Address, "version", version.String())
-	ticker := time.NewTicker(time.Hour)
-	defer ticker.Stop()
-	for {
-		select {
-		case err := <-result:
-			if errors.Is(err, http.ErrServerClosed) {
-				return nil
-			}
-			return err
-		case <-ctx.Done():
-			shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	cleaned := make(chan struct{})
+	go func() {
+		defer close(cleaned)
+		clean(ctx, func(ctx context.Context) {
+			sessions, cancel := context.WithTimeout(ctx, 5*time.Second)
 			defer cancel()
-			if err := server.Shutdown(shutdown); err != nil {
-				_ = server.Close()
-				return err
-			}
-			return nil
-		case <-ticker.C:
-			cleanup, cancel := context.WithTimeout(ctx, 5*time.Second)
-			if err := store.PruneSessions(cleanup); err != nil {
+			if err := store.PruneSessions(sessions); err != nil {
 				logger.Error("session cleanup failed")
 			}
-			cancel()
 			if files != nil {
-				cleanup, cancel = context.WithTimeout(ctx, time.Minute)
-				removeUnusedBlobs(cleanup, store, files, logger)
-				cancel()
+				images, cancel := context.WithTimeout(ctx, time.Minute)
+				defer cancel()
+				removeUnusedBlobs(images, store, files, logger)
 			}
+		})
+	}()
+	defer func() { stop(); <-cleaned }()
+	select {
+	case err := <-result:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case <-ctx.Done():
+		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdown); err != nil {
+			_ = server.Close()
+			return err
+		}
+		return nil
+	}
+}
+
+// open connects to the database and checks, once, that its schema is the one this version needs. The healthcheck of
+// the release asks only whether the process answers (docs/DEPLOY.md, «Neon»): a server on a database that is behind has
+// to stop here.
+func open(ctx context.Context, url string) (*postgres.Store, error) {
+	store, err := postgres.Open(ctx, url)
+	if err != nil {
+		return nil, err
+	}
+	if store.Ready(ctx) != nil {
+		store.DB.Close()
+		return nil, errors.New("database unavailable or migrations missing")
+	}
+	return store, nil
+}
+
+// The cleanup runs once a day, so that a database that suspends when idle is not woken every hour for it; the first
+// time a minute after the start, for a server that is restarted more often than that.
+const (
+	cleanupDelay  = time.Minute
+	cleanupPeriod = 24 * time.Hour
+)
+
+// clean calls run at each cleanup, until ctx ends.
+func clean(ctx context.Context, run func(context.Context)) {
+	timer := time.NewTimer(cleanupDelay)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+			run(ctx)
+			timer.Reset(cleanupPeriod)
 		}
 	}
 }
@@ -132,7 +173,7 @@ func run(logger *slog.Logger) error {
 // which it can come back with its images.
 const unusedBlobAge = 45 * 24 * time.Hour
 
-// removeUnusedBlobs is the hourly cleanup of the images (docs/architecture.md, "Immagini"): the rows no note uses
+// removeUnusedBlobs is the daily cleanup of the images (docs/architecture.md, "Immagini"): the rows no note uses
 // go, and so does the file of each hash that no space holds any more, asked again just before deleting it.
 func removeUnusedBlobs(ctx context.Context, store *postgres.Store, files blob.Store, logger *slog.Logger) {
 	hashes, err := store.UnusedBlobs(ctx, unusedBlobAge)

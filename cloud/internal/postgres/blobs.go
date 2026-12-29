@@ -105,7 +105,7 @@ const declaredBy = `(SELECT 1 FROM notes n, jsonb_array_elements(n.blobs) e WHER
 const declaredByVersions = `(SELECT 1 FROM note_versions v JOIN notes n ON n.id=v.note_id, jsonb_array_elements(v.blobs) e
  WHERE n.space_id=b.space_id AND left(e->>'file',64)=encode(b.sha256,'hex'))`
 
-// UnusedBlobs is the first half of the cleanup cmd/api runs every hour. It deletes the rows of (space, hash) that
+// UnusedBlobs is the first half of the cleanup cmd/api runs every day. It deletes the rows of (space, hash) that
 // no note alive in that space declares (notes.blobs) and no version of such a note either, and that are older
 // than age: an image is uploaded before the note that names it, and a note in a device's trash can come back for
 // as long as the trash keeps it, so age is longer than that (45 days). It returns the hashes that are left without

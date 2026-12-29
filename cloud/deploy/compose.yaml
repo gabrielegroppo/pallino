@@ -48,8 +48,11 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       BLOB_DIR: ${BLOB_DIR-/var/lib/pallino/blobs}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in /etc/pallino/pallino.env}
-      # LISTEN/NOTIFY, which a pooler in transaction mode doesn't carry; empty, the API uses DATABASE_URL
+      # For `migrate rotate-epochs`, run in this container; the API itself needs it only for LISTEN/NOTIFY, off below
       DIRECT_DATABASE_URL: ${DIRECT_DATABASE_URL:-}
+      # This is the only API on the database: it doesn't listen for the changes of others, and Neon can suspend while
+      # nobody writes (docs/DEPLOY.md, «Neon»). Take it away before running a second one.
+      SINGLE_INSTANCE: "true"
       # every path that isn't /v1/… or /health/… is the web app (README, «App web»)
       WEB_DIR: /srv/pallino-web
     ports:
@@ -69,7 +72,9 @@ services:
       - no-new-privileges:true
     cap_drop: [ALL]
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      # Not /health/ready, which asks the database: every 10 seconds, it would never let Neon suspend. The API checks
+      # the database when it starts, and doesn't start without it.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/live"]
       interval: 10s
       timeout: 3s
       retries: 3

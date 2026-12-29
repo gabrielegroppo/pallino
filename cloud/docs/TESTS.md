@@ -10,12 +10,14 @@ go vet ./...
 TEST_DATABASE_URL='postgres://utente:password@localhost:5432/database?sslmode=disable' go test -race -count=1 ./...
 ```
 
-- Senza `TEST_DATABASE_URL` i test di `internal/httpapi` si saltano: **non** è un esito valido per consegnare una
-  fase. Serve un PostgreSQL vero (16 o successivo); ogni test crea uno schema temporaneo e lo elimina.
-- Stato a oggi: 202 test passano (156 in `internal/httpapi`, 18 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
-  `internal/recovery`, 3 in `internal/webapp`, 13 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
-  il server MCP, l'icona dei progetti, quella di ciascuno per uno space e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 142 dei
-  156 di `internal/httpapi`: restano quelli che non aprono il database.
+- Senza `TEST_DATABASE_URL` i test di `internal/httpapi`, e quello dello schema in `cmd/api`, si saltano: **non** è un
+  esito valido per consegnare una fase. Serve un PostgreSQL vero (16 o successivo), con i database in UTF-8; ogni test
+  crea uno schema temporaneo e lo elimina.
+- Stato a oggi: 209 test passano (160 in `internal/httpapi`, 18 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
+  `internal/recovery`, 3 in `internal/webapp`, 2 in `cmd/api`, 14 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque
+  fasi, le chiavi API, il server MCP, l'icona dei progetti, quella di ciascuno per uno space, la password dimenticata e il
+  database che si sospende sono scritti. Senza `TEST_DATABASE_URL` si saltano 146 dei 160 di `internal/httpapi`: restano
+  quelli che non aprono il database.
 - La CI esegue anche staticcheck (`go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`).
 - `TestNewDir` prova una directory che non si può scrivere solo se i test non girano come root: i permessi non
   fermano root.
@@ -300,6 +302,22 @@ riceve.
 | `mail.TestSendInClear` | `off`, per Mailpit |
 | `mail.TestSendGivesUp` | Un server che non risponde non trattiene l'invio |
 | `config.TestMail` | Le variabili, i loro default e gli errori |
+
+### Un database che si sospende (7, scritti)
+
+Finché nessuno scrive, un server con `SINGLE_INSTANCE` non chiede niente al database (DEPLOY.md, «Neon»). `alone` è un
+server così, con l'heartbeat che il test vuole (`Options.Heartbeat`): di un istante per vederne molti, di un'ora perché
+non possa essere lui a dire qualcosa.
+
+| Test | Che cosa prova |
+| --- | --- |
+| `TestAQuietStreamLeavesTheDatabaseAlone` | Chiuse le connessioni al database, lo stream di un server solo continua con gli heartbeat; quello di un server che può non essere solo finisce |
+| `TestAMissedChangeIsFoundAtTheNextCheck` | Senza `SINGLE_INSTANCE`, un cambiamento di cui nessuno ha avvisato si vede al controllo successivo |
+| `TestAServerAloneTellsEveryChange` | Nessun avviso si perde fra un heartbeat e l'altro |
+| `TestAnEndedSessionClosesItsStream` | Logout, password cambiata, refresh token usato due volte, account eliminato: lo stream si chiude subito |
+| `config.TestSingleInstance` | Vero solo se detto; un altro valore ferma il server |
+| `cmd/api.TestCleanupOnceADay` | La pulizia un minuto dopo l'avvio, poi ogni 24 ore, con il tempo di `synctest` |
+| `cmd/api.TestTheServerNeedsItsSchema` | Il server non si avvia su un database senza il suo schema |
 
 ### Documento OpenAPI (5, scritti)
 

@@ -78,7 +78,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 
 | File | Responsabilità | Stato |
 | --- | --- | --- |
-| `cmd/api/main.go` | Legge la configurazione, apre lo store e la directory delle immagini, avvia listener degli avvisi, mittente FCM, mittente dei link di una password e server HTTP (con l'app web davanti, se c'è `WEB_DIR`); pulizia oraria (sessioni; immagini inutilizzate); spegnimento ordinato | fatto, con `PublicURL` e `BlobDir`. Le scadenze di 60 s non sono qui: le sposta `httpapi/api.go` per le sole route che le hanno |
+| `cmd/api/main.go` | Legge la configurazione, apre lo store e la directory delle immagini, controlla una volta lo schema (`open`), avvia listener degli avvisi (non con `SINGLE_INSTANCE`), mittente FCM, mittente dei link di una password e server HTTP (con l'app web davanti, se c'è `WEB_DIR`); pulizia giornaliera, la prima un minuto dopo l'avvio (`clean`: sessioni; immagini inutilizzate); spegnimento ordinato | fatto, con `PublicURL` e `BlobDir`. Le scadenze di 60 s non sono qui: le sposta `httpapi/api.go` per le sole route che le hanno |
 | `cmd/migrate/main.go` | Applica le migrazioni; `rotate-epochs` dopo il ripristino di un backup | fatto |
 | `cmd/create-user/main.go` | Crea un account da riga di comando, con la password da stdin | fatto |
 
@@ -230,7 +230,7 @@ Anche `Execute` passa da lì: un comando di sola lettura (`readOnlyOps`) da `rea
 
 `auth_sessions` appartiene sempre a un account. Ogni sessione ha un access token da 15 minuti e un refresh da 90
 giorni rinnovabili. `refresh_tokens` conserva i digest dei token correnti e di quelli consumati negli ultimi 90
-giorni, per rilevare il riutilizzo; la pulizia oraria elimina i consumati più vecchi. Rotazione e revoca operano
+giorni, per rilevare il riutilizzo; la pulizia giornaliera elimina i consumati più vecchi. Rotazione e revoca operano
 sulla sessione intera. Ogni refresh token ricorda il token da cui è nato (`previous`, migrazione 014) e
 `auth_sessions.access_used` dice se l'access token della coppia corrente è già stato usato (lo segna il primo
 `principal`, una volta per coppia). Un refresh consumato che torna è un nuovo tentativo, e riceve una coppia nuova al
@@ -241,7 +241,7 @@ Le password usano Argon2id con salt distinto (64 MiB, tre iterazioni, parallelis
 entropia; si conservano solo digest SHA-256. Gli username sono etichette, non prove d'identità.
 
 **Password dimenticata.** Il contratto è in [API.md](API.md#password-dimenticata). `password_resets` (migrazione `018`)
-tiene il digest di ogni link ancora valido, con la sua scadenza; le righe scadute se ne vanno con la pulizia oraria.
+tiene il digest di ogni link ancora valido, con la sua scadenza; le righe scadute se ne vanno con la pulizia giornaliera.
 `POST /v1/auth/password/forgot` mette la richiesta in coda e risponde: cercare l'account, creare il link e parlare con il
 server SMTP avvengono dopo, in `internal/recovery`, così né la risposta né il tempo che impiega dicono se l'account
 esiste, e nessuna chiamata di rete sta nel lock comune. La coda è in memoria: un riavvio perde ciò che aspetta, e chi
@@ -305,7 +305,7 @@ ha, e nessun client può accorgersi che un file è condiviso fra space. Caricame
 fuori dal giro di sync. Una nota che cambia space porta le sue immagini con sé copiando le righe dallo space che ha
 lasciato, mai da altri (`copyBlobRefs`).
 
-Una pulizia oraria (`cmd/api`) toglie le righe che nessuna nota viva, né una sua versione, cita più da 45 giorni
+Una pulizia giornaliera (`cmd/api`) toglie le righe che nessuna nota viva, né una sua versione, cita più da 45 giorni
 (`UnusedBlobs`, con il lock comune); poi, per ogni impronta che nessuno space tiene più, chiede di nuovo
 (`BlobHeld`) e cancella il file. Le impronte di uno space eliminato e di un caricamento a cui è stata rifiutata la riga
 aspettano la pulizia in `released_blobs`: senza, le righe sparite per cascata lascerebbero i loro file sul disco per
@@ -322,6 +322,14 @@ Ogni scrittura che cambia qualcosa esegue `pg_notify` nella transazione, una vol
 sincronizzazione che non cambia nulla non notifica. Il listener usa una connessione pgx diretta e riconnette con
 backoff; gli avvisi risvegliano i gestori SSE, che rileggono la revisione dell'account. Un controllo ogni 25 secondi
 copre avvisi persi e revoche di sessione. Gli eventi non sono uno storico: il client rilegge sempre con il cursore.
+
+Con `SINGLE_INSTANCE` l'API è l'unica sul suo database: ogni modifica passa da lei, e i canali di `events.go` nello
+stesso processo bastano. Il listener non parte e gli stream non fanno il controllo dei 25 secondi, così un database
+che si sospende da fermo (Neon) può farlo. Regge a due condizioni, da mantenere: ogni scrittura che muove la testa di un
+account o chiude una sessione avvisa (`writeAs`, `commitAndSignal`), anche quando il commit fallisce, perché può essere
+andato a buon fine senza che la risposta arrivi; e uno stream aspetta sempre l'avviso preso **prima** della sua ultima
+lettura. Una modifica fatta a mano nel database non avvisa nessuno: la si vede alla riconnessione, entro la vita
+dell'access token.
 
 `internal/push` è opzionale: con `FCM_CREDENTIALS_FILE` manda avvisi FCM dopo il commit, accorpati per circa due
 secondi, senza contenuti. Senza credenziali il backend resta funzionante e annuncia push disabilitate.

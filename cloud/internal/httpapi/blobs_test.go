@@ -388,7 +388,7 @@ func TestNoteMovingTakesItsImages(t *testing.T) {
 
 // Images nothing uses are removed, after a while.
 //
-// Store.UnusedBlobs(age) and Store.BlobHeld, as cmd/api calls them every hour. Rows are made old by moving their
+// Store.UnusedBlobs(age) and Store.BlobHeld, as cmd/api calls them every day. Rows are made old by moving their
 // created_at back in the database.
 //   - An image no note of its space declares, older than age: its row goes, and its hash is returned because no
 //     other space holds it.
@@ -455,7 +455,7 @@ func TestUnusedImagesAreRemoved(t *testing.T) {
 		}
 		return n
 	}
-	// What cmd/api does every hour.
+	// What cmd/api does every day.
 	cleanup := func() []string {
 		t.Helper()
 		hashes, err := f.store.UnusedBlobs(ctx, age)

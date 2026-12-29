@@ -706,7 +706,7 @@ deve poter scaricare le immagini delle note condivise.
   il segnaposto e riprova. Caricamenti e scaricamenti stanno fuori dal giro di sync.
 - Un'immagine che nessuna nota viva dello space (né una sua versione) cita da più di 45 giorni viene rimossa. Le
   immagini di uno space eliminato, anche con l'account del suo owner, spariscono con lui; il file, se nessun altro
-  space lo ha, alla pulizia oraria successiva.
+  space lo ha, alla pulizia giornaliera successiva.
 - Una nota che cambia space porta le sue immagini nello space di arrivo, se c'è posto: quelle che non ci stanno
   tornano in `missing_blobs`.
 - Un server senza posto per le immagini (`BLOB_DIR` non impostato) risponde `503 disabled` alle tre route, prima di
@@ -1010,8 +1010,10 @@ data: {"revision": 42}
   ingresso, un'uscita o una rimozione. I commenti di heartbeat non sono eventi.
 - Gli eventi sono avvisi senza contenuti e senza storico: alla ricezione, all'avvio e alla riconnessione il client
   esegue una sincronizzazione. Non usare `Last-Event-ID`.
-- Un controllo ogni 25 secondi copre notifiche perse. La revoca della sessione chiude lo stream al più tardi al
-  controllo successivo; la scadenza dell'access token chiude la connessione.
+- Uno stream fermo scrive un heartbeat ogni 25 secondi. Allo stesso momento il server ricontrolla sessione e testa,
+  per coprire notifiche perse; se è l'unico sul suo database (`SINGLE_INSTANCE`) non ne può perdere, e non lo fa.
+- La fine della sessione (logout, password cambiata, refresh token usato due volte, account eliminato) chiude lo
+  stream, al più tardi al controllo successivo; la scadenza dell'access token chiude la connessione.
 - Massimo 128 stream per processo. Configurare il reverse proxy per SSE senza buffering.
 
 Senza SSE e senza push il client vede il nuovo quando apre l'app e al controllo periodico: nulla in questo contratto

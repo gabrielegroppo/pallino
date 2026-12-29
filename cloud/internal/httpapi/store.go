@@ -69,7 +69,7 @@ type BlobIndex interface {
 	BlobRoom(ctx context.Context, token []byte, spaceID, sha256 string, bytes int64, l cloud.Limits) (held bool, err error)
 	// AddBlob records that the space holds an image whose file is saved. It checks membership and room again:
 	// between BlobRoom and here the member may have been removed, or the room taken. When it refuses, the file is
-	// left to the hourly cleanup.
+	// left to the daily cleanup.
 	AddBlob(ctx context.Context, token []byte, spaceID string, b cloud.BlobInfo, l cloud.Limits) error
 }
 

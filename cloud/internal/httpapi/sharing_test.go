@@ -901,8 +901,12 @@ func (f *fixture) goneFor(token, space, reason string) {
 	}
 }
 
-// eventStream is an open GET /v1/events: the revisions of its `changed` events, heartbeats left out.
-type eventStream struct{ events chan int64 }
+// eventStream is an open GET /v1/events: the revisions of its `changed` events. A heartbeat is kept in beats until
+// someone waits for one.
+type eventStream struct {
+	events chan int64
+	beats  chan struct{}
+}
 
 // listen opens a stream on a server and reads its first event.
 func (f *fixture) listen(server *httptest.Server, token string) *eventStream {
@@ -919,12 +923,18 @@ func (f *fixture) listen(server *httptest.Server, token string) *eventStream {
 	if res.StatusCode != 200 {
 		f.t.Fatalf("events: %d", res.StatusCode)
 	}
-	s := &eventStream{make(chan int64, 16)}
+	s := &eventStream{make(chan int64, 16), make(chan struct{}, 1)}
 	go func() {
 		defer res.Body.Close()
 		defer close(s.events)
 		lines := bufio.NewScanner(res.Body)
 		for lines.Scan() {
+			if lines.Text() == ": heartbeat" {
+				select {
+				case s.beats <- struct{}{}:
+				default:
+				}
+			}
 			if data, ok := strings.CutPrefix(lines.Text(), "data: "); ok {
 				var e struct{ Revision int64 }
 				if json.Unmarshal([]byte(data), &e) == nil {
@@ -950,6 +960,35 @@ func (s *eventStream) next(t *testing.T) int64 {
 		t.Fatal("no event")
 	}
 	return 0
+}
+
+// beat waits for a heartbeat written from now on.
+func (s *eventStream) beat(t *testing.T) {
+	t.Helper()
+	select {
+	case <-s.beats: // one from before
+	default:
+	}
+	select {
+	case <-s.beats:
+	case _, ok := <-s.events:
+		t.Fatalf("no heartbeat: an event, or the end of the stream (open: %v)", ok)
+	case <-time.After(10 * time.Second):
+		t.Fatal("no heartbeat")
+	}
+}
+
+// ended waits for the server to close the stream, with no other event.
+func (s *eventStream) ended(t *testing.T) {
+	t.Helper()
+	select {
+	case r, ok := <-s.events:
+		if ok {
+			t.Fatalf("an event (%d), and not the end of the stream", r)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the stream stayed open")
+	}
 }
 
 // quiet checks that no event comes for a while.

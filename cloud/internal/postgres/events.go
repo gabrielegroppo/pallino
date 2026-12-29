@@ -53,8 +53,10 @@ func (s *Store) signal() {
 	s.changed = make(chan struct{})
 }
 
-// Listen reconnects independently of requests. SSE periodically reloads the
-// snapshot as well, so missed notifications cannot lose state.
+// Listen hears of the changes other processes make on the same database. It reconnects independently of requests. SSE
+// periodically reloads the snapshot as well, so missed notifications cannot lose state. A server alone on its database
+// doesn't need it (SINGLE_INSTANCE), and had better not run it on one that suspends when idle: that drops the
+// connection, and reconnecting wakes it.
 func (s *Store) Listen(ctx context.Context, dsn string, logger *slog.Logger) {
 	for ctx.Err() == nil {
 		connectCtx, cancel := context.WithTimeout(ctx, 10*time.Second)

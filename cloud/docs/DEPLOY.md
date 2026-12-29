@@ -21,7 +21,8 @@ dell'app web restano in due volumi.
 2. `scripts/release.sh publish` porta la release su `main`. La CI prova lo stack sulle due immagini, poi pubblica
    `ghcr.io/gabrielegroppo/pallino/cloud:X.Y.Z` e `ghcr.io/gabrielegroppo/pallino/web:X.Y.Z`.
 3. doco-cd vede il commit nuovo di `main`, legge `.doco-cd.yml` (nella root) e fa il deploy: Compose esegue `migrate` e `web` e
-   avvia l'API quando tutti e due sono usciti con 0. doco-cd aspetta l'healthcheck dell'API (`/health/ready`).
+   avvia l'API quando tutti e due sono usciti con 0. doco-cd aspetta l'healthcheck dell'API
+   (`/health/live`), che risponde solo se all'avvio l'API ha trovato il database e il suo schema.
 4. Finché la CI non ha pubblicato le immagini, il deploy fallisce perché non ci sono, e doco-cd lo riprova a
    ogni controllo. I container della versione prima restano accesi.
 
@@ -63,8 +64,7 @@ già sulla macchina, avviato una volta con il `bootstrap.sh` del repository infr
 
    Imposta `DATABASE_URL`, `DIRECT_DATABASE_URL`, `PUBLIC_URL` e `REGISTRATION_MODE`. Le due stringhe vengono dal
    pannello di Neon, «Connect», sul database della release: `DATABASE_URL` con *Connection pooling* acceso (l'host
-   ha `-pooler`), `DIRECT_DATABASE_URL` con il pooling spento. La seconda serve alle migrazioni e a
-   `LISTEN/NOTIFY`, che il pooler non fa passare: senza, i telefoni non ricevono gli avvisi delle modifiche. Per FCM
+   ha `-pooler`), `DIRECT_DATABASE_URL` con il pooling spento. La seconda serve alle migrazioni. Per FCM
    metti il JSON in `/etc/pallino/secrets` e imposta `FCM_CREDENTIALS_FILE=/run/secrets/<nome>.json`. Per le email
    vedi «Email».
 
@@ -221,6 +221,25 @@ nuovo. Per sapere se il container vede il file della macchina, senza mostrare i 
 P=$(sudo docker inspect -f '{{.State.Pid}}' "$C")
 sudo sha256sum /etc/pallino/pallino.env /proc/$P/root/etc/pallino/pallino.env
 ```
+
+## Neon
+
+Neon spegne il database dopo 5 minuti senza query, e da spento non costa ore di calcolo. Per questo, finché nessuno usa
+Pallino, il server non gli chiede niente:
+
+- `deploy/compose.yaml` ha una sola API e lo dice con `SINGLE_INSTANCE: "true"`. L'API non apre `LISTEN`: Neon,
+  spegnendosi, chiude quella connessione, e riaprirla lo risveglierebbe. Gli stream degli avvisi (SSE) mandano gli
+  heartbeat senza interrogare il database. Prima di avviare una seconda API sullo stesso database, togli la variabile.
+- L'healthcheck chiede `/health/live`. `/health/ready` interroga il database: va bene a mano, non per un controllo
+  periodico, nemmeno di un servizio esterno.
+- La pulizia di sessioni e immagini è una al giorno.
+
+Lo tengono acceso, com'è giusto, le sincronizzazioni: un telefono ogni 30 minuti circa, una scheda di Pallino Web aperta
+ogni 5, cioè quasi di continuo. Anche il mittente FCM, se c'è `FCM_CREDENTIALS_FILE`, legge i dispositivi ogni 30 secondi:
+con le push accese Neon non si spegne.
+
+La prima richiesta dopo una pausa aspetta che Neon si riaccenda, di solito meno di un secondo. Quanto resta acceso si vede
+nel suo pannello, «Monitoring», e fra le operazioni del progetto (`suspend_compute`, `start_compute`).
 
 ## Seguire un deploy
 

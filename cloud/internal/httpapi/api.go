@@ -55,6 +55,12 @@ type Options struct {
 	Blobs blob.Store
 	// Limits are those the server enforces and announces; the zero value means cloud.DefaultLimits.
 	Limits cloud.Limits
+	// SingleInstance: no other API runs on this database, so the store's signals tell every change, and an open stream
+	// asks the database only after one (events.go).
+	SingleInstance bool
+	// Heartbeat is how often a quiet stream of events writes something; zero means 25 seconds, which clients rely on
+	// (docs/API.md, "SSE").
+	Heartbeat time.Duration
 }
 
 // PasswordLinks sends links for a new password; *recovery.Links implements it. Ask answers at once, without having
@@ -79,6 +85,9 @@ func New(store Store, logger *slog.Logger) http.Handler {
 func NewWithOptions(store Store, logger *slog.Logger, options Options) http.Handler {
 	if options.Limits == (cloud.Limits{}) {
 		options.Limits = cloud.DefaultLimits
+	}
+	if options.Heartbeat == 0 {
+		options.Heartbeat = 25 * time.Second
 	}
 	secret, _ := auth.NewToken()
 	a := &API{options: options, publicLimiter: newIPLimiter(20), apiLimiter: newIPLimiter(300), streamSlots: make(chan struct{}, 128), store: store, logger: logger, dummyHash: auth.HashPassword(secret), hashSlots: make(chan struct{}, 4), limiter: newIPLimiter(20)}

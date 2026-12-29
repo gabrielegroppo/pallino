@@ -45,28 +45,29 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Accel-Buffering", "no")
 	ctx, cancel := context.WithDeadline(r.Context(), p.Expires)
 	defer cancel()
-	ticker := time.NewTicker(25 * time.Second)
+	ticker := time.NewTicker(a.options.Heartbeat)
 	defer ticker.Stop()
-	var previous int64
-	first := true
+	var changed <-chan struct{}
+	var revision, previous int64
+	first, ask := true, true
 	for {
-		changed := a.store.Changes()
-		if targeted, ok := a.store.(interface{ ChangesFor(string) <-chan struct{} }); ok {
-			changed = targeted.ChangesFor(p.UserID)
-		}
-		// Periodic revalidation is also the fallback for disconnected LISTEN clients.
-		checkCtx, stop := context.WithTimeout(ctx, 5*time.Second)
-		snapshot, e := a.store.Execute(checkCtx, digest, cloud.Command{Op: "account.revision"})
-		stop()
-		if e != nil {
-			if first {
-				cloudError(w, e)
+		if ask {
+			// The next signal is awaited from before the question, and only from there: a round that asks nothing keeps
+			// waiting for the same one, or a change made meanwhile would be lost.
+			changed = a.changes(p.UserID)
+			checkCtx, stop := context.WithTimeout(ctx, 5*time.Second)
+			snapshot, e := a.store.Execute(checkCtx, digest, cloud.Command{Op: "account.revision"})
+			stop()
+			if e != nil {
+				if first {
+					cloudError(w, e)
+				}
+				return
 			}
-			return
-		}
-		revision, ok := snapshot.(int64)
-		if !ok {
-			return
+			var ok bool
+			if revision, ok = snapshot.(int64); !ok {
+				return
+			}
 		}
 		if err = rc.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
 			return
@@ -88,7 +89,19 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			// With other processes on the database, asking again makes up for a notification that was lost. Alone, there
+			// is nothing to learn, and a question every heartbeat would keep a database that suspends when idle awake.
+			ask = !a.options.SingleInstance
 		case <-changed:
+			ask = true
 		}
 	}
+}
+
+// changes is closed at the next change that concerns the account.
+func (a *API) changes(user string) <-chan struct{} {
+	if targeted, ok := a.store.(interface{ ChangesFor(string) <-chan struct{} }); ok {
+		return targeted.ChangesFor(user)
+	}
+	return a.store.Changes()
 }

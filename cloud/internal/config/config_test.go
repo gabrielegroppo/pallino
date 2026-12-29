@@ -79,6 +79,23 @@ func TestPublicURL(t *testing.T) {
 	}
 }
 
+// A server doesn't take itself for the only one on its database unless told so: with others, it has to hear of their
+// changes.
+func TestSingleInstance(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/pallino")
+	t.Setenv("HTTP_ADDR", ":8080")
+	for value, want := range map[string]bool{"": false, "false": false, "true": true} {
+		t.Setenv("SINGLE_INSTANCE", value)
+		if c, err := Load(); err != nil || c.SingleInstance != want {
+			t.Errorf("%q: %v %v", value, c.SingleInstance, err)
+		}
+	}
+	t.Setenv("SINGLE_INSTANCE", "yes")
+	if _, err := Load(); err == nil {
+		t.Error("accepted a value that is neither true nor false")
+	}
+}
+
 // The web app is served only with a build to serve.
 func TestWebDir(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://localhost/pallino")

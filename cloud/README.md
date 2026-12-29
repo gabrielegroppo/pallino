@@ -55,11 +55,15 @@ percorso), da cui iniziano i link d'invito; default `http://localhost:8080`.
 `BLOB_DIR` è la directory delle immagini delle note, creata se manca; senza, il server
 non tiene immagini e lo annuncia in `/v1/capabilities`. Nel Compose è il volume
 `blob_data`, unico punto scrivibile del container dell'API; impostarla vuota nel `.env`
-spegne le immagini. Ogni ora il processo toglie le immagini che nessuna nota usa più da
-45 giorni e quelle degli space eliminati.
+spegne le immagini. Una volta al giorno, la prima un minuto dopo l'avvio, il processo toglie
+le immagini che nessuna nota usa più da 45 giorni e quelle degli space eliminati.
 Per Neon impostare `DIRECT_DATABASE_URL` con la stringa non pooled: viene usata
 da migrazioni e listener `LISTEN/NOTIFY`.
 Senza questa variabile viene usata `DATABASE_URL` anche per queste operazioni.
+`SINGLE_INSTANCE=true` dice al server che è l'unica API su quel database: non apre il listener
+e, finché nessuno scrive, gli stream aperti non interrogano il database, che se si sospende da
+fermo (Neon) può farlo. Default `false`: con più API sullo stesso database va lasciata così, o
+gli stream dell'una non saprebbero di ciò che si scrive sull'altra.
 
 `SMTP_HOST` accende le email (vedi «Email»); senza, il server non ne manda.
 
@@ -75,7 +79,8 @@ go run ./cmd/create-user -username admin -email admin@example.com \
 Il comando rifiuta stdin da terminale per evitare password visibili. Nell'immagine
 è disponibile come `create-user`. Non avvia migrazioni automaticamente.
 
-Il comando `migrate` crea e aggiorna lo schema separatamente dal server HTTP.
+Il comando `migrate` crea e aggiorna lo schema separatamente dal server HTTP, che senza lo
+schema della propria versione non si avvia.
 I file SQL sono ordinati, applicati una sola volta, in transazione e con lock;
 un checksum impedisce di modificare silenziosamente una migrazione già applicata.
 Per evolvere lo schema aggiungere un nuovo file SQL numerato.
@@ -212,7 +217,7 @@ durano 15 minuti; `POST /v1/auth/refresh` ruota i token e rinnova
 la sessione per 90 giorni dall'ultimo refresh. Il client deve integrare il rinnovo
 e serializzarlo per sessione. Logout e cambio password revocano anche i refresh.
 Le sessioni precedenti alla migrazione conservano la scadenza originaria.
-Il processo elimina ogni ora le sessioni definitivamente scadute.
+Il processo elimina una volta al giorno le sessioni definitivamente scadute.
 
 Nome e cognome richiedono 1–100 caratteri. La mail viene normalizzata in minuscolo
 e resta univoca anche per registrazioni con maiuscole differenti (`409` sui

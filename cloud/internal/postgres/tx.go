@@ -58,16 +58,16 @@ func (s *Store) Execute(ctx context.Context, digest []byte, c cloud.Command) (an
 	return result, err
 }
 
-// Session changes wake local and remote streams so revocation need not wait for a heartbeat.
+// Session changes wake local and remote streams so revocation need not wait for a heartbeat. They are woken when the
+// commit fails too: one whose answer was lost may have gone through, and a server alone on its database
+// (SINGLE_INSTANCE) never looks again by itself.
 func (s *Store) commitAndSignal(ctx context.Context, tx *sql.Tx) error {
 	if _, err := tx.ExecContext(ctx, `SELECT pg_notify('pallino_changes',current_schema())`); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
+	err := tx.Commit()
 	s.signal()
-	return nil
+	return err
 }
 
 // write and read are the boundary of every operation that is not a Command (members.go, sync.go, notes.go,
@@ -81,7 +81,8 @@ func (s *Store) commitAndSignal(ctx context.Context, tx *sql.Tx) error {
 //  4. a unique violation (SQLSTATE 23505) fn did not expect reads as ErrConflict;
 //  5. one pg_notify('pallino_changes', {schema, user, revision}) for each account w touched;
 //  6. commit, then signalUser for each of them: SSE streams of this process wake at once, those of other
-//     processes through LISTEN (events.go), FCM through the same signal (internal/push).
+//     processes through LISTEN (events.go), FCM through the same signal (internal/push). Also when the commit fails,
+//     as in commitAndSignal.
 //
 // A write that touched nobody notifies nobody: a retry that changes nothing wakes no device. Nothing slow happens
 // under the lock: no hashing of passwords, no file, no network.
@@ -124,13 +125,11 @@ func (s *Store) writeAs(ctx context.Context, who func(tx *sql.Tx) (cloud.Princip
 	if err != nil {
 		return err
 	}
-	if err = tx.Commit(); err != nil {
-		return err
-	}
+	err = tx.Commit()
 	for _, user := range users {
 		s.signalUser(user)
 	}
-	return nil
+	return err
 }
 
 // notify sends one pg_notify for each account the write touched, in the transaction, and returns them for

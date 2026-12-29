@@ -110,11 +110,11 @@ func (s *Store) Refresh(ctx context.Context, digest []byte) (cloud.Tokens, error
 		retry = n > 0
 	}
 	if (consumed && !retry) || !time.Now().Before(expiry) {
-		// A token used twice: whoever else holds the session loses it too.
+		// A token used twice: whoever else holds the session loses it too, with the stream it has open.
 		if _, err = tx.ExecContext(ctx, `DELETE FROM auth_sessions WHERE id=$1`, id); err != nil {
 			return cloud.Tokens{}, err
 		}
-		if err = tx.Commit(); err != nil {
+		if err = s.commitAndSignal(ctx, tx); err != nil {
 			return cloud.Tokens{}, err
 		}
 		return cloud.Tokens{}, cloud.ErrUnauthorized

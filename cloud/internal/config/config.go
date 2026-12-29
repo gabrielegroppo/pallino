@@ -15,7 +15,11 @@ type Config struct {
 	DatabaseURL          string
 	DirectDatabaseURL    string
 	RegistrationDisabled bool
-	FCMCredentialsFile   string
+	// SingleInstance (SINGLE_INSTANCE, true or false) says that no other API runs on this database: every change is
+	// made by this process, which then keeps no LISTEN connection and leaves the database alone while nobody writes.
+	// Default false.
+	SingleInstance     bool
+	FCMCredentialsFile string
 
 	// PublicURL (PUBLIC_URL) is the origin invitation links start with: http or https, a host, no path,
 	// query or trailing slash. Default http://localhost:8080.
@@ -60,6 +64,13 @@ func Load() (Config, error) {
 		c.RegistrationDisabled = true
 	default:
 		return c, errors.New("REGISTRATION_MODE must be open or disabled")
+	}
+	switch os.Getenv("SINGLE_INSTANCE") {
+	case "", "false":
+	case "true":
+		c.SingleInstance = true
+	default:
+		return c, errors.New("SINGLE_INSTANCE must be true or false")
 	}
 	var err error
 	c.Mail, err = loadMail()

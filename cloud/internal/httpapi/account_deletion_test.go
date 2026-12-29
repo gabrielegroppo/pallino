@@ -14,7 +14,7 @@ const testPassword = "a long test passphrase"
 
 // Deleting an account takes everything it keeps on the server, and nothing of
 // other accounts; its email and username can be registered again. The images of
-// the spaces it owned are left to the hourly cleanup, which removes their files.
+// the spaces it owned are left to the daily cleanup, which removes their files.
 func TestDeleteAccount(t *testing.T) {
 	f, _, dir := imageFixture(t, nil)
 	owner, tokens := f.account("owner")

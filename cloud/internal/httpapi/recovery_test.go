@@ -125,7 +125,7 @@ func TestForgottenPasswordTellsNothing(t *testing.T) {
 }
 
 // A link ends after an hour, and when the password changes meanwhile; three at most work at once, so nobody's inbox
-// is filled from here. The server keeps the digest, and the hourly cleanup takes those past their end.
+// is filled from here. The server keeps the digest, and the daily cleanup takes those past their end.
 func TestPasswordLinksEnd(t *testing.T) {
 	f, sent := recoveryFixture(t)
 	user, session := f.account("ada")

@@ -22,6 +22,26 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- `SINGLE_INSTANCE=true`, optional, tells the server that no other API runs on its database. It then opens no
+  `LISTEN` connection, and an open stream of events asks the database only after a change, no longer every 25 seconds: a
+  database that suspends when idle (Neon) can do so while nobody uses Pallino. Without it nothing changes.
+
+### Changed
+
+- The release stack lets Neon suspend: `deploy/compose.yaml` sets `SINGLE_INSTANCE`, and its healthcheck asks
+  `/health/live`, no longer `/health/ready`, which queried the database every 10 seconds. Nothing to do in
+  `/etc/pallino/pallino.env`. docs/DEPLOY.md, «Neon», says what still keeps it awake.
+- The server doesn't start on a database without the schema it needs; before, it started and answered `503` on
+  `/health/ready` until `migrate` had run.
+- Expired sessions and unused images are removed once a day, the first time a minute after the start, no longer every
+  hour: the pictures of a deleted account or space can stay on the disk up to a day.
+
+### Fixed
+
+- A refresh token used twice, which ends the session, closes its stream of events at once.
+
 ## [0.28.0] - 2026-12-26
 
 ### Breaking
