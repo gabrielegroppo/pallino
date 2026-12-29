@@ -45,6 +45,17 @@ object TimelineSamples {
         t(14, personal, "Groceries", d = day.plusDays(1)),
     )
 
+    /** Tasks that take each other's time: one inside another, one across the end of another of its space, three at once. */
+    val atOnce: List<Task> = listOf(
+        t(21, university, "Write chapter 3", "9:00 AM", 150),
+        t(22, personal, "Call the bank", "9:30 AM", 30),
+        t(23, personal, "Lunch with Marta", "12:30 PM", 90),
+        t(24, personal, "Pick up the parcel", "1:30 PM", 60),
+        t(25, rotaract, "Plan the charity dinner", "3:00 PM", 180).copy(prio = 1),
+        t(26, university, "Office hours", "3:30 PM", 90),
+        t(27, personal, "Coffee with Luca", "4:00 PM", 30),
+    )
+
     /** A calendar of the phone, with a seminar in the afternoon and a holiday all day. */
     val work = CalendarId("work")
     val events: List<CalendarEvent> = listOf(
@@ -56,7 +67,7 @@ object TimelineSamples {
      * The screen's state at [now], showing [shown] for [space] (null: all), with [events] of the phone's calendars: what
      * the ViewModel makes of these tasks.
      */
-    fun state(now: LocalDateTime, shown: LocalDate = now.toLocalDate(), space: Space? = null, events: List<CalendarEvent> = emptyList()): TimelineUiState {
+    fun state(now: LocalDateTime, shown: LocalDate = now.toLocalDate(), space: Space? = null, events: List<CalendarEvent> = emptyList(), tasks: List<Task> = this.tasks): TimelineUiState {
         val today = now.toLocalDate()
         val plan = planDay(tasks, shown, now, space?.id, events)
         val byId = tasks.associateBy { it.id }

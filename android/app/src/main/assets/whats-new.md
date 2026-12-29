@@ -9,7 +9,7 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 ### Timeline
 - Hold a task and drag it to change its time.
 - Pull the end of its pill to make it longer or shorter.
-- Stripes show the time two tasks have in common.
+- Two tasks at the same time run into each other, with stripes over the time they share.
 - Tap a task to open it right there, over your day.
 - Next to Anytime, a red dot counts what is overdue and a grey one what is for the day.
 

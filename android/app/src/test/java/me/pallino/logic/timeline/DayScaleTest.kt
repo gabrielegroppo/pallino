@@ -54,4 +54,14 @@ class DayScaleTest {
         assertEquals(60, DayScale.lengthOf(30, at(23), 400f))
         assertEquals(DayScale.STEP, DayScale.lengthOf(null, DayScale.LAST, 50f))
     }
+
+    @Test fun aMinuteIsWhereWhatEndsThenEnds() {
+        assertEquals(45f, day.placeOf(at(9, 45)), 0.01f)
+        assertEquals(90f, day.placeOf(at(10, 30)), 0.01f)
+        assertEquals(140f, day.placeOf(at(14)), 0.01f)
+        assertEquals(242f, day.placeOf(at(20)), 0.01f)
+        // where one ends and the next starts there are twelve dp between the two
+        val next = DayScale(listOf(LineRow(0f, at(9), 60f, at(10)), LineRow(72f, at(10), 132f, at(11))))
+        assertEquals(60f, next.placeOf(at(10)), 0.01f)
+    }
 }

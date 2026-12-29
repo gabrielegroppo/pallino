@@ -16,37 +16,42 @@ class SharedTimeTest {
     private fun task(h: Int, m: Int, minutes: Int?, elsewhere: Boolean = false): TimelineItem.Block =
         TimelineItem.Block(Task(tid(++n), SpaceId("personal"), "Task $n"), LocalTime.of(h, m), minutes, elsewhere = elsewhere)
 
+    /** What [one] shares, with whom and when. */
+    private fun shared(one: TimelineItem.Timed, vararg all: TimelineItem.Timed) = sharedTime(all.toList())[one].orEmpty().map { Triple(all.indexOf(it.with), it.from, it.to) }
+
     @Test fun bothHaveTheTimeInCommonAndNotOneRightAfter() {
         val long = task(14, 30, 120)
         val short = task(15, 0, 30)
         val after = task(16, 30, 60)
-        assertEquals(mapOf(long to listOf(at(15) until at(15, 30)), short to listOf(at(15) until at(15, 30))), sharedTime(listOf(long, short, after)))
+        assertEquals(listOf(Triple(1, at(15), at(15, 30))), shared(long, long, short, after))
+        assertEquals(listOf(Triple(0, at(15), at(15, 30))), shared(short, long, short, after))
+        assertEquals(emptyList<Any>(), shared(after, long, short, after))
     }
 
-    @Test fun twoOthersAtOnceAreOneStretchAndTwoApartAreTwo() {
-        val long = task(9, 0, 180)
-        val a = task(9, 30, 60)
-        val b = task(10, 0, 60)
-        val c = task(11, 30, 60)
-        val shared = sharedTime(listOf(long, a, b, c))
-        assertEquals(listOf(at(9, 30) until at(11), at(11, 30) until at(12)), shared[long])
-        assertEquals(listOf(at(9, 30) until at(10, 30)), shared[a])
-        assertEquals(listOf(at(11, 30) until at(12)), shared[c])
+    @Test fun eachOfThreeAtOnceIsSharedWith() {
+        val a = task(9, 0, 180)
+        val b = task(9, 30, 60)
+        val c = task(10, 0, 60)
+        assertEquals(listOf(Triple(1, at(9, 30), at(10, 30)), Triple(2, at(10), at(11))), shared(a, a, b, c))
+        assertEquals(listOf(Triple(0, at(10), at(11)), Triple(1, at(10), at(10, 30))), shared(c, a, b, c))
     }
 
     @Test fun aMomentTakesNoTimeAndAnEventDoes() {
         val long = task(9, 0, 60)
         val moment = task(9, 30, null)
-        assertEquals(emptyMap<TimelineItem.Timed, List<IntRange>>(), sharedTime(listOf(long, moment)))
         val day = LocalDate.of(2026, 11, 25)
         val event = TimelineItem.Event(CalendarEvent("1", CalendarId("work"), "Seminar", day.atTime(9, 45), day.atTime(11, 0)), LocalTime.of(9, 45), 75)
-        assertEquals(mapOf(long to listOf(at(9, 45) until at(10)), event to listOf(at(9, 45) until at(10))), sharedTime(listOf(long, moment, event)))
+        assertEquals(emptyList<Any>(), shared(moment, long, moment, event))
+        assertEquals(listOf(Triple(2, at(9, 45), at(10))), shared(long, long, moment, event))
+        // it goes on behind both, all the same
+        assertEquals(mapOf(long to listOf(moment, event)), runsBehind(listOf(long, moment, event)))
     }
 
     @Test fun twoOutsideTheSelectionAreLeftAlone() {
         val here = task(9, 0, 60)
         val there = task(9, 30, 90, elsewhere = true)
         val too = task(10, 0, 60, elsewhere = true)
-        assertEquals(mapOf(here to listOf(at(9, 30) until at(10)), there to listOf(at(9, 30) until at(10))), sharedTime(listOf(here, there, too)))
+        assertEquals(emptyList<Any>(), shared(too, here, there, too))
+        assertEquals(mapOf(here to listOf(there)), runsBehind(listOf(here, there, too)))
     }
 }

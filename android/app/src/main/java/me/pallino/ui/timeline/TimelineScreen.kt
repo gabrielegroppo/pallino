@@ -76,8 +76,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -112,9 +113,7 @@ import me.pallino.ui.AppIcons
 import me.pallino.ui.common.TopOnNewChoice
 import me.pallino.ui.theme.Ink
 import me.pallino.ui.theme.PageHeader
-import me.pallino.ui.theme.container
 import me.pallino.ui.theme.ink
-import me.pallino.ui.theme.main
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
@@ -140,8 +139,8 @@ fun TimelineRoute(viewModel: TimelineViewModel, onOpenTask: (TaskId) -> Unit = {
 }
 
 /** Width of the times on the left, and of the track the tasks hang on. */
-private val TimeColumn = 56.dp
-private val TrackColumn = 52.dp
+internal val TimeColumn = 56.dp
+internal val TrackColumn = 52.dp
 private val PillWidth = 40.dp
 
 /** The middle of the first line of a row: of the time, the box and the title. */
@@ -159,7 +158,7 @@ private val LongestBlock = 220.dp
 internal fun pillOf(minutes: Int?): Dp = if (minutes == null) MomentHeight else minutes.dp.coerceIn(ShortestBlock, LongestBlock)
 
 /** How much of the end of a pill it is pulled by. */
-private val GripRoom = 24.dp
+internal val GripRoom = 24.dp
 
 private val HeldShape = RoundedCornerShape(20.dp)
 
@@ -253,14 +252,34 @@ fun TimelineScreen(
             val under by remember { derivedStateOf { scroll.value > 0 } }
             Box(Modifier.fillMaxWidth().height(1.dp).background(if (under) Ink.Line else Color.Transparent))
 
+            fun space(t: Task) = state.spaces[t.space] ?: Space("", 7, id = t.space)
+            fun look(item: TimelineItem.Timed) = when (item) {
+                is TimelineItem.Block -> (item.elsewhere && !item.overlaps).let { thin -> PillLook.of(space(item.task), item.task.done || thin || state.minuteIn(item) != null, thin) }
+                is TimelineItem.Event -> PillLook.ofEvent(eventColour(item.event))
+            }
+            val shape = remember(plan) { LineShape(plan.timeline) }
+            // the time two have in common, as it is now: one that is being dragged has it with those it goes over
+            val stripes = remember(state) { derivedStateOf(structuralEqualityPolicy()) { stripesOf(shape, drag) { look(it) } } }
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 72.dp + LocalBarRoom.current),
+                    .padding(start = 12.dp, end = 12.dp, bottom = 72.dp + LocalBarRoom.current)
+                    // under the rows, the pills of those that go on behind others
+                    .drawBehind {
+                        if (shape.behind.isEmpty()) return@drawBehind
+                        val scale = drag.scaleOf(shape)
+                        for (one in shape.behind) {
+                            if (drag.isLifted(one)) continue
+                            val top = drag.tops[LineDrag.keyOf(one)] ?: continue
+                            val live = drag.live(one)
+                            val at = Rect(Offset((TimeColumn + (TrackColumn - PillWidth) / 2).toPx(), top), Size(PillWidth.toPx(), (drag.endOf(one, scale) - top).coerceAtLeast(0f)))
+                            fun down(minute: Int) = if (minute <= one.startMinute) top else if (minute >= live.endMinute) at.bottom else scale.placeOf(minute) * density.density
+                            pill(at, look(live), stripes.value[LineDrag.keyOf(one)].orEmpty(), state.minuteIn(live)?.let { maxOf(down(it), top + 6.dp.toPx()) }, ::down)
+                        }
+                    },
             ) {
-                fun space(t: Task) = state.spaces[t.space] ?: Space("", 7, id = t.space)
                 if (plan.isEmpty) {
                     val place = state.project?.name ?: selectedSpace?.name
                     val nothing = if (place == null) "Nothing to do on this day." else "Nothing to do in $place on this day."
@@ -293,25 +312,34 @@ fun TimelineScreen(
                     val last = plan.timed.maxOf { it.end?.takeIf { e -> e > it.start } ?: it.start }
                     SectionTitle("Timeline", listOf("${hours.full(first)} – ${hours.full(last)}", planned).filter { it.isNotEmpty() }.joinToString(" · "))
                     Spacer(Modifier.height(8.dp))
-                    // the time two have in common, as it is now: one that is being dragged has it with those it goes over
-                    val shared = remember(plan) {
-                        derivedStateOf(structuralEqualityPolicy()) { sharedTime(plan.timeline.filterIsInstance<TimelineItem.Timed>().map { if (it is TimelineItem.Block) drag.shown(it) else it }) }
-                    }
+                    fun pulled(one: TimelineItem.Timed) = (one as? TimelineItem.Block)?.takeIf { drags && !it.elsewhere && !it.task.done }
                     plan.timeline.forEachIndexed { i, item ->
                         val top = i == 0
                         val bottom = i == plan.timeline.lastIndex
                         val place = LineDrag.keyOf(item)
                         // a task held stays the same one, wherever the others go meanwhile
                         key(place ?: i) {
-                            Box(if (place == null) Modifier else Modifier.onPlaced { drag.tops[place] = it.positionInParent().y }.zIndex(if (drag.held == place) 1f else 0f)) {
+                            val ends = if (item is TimelineItem.Timed) shape.endsIn(item) else emptyList()
+                            var there = if (place == null) Modifier else Modifier.onPlaced { drag.tops[place] = it.positionInParent().y }.zIndex(if (drag.held == place && !drag.byItsEnd) 1f else 0f)
+                            // its own end is pulled there first
+                            for ((one, down) in ends) pulled(one)?.takeIf { down < pillOf((item as TimelineItem.Timed).minutes) - GripRoom }?.let { there = there.stretchesBehind(drag, it, shape, place!!, down, onAction) }
+                            Box(there) {
                                 when (item) {
                                     is TimelineItem.Block -> BlockRow(
-                                        item, space(item.task), state, top, bottom, shared.value[drag.shown(item)].orEmpty(), drag, onAction.takeIf { drags && !item.elsewhere && !item.task.done }, onOpen = { onOpenTask(item.task.id) },
+                                        item, space(item.task), state, top, bottom, shape, stripes.value[place].orEmpty(), drag, onAction.takeIf { pulled(item) != null }, onOpen = { onOpenTask(item.task.id) },
                                     ) { onAction(TimelineAction.Toggled(item.task.id)) }
-                                    is TimelineItem.Event -> EventRow(item, state, top, bottom, shared.value[item].orEmpty()) { openEvent(context, item.event) }
+                                    is TimelineItem.Event -> EventRow(item, state, top, bottom, shape, stripes.value[place].orEmpty()) { openEvent(context, item.event) }
                                     is TimelineItem.Free -> FreeRow(item)
                                     is TimelineItem.Now -> NowRow(item.time, top, bottom)
                                 }
+                                // where there is room for it: not on the box, nor by the end of this one
+                                for ((one, down) in ends) if (pulled(one) != null && !drag.isHeld(one) && down >= 46.dp && down < pillOf((item as TimelineItem.Timed).minutes) - 14.dp) Grip(look(one), down)
+                            }
+                            if (item is TimelineItem.Timed && shape.after(item).isNotEmpty()) {
+                                val room = After(place!!)
+                                var under = Modifier.onPlaced { drag.tops[room] = it.positionInParent().y }
+                                for ((one, down) in shape.after(item)) pulled(one)?.let { under = under.stretchesBehind(drag, it, shape, room, down, onAction) }
+                                RoomAfter(shape.after(item), bottom, under, drag::isHeld) { one, down -> if (pulled(one) != null) Grip(look(one), down) }
                             }
                         }
                     }
@@ -455,22 +483,59 @@ private fun Modifier.track(colour: Color, top: Boolean, bottom: Boolean, stopAt:
     )
 }
 
-/** Slanted stripes over the minutes of [item] that are [shared] with others, on its [pill], which they are measured from the top of. */
-private fun Modifier.striped(shared: List<IntRange>, item: TimelineItem.Timed, pill: Dp, colour: Color): Modifier {
-    val minutes = item.minutes ?: return this
-    if (shared.isEmpty()) return this
-    return drawBehind {
-        val step = 9.dp.toPx()
-        fun down(minute: Int) = pill.toPx() * (minute - item.startMinute) / minutes
-        // what fills up is shorter than the pill: only what is within it
-        for (both in shared) if (down(both.first) < size.height) clipRect(top = down(both.first), bottom = down(both.last + 1).coerceAtMost(size.height)) {
-            // from the top of the pill, whatever part of it is striped: they go on through what fills up over them
-            var y = 0f
-            while (y < size.height + size.width) {
-                drawLine(colour, Offset(-step, y + step), Offset(size.width + step, y - size.width - step), strokeWidth = 4.dp.toPx())
-                y += step
-            }
+/** The minute it is now, if it is one of [item]'s and there is still something of it to do. */
+private fun TimelineUiState.minuteIn(item: TimelineItem.Timed): Int? {
+    val minute = now.hour * 60 + now.minute
+    return minute.takeIf { plan.day == today && item.minutes != null && it >= item.startMinute && it < item.endMinute && !(item is TimelineItem.Block && item.task.done) }
+}
+
+/**
+ * The stripes of each pill of the line, by its key: what it shares with one that goes on behind it, or that is being dragged
+ * over it. One that goes on behind others leaves them to them, unless it begins with them.
+ */
+private fun stripesOf(shape: LineShape, drag: LineDrag, look: (TimelineItem.Timed) -> PillLook): Map<Any?, List<Stripes>> {
+    val planned = shape.line.filterIsInstance<TimelineItem.Timed>()
+    val live = planned.map(drag::live)
+    val shared = sharedTime(live)
+    return planned.indices.associate { i ->
+        LineDrag.keyOf(planned[i]) to shared[live[i]].orEmpty().mapNotNull { both ->
+            val other = planned[live.indexOf(both.with)]
+            val lifted = drag.isLifted(planned[i]) || drag.isLifted(other)
+            if (!lifted && shape.goesBehind(planned[i], other) && other.startMinute > planned[i].startMinute) null
+            else Stripes(both.from, both.to, look(other), behind = !lifted && shape.goesBehind(other, planned[i]))
         }
+    }.filterValues { it.isNotEmpty() }
+}
+
+/** The pill of [item], all in its row: a minute is as long as another. */
+@Composable
+private fun Pill(item: TimelineItem.Timed, look: PillLook, stripes: List<Stripes>, now: Int?, width: Dp, height: Dp) = Box(
+    Modifier.size(width, height).drawBehind {
+        fun down(minute: Int) = size.height * (minute - item.startMinute) / (item.minutes ?: 1)
+        pill(Rect(Offset.Zero, size), look, stripes, now?.let { down(it).coerceAtLeast(size.height * 0.08f) }, ::down)
+    },
+)
+
+/** What the end of a pill is pulled by, [ends] down, on the pill's own colour where there are stripes. */
+@Composable
+private fun GripMark(look: PillLook, ends: Dp) = Box(
+    Modifier.offset(y = ends - 11.dp).size(18.dp, 7.dp).background(look.base, CircleShape), contentAlignment = Alignment.Center,
+) { Box(Modifier.size(14.dp, 3.dp).background(if (look.base == look.tint) look.pale else look.tint, CircleShape)) }
+
+/** That of one that ends in the row or the room of others, in the middle of their track. */
+@Composable
+private fun Grip(look: PillLook, ends: Dp) = Box(Modifier.padding(start = TimeColumn).width(TrackColumn), contentAlignment = Alignment.TopCenter) { GripMark(look, ends) }
+
+/** The time after the last of those that are at once, for the [ones] that go on: each has its end there, with its time, unless it [isHeld] and its end with it. */
+@Composable
+private fun RoomAfter(ones: List<Pair<TimelineItem.Timed, Dp>>, bottom: Boolean, modifier: Modifier, isHeld: (TimelineItem.Timed) -> Boolean, grip: @Composable (TimelineItem.Timed, Dp) -> Unit) {
+    val end = ones.last().second
+    Box(modifier.fillMaxWidth().height(end + 12.dp)) {
+        Box(Modifier.padding(start = TimeColumn).width(TrackColumn).fillMaxHeight().track(Ink.Line, top = true, bottom = bottom, stopAt = end))
+        ones.filterNot { isHeld(it.first) }.distinctBy { it.second }.forEach { (one, down) ->
+            Box(Modifier.width(TimeColumn).height(down), contentAlignment = Alignment.BottomEnd) { TimeLabel(one.end!!, Ink.Faint, strong = false) }
+        }
+        ones.filterNot { isHeld(it.first) }.forEach { (one, down) -> grip(one, down) }
     }
 }
 
@@ -487,12 +552,13 @@ private fun TimeLabel(t: LocalTime, colour: Color, strong: Boolean) {
 /**
  * A task at its time: its box on the line and, when it takes some, a pill as long as it does under it, in its space's
  * colour, filling up while it goes on. Outside the selection it is thin and pale unless it conflicts, and has no box to
- * tick, only the shape of its space. The time it has in common with others ([shared]) is striped. A tap opens it. With [onDrag] it can be held and dragged to another time, and by the
+ * tick, only the shape of its space. The time it has in common with others is striped, and the pill of one that goes on
+ * behind them is the page's to draw ([LineShape]). A tap opens it. With [onDrag] it can be held and dragged to another time, and by the
  * end of its pill to be longer or shorter ([LineDrag]): meanwhile it is over the others, and says what it becomes.
  */
 @Composable
 private fun BlockRow(
-    planned: TimelineItem.Block, c: Space, state: TimelineUiState, top: Boolean, bottom: Boolean, shared: List<IntRange>, drag: LineDrag, onDrag: ((TimelineAction) -> Unit)?,
+    planned: TimelineItem.Block, c: Space, state: TimelineUiState, top: Boolean, bottom: Boolean, shape: LineShape, stripes: List<Stripes>, drag: LineDrag, onDrag: ((TimelineAction) -> Unit)?,
     onOpen: () -> Unit, onToggle: () -> Unit,
 ) {
     val t = planned.task
@@ -504,12 +570,9 @@ private fun BlockRow(
     val dimmed = b.elsewhere && !b.overlaps
     val minutes = b.minutes
     // by its end it is as long as the finger says, and then as its time does
-    val pill = if (held && drag.byItsEnd) (pillOf(planned.minutes) + drag.stretched(t.id)).coerceAtLeast(MomentHeight) else pillOf(minutes)
-    val isToday = state.plan.day == state.today
-    val nowMinute = state.now.hour * 60 + state.now.minute
-    // how much of it has gone, while it goes on (a moment has no length to fill)
-    val going = isToday && !t.done && minutes != null && nowMinute >= b.startMinute && nowMinute < b.endMinute
-    val elapsed = if (going) (nowMinute - b.startMinute).toFloat() / minutes else 0f
+    val behind = shape.goesBehind(planned)
+    val pill = if (behind) shape.ownPill(planned) else if (held && drag.byItsEnd) (pillOf(planned.minutes) + drag.stretched(t.id)).coerceAtLeast(MomentHeight) else pillOf(minutes)
+    val nowMinute = state.minuteIn(b)
     Row(
         Modifier
             .graphicsLayer { translationY = if (lifted) drag.gone else 0f }
@@ -518,7 +581,7 @@ private fun BlockRow(
             .height(IntrinsicSize.Min)
             .heightIn(min = pill + 12.dp)
             .clickable(onClickLabel = "Open task", onClick = onOpen)
-            .then(if (onDrag == null) Modifier else Modifier.lifts(drag, planned, state.plan.timeline, onDrag).semantics { customActions = nudges(planned, onDrag) }),
+            .then(if (onDrag == null) Modifier else Modifier.lifts(drag, planned, shape, onDrag).semantics { customActions = nudges(planned, onDrag) }),
     ) {
         Column(
             Modifier.width(TimeColumn).fillMaxHeight().padding(top = FirstLine - 8.dp, bottom = 12.dp),
@@ -527,30 +590,19 @@ private fun BlockRow(
         ) {
             TimeLabel(b.start, if (t.done || dimmed) Ink.Faint else if (lifted) c.ink else Ink.Text, strong = !dimmed)
             // the end, at the bottom of a pill long enough to hold both
-            if (b.end != null && pill >= 72.dp) TimeLabel(b.end!!, if (held) c.ink else Ink.Faint, strong = held && !lifted)
+            if (b.end != null && !behind && pill >= 72.dp) TimeLabel(b.end!!, if (held) c.ink else Ink.Faint, strong = held && !lifted)
         }
         Box(
-            Modifier.width(TrackColumn).fillMaxHeight().then(if (lifted) Modifier else Modifier.track(Ink.Line, top, bottom))
-                .then(if (onDrag == null) Modifier else Modifier.stretches(drag, planned, pill - if (minutes == null) 6.dp else GripRoom, onDrag)),
+            Modifier.width(TrackColumn).fillMaxHeight().then(if (lifted || shape.goesOnUnder(planned)) Modifier else Modifier.track(Ink.Line, top, bottom))
+                .then(if (onDrag == null || behind) Modifier else Modifier.stretches(drag, planned, pill - if (minutes == null) 6.dp else GripRoom, onDrag)),
             contentAlignment = Alignment.TopCenter,
         ) {
             val width = if (dimmed) ElsewhereWidth else PillWidth
-            val pale = t.done || going || dimmed
-            if (minutes != null) Box(
-                Modifier.width(width).height(pill).clip(RoundedCornerShape(width / 2)).background(if (pale) c.container else c.main)
-                    .striped(shared, b, pill, if (pale) c.main.copy(alpha = 0.45f) else c.container),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                if (going) Box(
-                    Modifier.fillMaxWidth().fillMaxHeight(elapsed.coerceIn(0.08f, 1f)).background(if (dimmed) c.main.copy(alpha = 0.3f) else c.main).striped(shared, b, pill, c.container),
-                )
+            val look = PillLook.of(c, faint = t.done || dimmed || nowMinute != null, thin = dimmed)
+            if (minutes != null && (!behind || lifted)) Pill(b, look, stripes, nowMinute, width, pill)
+            if (onDrag != null && !lifted && !behind) {
+                if (minutes == null) Box(Modifier.offset(y = pill).size(14.dp, 3.dp).background(Ink.Line, CircleShape)) else GripMark(look, pill)
             }
-            // what its end is pulled by, on the pill's own colour where there are stripes
-            if (onDrag != null && !lifted) Box(
-                Modifier.offset(y = pill - if (minutes == null) 0.dp else 11.dp).size(18.dp, if (minutes == null) 3.dp else 7.dp)
-                    .background(if (minutes == null) Color.Transparent else if (going) c.container else c.main, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Box(Modifier.size(14.dp, 3.dp).background(if (minutes == null) Ink.Line else if (going) c.main else c.container, CircleShape)) }
             val size = if (!b.elsewhere) 48.dp else if (dimmed) 14.dp else 24.dp
             Box(Modifier.offset(y = FirstLine - size / 2)) {
                 if (b.elsewhere) SpaceMark(c, size, Modifier.alpha(if (dimmed) 0.6f else 1f).semantics { contentDescription = c.name }, filled = t.done)
@@ -565,7 +617,7 @@ private fun BlockRow(
                     fontSize = 13.sp, fontWeight = if (held) FontWeight.Bold else null,
                 )
             }
-            if (going) Text(
+            if (nowMinute != null) Text(
                 "Now · ${durationLabel(b.endMinute - nowMinute)} left",
                 color = if (dimmed) Ink.Faint else c.ink, fontSize = 13.sp, fontWeight = if (dimmed) FontWeight.Medium else FontWeight.Bold,
             )
@@ -591,16 +643,15 @@ private fun Hours.whenLabel(at: java.time.LocalDateTime, day: LocalDate): String
  * it is nothing to tick. A tap opens it in the calendar app.
  */
 @Composable
-private fun EventRow(item: TimelineItem.Event, state: TimelineUiState, top: Boolean, bottom: Boolean, shared: List<IntRange>, onOpen: () -> Unit) {
+private fun EventRow(item: TimelineItem.Event, state: TimelineUiState, top: Boolean, bottom: Boolean, shape: LineShape, stripes: List<Stripes>, onOpen: () -> Unit) {
     val e = item.event
     val hours = LocalHours.current
     val colour = eventColour(e)
     val day = state.plan.day
     val minutes = item.minutes
-    val pill = pillOf(minutes)
-    val nowMinute = state.now.hour * 60 + state.now.minute
-    val going = day == state.today && minutes != null && nowMinute >= item.startMinute && nowMinute < item.endMinute
-    val elapsed = if (going) (nowMinute - item.startMinute).toFloat() / minutes!! else 0f
+    val behind = shape.goesBehind(item)
+    val pill = shape.ownPill(item)
+    val nowMinute = state.minuteIn(item)
     Row(
         Modifier
             .fillMaxWidth()
@@ -614,26 +665,15 @@ private fun EventRow(item: TimelineItem.Event, state: TimelineUiState, top: Bool
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             TimeLabel(item.start, Ink.Text, strong = true)
-            if (item.end != null && pill >= 72.dp) TimeLabel(item.end!!, Ink.Faint, strong = false)
+            if (item.end != null && !behind && pill >= 72.dp) TimeLabel(item.end!!, Ink.Faint, strong = false)
         }
-        Box(Modifier.width(TrackColumn).fillMaxHeight().track(Ink.Line, top, bottom), contentAlignment = Alignment.TopCenter) {
-            val shape = RoundedCornerShape(PillWidth / 2)
-            Box(
-                Modifier
-                    .width(PillWidth)
-                    .height(pill)
-                    .clip(shape)
-                    // opaque under the pale colour: the line the day hangs on doesn't show through
-                    .background(Ink.Surface)
-                    .background(colour.copy(alpha = 0.18f))
-                    .striped(shared, item, pill, colour.copy(alpha = 0.55f))
-                    .border(2.dp, colour, shape),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                if (going) Box(Modifier.fillMaxWidth().fillMaxHeight(elapsed.coerceIn(0.08f, 1f)).background(colour.copy(alpha = 0.45f)))
-                Box(Modifier.size(PillWidth), contentAlignment = Alignment.Center) {
-                    Icon(AppIcons.CalSmall, null, tint = colour, modifier = Modifier.size(18.dp))
-                }
+        Box(Modifier.width(TrackColumn).fillMaxHeight().then(if (shape.goesOnUnder(item)) Modifier else Modifier.track(Ink.Line, top, bottom)), contentAlignment = Alignment.TopCenter) {
+            val look = PillLook.ofEvent(colour)
+            if (!behind) Pill(item, look, stripes, nowMinute, PillWidth, pill)
+            Box(Modifier.size(PillWidth), contentAlignment = Alignment.Center) {
+                // over the stripes, on what the pill is made of
+                if (stripes.isNotEmpty()) Box(Modifier.size(26.dp).background(look.base, CircleShape))
+                Icon(AppIcons.CalSmall, null, tint = colour, modifier = Modifier.size(18.dp))
             }
         }
         Column(Modifier.weight(1f).padding(top = FirstLine - 11.dp, bottom = 16.dp, end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -648,7 +688,7 @@ private fun EventRow(item: TimelineItem.Event, state: TimelineUiState, top: Bool
                 else -> "${hours.whenLabel(e.start, day)} – ${hours.whenLabel(e.end, day)}"
             }
             if (span != null) Text(span, color = Ink.Muted, fontSize = 13.sp)
-            if (going) Text("Now · ${durationLabel(item.endMinute - nowMinute)} left", color = Ink.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            if (nowMinute != null) Text("Now · ${durationLabel(item.endMinute - nowMinute)} left", color = Ink.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             EventWhere(e, colour, state)
         }
     }

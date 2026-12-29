@@ -40,6 +40,15 @@ class DayScale(rows: List<LineRow>) {
         return ((minute / step).roundToInt() * step).coerceIn(0, LAST)
     }
 
+    /** How far down the line the [minute] is: where what ends then ends, rather than where the next one starts. */
+    fun placeOf(minute: Int): Float {
+        val below = marks.indexOfFirst { it.minute >= minute }
+        if (below < 0) return marks.lastOrNull()?.y ?: 0f
+        val b = marks[below]
+        val a = marks.getOrNull(below - 1)
+        return if (a == null || b.minute == minute) b.y else a.y + (b.y - a.y) * (minute - a.minute) / (b.minute - a.minute)
+    }
+
     companion object {
         /** A task is moved and made longer by five minutes at a time. */
         const val STEP = 5
