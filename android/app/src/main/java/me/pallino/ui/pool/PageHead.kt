@@ -2,9 +2,9 @@ package me.pallino.ui.pool
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -25,18 +25,18 @@ import me.pallino.ui.theme.Ink
 import me.pallino.ui.theme.container
 
 /**
- * The top of the pages side by side, the same on all three: the name of the [page] of [PoolPages] and under it what is
+ * The top of the pages, the same on all of them: the [name] of the page, or of the way the tasks are seen, and under it what is
  * [said] of it (the day, the month, how many notes). Of the [space] chosen there is only the colour behind it ([spaceGlow]):
  * its shape is on the line below and on every row. Read aloud, its name is there. [end] is what the page has at the right:
- * the user on the tasks, where the app opens, and the way back to today on the days.
+ * on the tasks the way to the days and back, and the user; on the days also the way back to today.
  */
 @Composable
 internal fun PageHead(
-    page: Int, space: Space?, said: String, end: @Composable () -> Unit = {},
+    name: String, space: Space?, said: String, end: @Composable RowScope.() -> Unit = {},
 ) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 10.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     Column(Modifier.weight(1f)) {
         Text(
-            pageName(page), color = Ink.Text, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold,
+            name, color = Ink.Text, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
         )
         Text(
@@ -44,7 +44,7 @@ internal fun PageHead(
             modifier = Modifier.padding(top = 2.dp).semantics { if (space != null) contentDescription = "${space.name}, $said" },
         )
     }
-    Box(Modifier.padding(top = 2.dp)) { end() }
+    Row(Modifier.padding(top = 2.dp), content = end)
 }
 
 /** Behind the top of a page the colour of the [space] chosen, which fades until it is the page's where the page begins. */

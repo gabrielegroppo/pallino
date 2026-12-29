@@ -6,6 +6,7 @@ import java.time.LocalDateTime
  * Spoken keywords for what is typed as a symbol, in English and Italian, so a dictated task reads like a typed one:
  *   urgent / urgente → !!!, important / importante → !!, low priority / senza fretta / con calma → !
  *   remind me / ricordami → ";" (…tomorrow morning, …30 minutes before, …in 20 minutes)
+ *   due ore, for half an hour, dalle 16 alle 18 → ~2h, ~30m ([durationFromSpeech])
  *   project / progetto X → &X, assign to / assegna a X → @X, hashtag / etichetta X → #X
  * Only for what is dictated: typed text keeps its words.
  */
@@ -48,7 +49,7 @@ fun fromSpeech(text: String, projects: List<String> = emptyList(), now: LocalDat
     }
     t = Regex("$B(?:assign(?:ed)? to|assegna(?:to|ta|lo|la)? a)\\s+(\\p{L}+)$E", IC).replace(t) { " @" + it.groupValues[1] + " " }
     t = Regex("$B(?:hashtag|etichetta|tag)\\s+(\\p{L}[\\p{L}\\p{N}_-]*)$E", IC).replace(t) { " #" + it.groupValues[1] + " " }
-    t = reminderFromSpeech(t, now)
+    t = durationFromSpeech(reminderFromSpeech(t, now))
     // "read the paper, not urgent": no comma left hanging
     if (mark != null) t = t.trim().trimEnd(',', ';').trim() + " " + mark
     return t.replace(Regex("\\s+"), " ").replace(Regex(" ([,.?])(?=\\s|$)"), "$1").trim().replaceFirstChar(Char::uppercase)

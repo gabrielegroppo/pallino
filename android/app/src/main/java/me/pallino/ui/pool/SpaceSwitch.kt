@@ -56,7 +56,6 @@ import me.pallino.ui.AppIcons
 import me.pallino.ui.theme.Ink
 import me.pallino.ui.theme.container
 import me.pallino.ui.theme.ink
-import me.pallino.ui.theme.main
 
 private val Step = 52.dp
 private val ColumnPadding = 6.dp
@@ -89,7 +88,7 @@ internal fun SpaceButton(switch: SpaceSwitch, spaces: List<Space>, here: Space?,
     val haptic = LocalHapticFeedback.current
     val pick by rememberUpdatedState(onPick)
     Box(
-        Modifier.size(56.dp).clip(CircleShape).background(here?.container ?: Ink.Elevated).border(1.5.dp, here?.main ?: Ink.Outline, CircleShape)
+        Modifier.size(56.dp).floats(space = here).clip(CircleShape)
             .pointerInput(spaces) {
                 val gap = (LinePadding + ColumnPadding).toPx()
                 var tapped = Long.MIN_VALUE / 2

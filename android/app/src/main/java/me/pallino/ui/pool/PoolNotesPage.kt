@@ -67,11 +67,11 @@ private fun PoolNotesPage(state: PoolNotesUiState, pool: PoolUiState, list: Lazy
         StaggeredGridCells.Adaptive(CARD_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)), Modifier.fillMaxSize().spaceGlowAbove(pool.space) {
             list.layoutInfo.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 }?.let { list.firstVisibleItemScrollOffset / it.size.height.toFloat() } ?: 1f
         }.statusBarsPadding().background(Ink.Surface), list,
-        contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = 72.dp), verticalItemSpacing = GAP, horizontalArrangement = Arrangement.spacedBy(GAP),
+        contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = 72.dp + LocalBarRoom.current), verticalItemSpacing = GAP, horizontalArrangement = Arrangement.spacedBy(GAP),
     ) {
         item("top", span = StaggeredGridItemSpan.FullLine) {
             Column(Modifier.edgeToEdge(SIDE).spaceGlow(pool.space)) {
-                PageHead(PoolPages.NOTES, pool.space, notesSaid(state.count))
+                PageHead("Notes", pool.space, notesSaid(state.count))
                 NoteChips(state, pool, onAction, onNotes)
             }
         }

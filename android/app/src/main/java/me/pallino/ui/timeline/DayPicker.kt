@@ -1,11 +1,14 @@
 package me.pallino.ui.timeline
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,8 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import me.pallino.logic.dateLabel
 import me.pallino.logic.mondayOf
 import me.pallino.ui.AppIcons
+import me.pallino.ui.pool.floats
 import me.pallino.ui.theme.Header
 import me.pallino.ui.theme.Ink
 import kotlinx.coroutines.launch
@@ -90,6 +92,12 @@ private fun monthOf(page: Int): YearMonth = FirstMonth.plusMonths(page.toLong())
 internal class DayPickerState(val weeks: PagerState, val months: PagerState, monthly: MutableState<Boolean>) {
     var monthly by monthly
 
+    /** The first of the days in sight: a Monday, or the first of a month. */
+    val first: LocalDate get() = if (monthly) monthOf(months.currentPage).atDay(1) else weekOf(weeks.currentPage)
+
+    /** Whether [day] is in the week or the month in sight. */
+    fun shows(day: LocalDate): Boolean = first == if (monthly) day.withDayOfMonth(1) else mondayOf(day)
+
     /** The week or the month of [day] shown, whichever is open. */
     suspend fun showDaysOf(day: LocalDate) = if (monthly) months.goTo(monthPage(day)) else weeks.goTo(weekPage(day))
 }
@@ -107,7 +115,7 @@ internal fun rememberDayPickerState(shown: LocalDate): DayPickerState {
  * The days at the top of Timeline: the week of the day [shown], from Monday, swiped to the weeks before and after it;
  * pulled down by its handle (or with a tap on it), the month, with its arrows. A day tapped is shown, and the month
  * stays open to look at another one: the handle closes it. A dot under a day: open tasks on it ([openOn]). Today is
- * circled while another day is shown: a tap on it goes back to it, as [TodayButton] does from any week.
+ * circled while another day is shown: a tap on it goes back to it, as [BackToToday] does from any week.
  */
 @Composable
 internal fun DayPicker(
@@ -132,22 +140,27 @@ internal fun DayPicker(
 }
 
 /**
- * Back to [today] from any day, week or month: a page of a calendar with its number, where the tasks have the user. The
- * number is part of the picture, so it doesn't grow with the letters.
+ * The way back to [today], there only when one is away from it: another day is [shown], or the days in sight are others. It
+ * floats at the bottom, in line with the +, where the thumb is; its arrow says on which side today is.
  */
 @Composable
-internal fun TodayButton(today: LocalDate, onClick: () -> Unit) = Box(
-    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "Go to today" },
-    contentAlignment = Alignment.Center,
-) {
-    val number = with(LocalDensity.current) { 11.dp.toSp() }
-    val ink = Ink.Text
-    Box(Modifier.size(40.dp).background(Ink.Chip, CircleShape), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)).drawBehind { drawRect(ink, size = Size(size.width, 5.dp.toPx())) }.border(1.8.dp, ink, RoundedCornerShape(5.dp)).padding(top = 4.dp),
-            contentAlignment = Alignment.Center,
+internal fun BackToToday(state: DayPickerState, shown: LocalDate, today: LocalDate, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val inSight = state.shows(today)
+    val away = shown != today || !inSight
+    // while it goes away it stays as it was: there is no side to point to any more
+    var left by remember { mutableStateOf(false) }
+    if (away) left = today < if (inSight) shown else state.first
+    AnimatedVisibility(away, modifier, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
+        // the + is 56 dp, 8 from the bottom: this has its middle where that has it. The room around is for the shadow
+        Row(
+            Modifier.padding(horizontal = 12.dp).padding(top = 12.dp, bottom = 14.dp).floats().clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "Go to today" }
+                .heightIn(min = 44.dp).padding(start = if (left) 12.dp else 18.dp, end = if (left) 18.dp else 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("${today.dayOfMonth}", color = ink, fontSize = number, lineHeight = number, letterSpacing = 0.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics {})
+            if (left) Icon(AppIcons.ChevronLeft, null, tint = Ink.Text, modifier = Modifier.size(18.dp))
+            Text("Today", color = Ink.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics {})
+            if (!left) Icon(AppIcons.ChevronRight, null, tint = Ink.Text, modifier = Modifier.size(18.dp))
         }
     }
 }
