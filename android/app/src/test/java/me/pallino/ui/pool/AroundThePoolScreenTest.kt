@@ -107,6 +107,13 @@ class AroundThePoolScreenTest {
         rule.onNodeWithContentDescription("Go to today").performClick()
         rule.waitForIdle()
         rule.onAllNodesWithContentDescription("Go to today").assertCountEquals(0)
+        // a tap opens a task over the day, as in the list, and not its page
+        rule.onNodeWithText("Call the dentist").performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Details").fetchSemanticsNodes().isNotEmpty() }
+        app.shot("12-timeline-open")
+        rule.onNode(hasText("Close") and hasClickAction()).performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Details").fetchSemanticsNodes().isEmpty() }
+        rule.onPage("Timeline")
         // the spaces are at the bottom here too: the others' tasks are still at their time, faint
         rule.onNodeWithContentDescription("Space: All spaces").performClick()
         rule.onNode(hasTextExactly("University") and hasClickAction()).performClick()

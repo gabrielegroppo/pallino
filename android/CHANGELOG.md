@@ -23,6 +23,8 @@ Tests, docs, refactors and CI get no line.
 
 - Rambler writes down how long a task takes: "study two hours from 4 pm", "studiare dalle 16 alle 18", "chiamare Anna per
   mezz'ora". With an AI and without.
+- In Timeline, hold a task and drag it up or down to change its time, or pull the end of its pill to make it longer or
+  shorter. It says the new times while you drag, and Undo puts it back.
 
 ### Changed
 
@@ -31,6 +33,7 @@ Tests, docs, refactors and CI get no line.
 - Timeline is no longer a page at the left of the tasks: it is another way to see them. The button at the top of Tasks opens it,
   and a tap on it again, or Back, goes back to the list.
 - In Timeline, *Anytime* says beside its name how many tasks are overdue, on a red dot, and how many are the day's, on a grey one.
+- In Timeline a tap on a task opens it over the day, as in the list, and no longer on its whole page.
 - In Timeline a day with no times no longer explains how to give one.
 - The way back to today, in Timeline, is a *Today* button at the bottom, there only while you look at another day or week.
 - The line that finds and writes is behind the lens at the right of the bar, on Tasks and on Notes. The × closes it.

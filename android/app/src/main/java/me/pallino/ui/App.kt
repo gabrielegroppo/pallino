@@ -396,7 +396,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
                     onOpenTask = { openTaskFrom(Screen.Pool, it) }, onOpenNote = { navigation.showNote(it) }, onGo = ::go, onFocus = { screen = Screen.Focus },
                     onWriteNote = { navigation.showNote(it, edit = true) }, pages = poolPages,
                 ) { beside ->
-                    TimelineRoute(timelineModel, onOpenTask = { openTaskFrom(Screen.Pool, it) }, beside = beside)
+                    TimelineRoute(timelineModel, onOpenTask = beside.onOpen, beside = beside)
                 }
                 Screen.Spaces -> SpacesScreen(
                     spaces.spaces,

@@ -239,7 +239,7 @@ fun PoolScreen(
                     state to pages.onTimeline, Modifier.leaving(taken), contentKey = { (s, byDays) -> if (byDays) DAYS else s.place.space }, label = "tasks",
                     transitionSpec = { fadeIn(tween(SWITCH)) togetherWith fadeOut(tween(SWITCH)) },
                 ) { (s, byDays) ->
-                    if (byDays) timeline(PoolBeside(state.place.space, state.tag?.projects?.mapTo(mutableSetOf()) { it.id }, top) { state.tag?.let { TagChip(it, state, onAction) } })
+                    if (byDays) timeline(PoolBeside(state.place.space, state.tag?.projects?.mapTo(mutableSetOf()) { it.id }, top, { focusManager.clearFocus(); onAction(PoolAction.Opened(it)) }) { state.tag?.let { TagChip(it, state, onAction) } })
                     else if (!s.isLoading) PoolList(s, pages.list(s.place.space), row, top, onFocus, onAction)
                 }
             }

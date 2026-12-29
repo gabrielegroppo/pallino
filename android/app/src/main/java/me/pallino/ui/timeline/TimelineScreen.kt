@@ -1,6 +1,21 @@
 package me.pallino.ui.timeline
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.delay
+import me.pallino.logic.timeline.DayScale
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -137,6 +152,61 @@ private val MomentHeight = 40.dp
 private val ShortestBlock = 52.dp
 private val LongestBlock = 220.dp
 
+/** How long the pill of what takes [minutes] is. */
+internal fun pillOf(minutes: Int?): Dp = if (minutes == null) MomentHeight else minutes.dp.coerceIn(ShortestBlock, LongestBlock)
+
+/** How much of the end of a pill it is pulled by. */
+private val GripRoom = 24.dp
+
+private val HeldShape = RoundedCornerShape(20.dp)
+
+/** How long a task let go waits, in milliseconds, for the plan to have it where it was left. */
+private const val SETTLES = 600L
+
+/** What dragging does, for who doesn't: a quarter of an hour at a time. */
+private fun nudges(b: TimelineItem.Block, onAction: (TimelineAction) -> Unit): List<CustomAccessibilityAction> {
+    fun to(label: String, action: TimelineAction) = CustomAccessibilityAction(label) { onAction(action); true }
+    val length = b.minutes ?: 0
+    return listOfNotNull(
+        if (b.startMinute < NUDGE) null else to("$NUDGE minutes earlier", TimelineAction.Moved(b.task.id, b.start.minusMinutes(NUDGE.toLong()))),
+        if (b.startMinute + NUDGE > DayScale.LAST) null else to("$NUDGE minutes later", TimelineAction.Moved(b.task.id, b.start.plusMinutes(NUDGE.toLong()))),
+        if (b.endMinute + NUDGE > 24 * 60) null else to("$NUDGE minutes longer", TimelineAction.Resized(b.task.id, length + NUDGE)),
+        if (length <= NUDGE) null else to("$NUDGE minutes shorter", TimelineAction.Resized(b.task.id, length - NUDGE)),
+    )
+}
+
+private const val NUDGE = 15
+
+/** Near the top or the bottom of what is seen of the line, over the [bar], a task held takes the rest of the day with it. */
+@Composable
+private fun PullsAtTheEdges(drag: LineDrag, scroll: ScrollState, bar: Dp) {
+    val density = LocalDensity.current
+    val pull by remember(density, bar) {
+        derivedStateOf {
+            val at = drag.fingerAt(scroll.value) ?: return@derivedStateOf 0
+            // only towards where it is going: one lifted near the bottom doesn't run away
+            with(density) {
+                if (at < EdgeRoom.toPx() && drag.gone < 0 && scroll.canScrollBackward) -1
+                else if (at > scroll.viewportSize - (EdgeRoom + bar).toPx() && drag.gone > 0 && scroll.canScrollForward) 1 else 0
+            }
+        }
+    }
+    LaunchedEffect(pull) {
+        if (pull == 0) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            // a longer task grows by an hour and a half each second, one that moves goes faster
+            val speed = if (drag.byItsEnd) 90.dp else 320.dp
+            drag.by(scroll.scrollBy(pull * with(density) { speed.toPx() } * (now - last) / 1_000_000_000f))
+            last = now
+        }
+    }
+}
+
+/** How near to the edges a finger has to be. */
+private val EdgeRoom = 48.dp
+
 /** The month with what is planned, the week, then the day. */
 @Composable
 fun TimelineScreen(
@@ -145,6 +215,8 @@ fun TimelineScreen(
     onOpenTask: (TaskId) -> Unit = {},
     /** What is chosen in the tasks, which these are the days of; their bar is under it too. */
     beside: PoolBeside,
+    /** Whether a task is dragged to another time, and by its end to be longer or shorter. */
+    drags: Boolean = true,
 ) {
     val selectedSpace = state.space
     val h = PageHeader
@@ -153,6 +225,12 @@ fun TimelineScreen(
     val scroll = rememberScrollState()
     val again = rememberCoroutineScope()
     val days = rememberDayPickerState(day)
+    val density = LocalDensity.current
+    val drag = remember(density) { LineDrag(density.density) }
+    // the plan has what was changed by hand; if nothing came of it, it goes back all the same
+    LaunchedEffect(plan) { if (drag.letGo) drag.clear() }
+    LaunchedEffect(drag.letGo) { if (drag.letGo) { delay(SETTLES); drag.clear() } }
+    PullsAtTheEdges(drag, scroll, LocalBarRoom.current)
     TopOnNewChoice(selectedSpace?.id to state.project?.id) { scroll.scrollTo(0) }
     val context = LocalContext.current
     val hours = Hours(DateFormat.is24HourFormat(context))
@@ -215,13 +293,19 @@ fun TimelineScreen(
                     plan.timeline.forEachIndexed { i, item ->
                         val top = i == 0
                         val bottom = i == plan.timeline.lastIndex
-                        when (item) {
-                            is TimelineItem.Block -> BlockRow(item, space(item.task), state, top, bottom, onOpen = { onOpenTask(item.task.id) }) {
-                                onAction(TimelineAction.Toggled(item.task.id))
+                        val place = LineDrag.keyOf(item)
+                        // a task held stays the same one, wherever the others go meanwhile
+                        key(place ?: i) {
+                            Box(if (place == null) Modifier else Modifier.onPlaced { drag.tops[place] = it.positionInParent().y }.zIndex(if (drag.held == place) 1f else 0f)) {
+                                when (item) {
+                                    is TimelineItem.Block -> BlockRow(
+                                        item, space(item.task), state, top, bottom, drag, onAction.takeIf { drags && !item.elsewhere && !item.task.done }, onOpen = { onOpenTask(item.task.id) },
+                                    ) { onAction(TimelineAction.Toggled(item.task.id)) }
+                                    is TimelineItem.Event -> EventRow(item, state, top, bottom) { openEvent(context, item.event) }
+                                    is TimelineItem.Free -> FreeRow(item)
+                                    is TimelineItem.Now -> NowRow(item.time, top, bottom)
+                                }
                             }
-                            is TimelineItem.Event -> EventRow(item, state, top, bottom) { openEvent(context, item.event) }
-                            is TimelineItem.Free -> FreeRow(item)
-                            is TimelineItem.Now -> NowRow(item.time, top, bottom)
                         }
                     }
                 }
@@ -377,15 +461,24 @@ private fun TimeLabel(t: LocalTime, colour: Color, strong: Boolean) {
 /**
  * A task at its time: its box on the line and, when it takes some, a pill as long as it does under it, in its space's
  * colour, filling up while it goes on. Outside the selection it is thin and pale unless it conflicts, and has no box to
- * tick, only the shape of its space. A tap opens it.
+ * tick, only the shape of its space. A tap opens it. With [onDrag] it can be held and dragged to another time, and by the
+ * end of its pill to be longer or shorter ([LineDrag]): meanwhile it is over the others, and says what it becomes.
  */
 @Composable
-private fun BlockRow(b: TimelineItem.Block, c: Space, state: TimelineUiState, top: Boolean, bottom: Boolean, onOpen: () -> Unit, onToggle: () -> Unit) {
-    val t = b.task
+private fun BlockRow(
+    planned: TimelineItem.Block, c: Space, state: TimelineUiState, top: Boolean, bottom: Boolean, drag: LineDrag, onDrag: ((TimelineAction) -> Unit)?,
+    onOpen: () -> Unit, onToggle: () -> Unit,
+) {
+    val t = planned.task
+    val b = drag.shown(planned)
+    val held = drag.held == t.id
+    val lifted = held && !drag.byItsEnd
+    if (held) DisposableEffect(Unit) { onDispose { if (drag.held == t.id) drag.clear() } }
     val hours = LocalHours.current
     val dimmed = b.elsewhere && !b.overlaps
     val minutes = b.minutes
-    val pill = if (minutes == null) MomentHeight else (minutes * 1f).dp.coerceIn(ShortestBlock, LongestBlock)
+    // by its end it is as long as the finger says, and then as its time does
+    val pill = if (held && drag.byItsEnd) (pillOf(planned.minutes) + drag.stretched(t.id)).coerceAtLeast(MomentHeight) else pillOf(minutes)
     val isToday = state.plan.day == state.today
     val nowMinute = state.now.hour * 60 + state.now.minute
     // how much of it has gone, while it goes on (a moment has no length to fill)
@@ -393,21 +486,28 @@ private fun BlockRow(b: TimelineItem.Block, c: Space, state: TimelineUiState, to
     val elapsed = if (going) (nowMinute - b.startMinute).toFloat() / minutes else 0f
     Row(
         Modifier
+            .graphicsLayer { translationY = if (lifted) drag.gone else 0f }
+            .then(if (lifted) Modifier.shadow(8.dp, HeldShape).background(Ink.Elevated, HeldShape) else Modifier)
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .heightIn(min = pill + 12.dp)
-            .clickable(onClickLabel = "Open task", onClick = onOpen),
+            .clickable(onClickLabel = "Open task", onClick = onOpen)
+            .then(if (onDrag == null) Modifier else Modifier.lifts(drag, planned, state.plan.timeline, onDrag).semantics { customActions = nudges(planned, onDrag) }),
     ) {
         Column(
             Modifier.width(TimeColumn).fillMaxHeight().padding(top = FirstLine - 8.dp, bottom = 12.dp),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            TimeLabel(b.start, if (t.done || dimmed) Ink.Faint else Ink.Text, strong = !dimmed)
+            TimeLabel(b.start, if (t.done || dimmed) Ink.Faint else if (lifted) c.ink else Ink.Text, strong = !dimmed)
             // the end, at the bottom of a pill long enough to hold both
-            if (b.end != null && pill >= 72.dp) TimeLabel(b.end!!, Ink.Faint, strong = false)
+            if (b.end != null && pill >= 72.dp) TimeLabel(b.end!!, if (held) c.ink else Ink.Faint, strong = held && !lifted)
         }
-        Box(Modifier.width(TrackColumn).fillMaxHeight().track(Ink.Line, top, bottom), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier.width(TrackColumn).fillMaxHeight().then(if (lifted) Modifier else Modifier.track(Ink.Line, top, bottom))
+                .then(if (onDrag == null) Modifier else Modifier.stretches(drag, planned, pill - if (minutes == null) 6.dp else GripRoom, onDrag)),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             val width = if (dimmed) ElsewhereWidth else PillWidth
             if (minutes != null) Box(
                 Modifier.width(width).height(pill).clip(RoundedCornerShape(width / 2)).background(if (t.done || going || dimmed) c.container else c.main),
@@ -417,6 +517,10 @@ private fun BlockRow(b: TimelineItem.Block, c: Space, state: TimelineUiState, to
                     Modifier.fillMaxWidth().fillMaxHeight(elapsed.coerceIn(0.08f, 1f)).background(if (dimmed) c.main.copy(alpha = 0.3f) else c.main),
                 )
             }
+            // what its end is pulled by
+            if (onDrag != null && !lifted) Box(
+                Modifier.offset(y = pill - if (minutes == null) 0.dp else 9.dp).size(14.dp, 3.dp).background(if (minutes == null) Ink.Line else if (going) c.main else c.container, CircleShape),
+            )
             val size = if (!b.elsewhere) 48.dp else if (dimmed) 14.dp else 24.dp
             Box(Modifier.offset(y = FirstLine - size / 2)) {
                 if (b.elsewhere) SpaceMark(c, size, Modifier.alpha(if (dimmed) 0.6f else 1f).semantics { contentDescription = c.name }, filled = t.done)
@@ -425,7 +529,12 @@ private fun BlockRow(b: TimelineItem.Block, c: Space, state: TimelineUiState, to
         }
         Column(Modifier.weight(1f).padding(top = FirstLine - 11.dp, bottom = 16.dp, end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Title(t, dimmed)
-            b.end?.let { Text("${hours.short(b.start)} – ${hours.full(it)} · ${durationLabel(minutes!!)}", color = if (dimmed) Ink.Faint else Ink.Muted, fontSize = 13.sp) }
+            b.end?.let {
+                Text(
+                    "${hours.short(b.start)} – ${hours.full(it)} · ${durationLabel(minutes!!)}", color = if (held) c.ink else if (dimmed) Ink.Faint else Ink.Muted,
+                    fontSize = 13.sp, fontWeight = if (held) FontWeight.Bold else null,
+                )
+            }
             if (going) Text(
                 "Now · ${durationLabel(b.endMinute - nowMinute)} left",
                 color = if (dimmed) Ink.Faint else c.ink, fontSize = 13.sp, fontWeight = if (dimmed) FontWeight.Medium else FontWeight.Bold,
@@ -458,7 +567,7 @@ private fun EventRow(item: TimelineItem.Event, state: TimelineUiState, top: Bool
     val colour = eventColour(e)
     val day = state.plan.day
     val minutes = item.minutes
-    val pill = if (minutes == null) MomentHeight else (minutes * 1f).dp.coerceIn(ShortestBlock, LongestBlock)
+    val pill = pillOf(minutes)
     val nowMinute = state.now.hour * 60 + state.now.minute
     val going = day == state.today && minutes != null && nowMinute >= item.startMinute && nowMinute < item.endMinute
     val elapsed = if (going) (nowMinute - item.startMinute).toFloat() / minutes!! else 0f

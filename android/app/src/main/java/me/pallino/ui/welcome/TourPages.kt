@@ -142,7 +142,7 @@ internal fun TourPages(
                                 is TimelineAction.Toggled -> toggle(it.id)
                                 else -> Unit
                             }
-                        }, onOpenTask = ::open, beside = PoolBeside(space?.id, null, top = { TimelineButton(on = true, turn) }) {})
+                        }, onOpenTask = ::open, beside = PoolBeside(space?.id, null, top = { TimelineButton(on = true, turn) }) {}, drags = false)
                     }
                     TourHint("Tap the same button for the list", Direction.Up, done.isNotEmpty(), turn)
                 }

@@ -23,7 +23,10 @@ import me.pallino.logic.tasks.ObserveOthersTasks
 import me.pallino.logic.tasks.OthersTasks
 import me.pallino.logic.tasks.descendantsOf
 import me.pallino.logic.timeline.DayPlan
+import me.pallino.logic.durationLabel
+import me.pallino.logic.formatTime
 import me.pallino.logic.mondayOf
+import me.pallino.logic.timeWordFor
 import me.pallino.logic.timeline.openByDay
 import me.pallino.logic.timeline.planDay
 import me.pallino.ui.common.Celebrations
@@ -40,8 +43,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 data class TimelineUiState(
     val isLoading: Boolean = true,
@@ -73,6 +78,10 @@ sealed interface TimelineAction {
     data class DayPicked(val day: LocalDate) : TimelineAction
     /** Ticks a task, with Undo; or unticks it. */
     data class Toggled(val id: TaskId) : TimelineAction
+    /** Dragged to another time of its day, with Undo. */
+    data class Moved(val id: TaskId, val start: LocalTime) : TimelineAction
+    /** Dragged by its end: it takes so many [minutes] now, with Undo. */
+    data class Resized(val id: TaskId, val minutes: Int) : TimelineAction
     /** Timeline is seen again: access to the calendars may have changed meanwhile. */
     data object Resumed : TimelineAction
 }
@@ -160,8 +169,17 @@ class TimelineViewModel(
                 if (!t.done) celebrations?.taskDone(t)
                 if (!t.done) messages.show("“${t.title}” done", "Undo") { tasks.restore(before) }
             }
+            is TimelineAction.Moved -> change(action.id, { "“${it.title}” moved" }) { it.copy(time = formatTime(timeWordFor(action.start))) }
+            is TimelineAction.Resized -> change(action.id, { "“${it.title}”: ${durationLabel(action.minutes)}" }) { it.copy(duration = Duration.ofMinutes(action.minutes.toLong())) }
             TimelineAction.Resumed -> calendars?.refresh()
         }
+    }
+
+    private fun change(id: TaskId, said: (Task) -> String, to: (Task) -> Task) = viewModelScope.launch {
+        val before = tasks.getTask(id) ?: return@launch
+        val after = to(before).takeIf { it != before } ?: return@launch
+        tasks.update(after)
+        messages.show(said(after), "Undo") { tasks.update(before) }
     }
 
     /** The day [p] picked, on the day it was picked; else today. */

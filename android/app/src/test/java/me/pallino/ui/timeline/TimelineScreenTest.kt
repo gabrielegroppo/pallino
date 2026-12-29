@@ -1,6 +1,12 @@
 package me.pallino.ui.timeline
 
 import android.content.Context
+import androidx.compose.ui.semantics.getOrNull
+import me.pallino.data.Space
+import java.time.LocalTime
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import android.provider.Settings
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.test.core.app.ApplicationProvider
@@ -83,6 +89,77 @@ class TimelineScreenTest {
         anytime("1 to do")
         state = TimelineSamples.state(day.atTime(11, 40)).let { s -> s.copy(plan = s.plan.copy(anytime = s.plan.anytime.map { it.copy(done = true) })) }
         anytime()
+    }
+
+    /** The day on the screen, as long as it is, and what is asked of it. */
+    private fun dragged(vararg asked: TimelineAction, by: () -> Unit) {
+        val actions = mutableListOf<TimelineAction>()
+        rule.setContent { PallinoTheme { TimelineScreen(TimelineSamples.state(day.atTime(11, 40)), actions::add, onOpenTask = { actions += TimelineAction.Toggled(it) }, beside = beside) } }
+        by()
+        rule.waitForIdle()
+        assertEquals(asked.toList(), actions)
+    }
+
+    private fun taskRow(title: String) = rule.onNode(hasClickLabel("Open task") and hasText(title)).performScrollTo()
+
+    @Test fun aTaskHeldGoesToAnotherTime() = dragged(TimelineAction.Moved(tid(7), LocalTime.of(19, 0))) {
+        taskRow("Gym").performTouchInput { down(Offset(width * 0.7f, 20.dp.toPx())); advanceEventTime(600); moveBy(Offset(0f, 10.dp.toPx())); moveBy(Offset(0f, 20.dp.toPx())) }
+        // it says where it would be before it is left there
+        rule.onNodeWithText("7:00 – 8:00 PM · 1 h").assertIsDisplayed()
+        taskRow("Gym").performTouchInput { up() }
+    }
+
+    @Test fun aTaskPulledByItsEndIsLonger() = dragged(TimelineAction.Resized(tid(7), 90)) {
+        // away from the bottom edge, where the page would go on by itself
+        taskRow("Read 20 pages")
+        taskRow("Gym").performTouchInput {
+            down(Offset(82.dp.toPx(), 54.dp.toPx()))
+            moveBy(Offset(0f, viewConfiguration.touchSlop))
+            moveBy(Offset(0f, 30.dp.toPx()))
+        }
+        rule.onNodeWithText("6:30 – 8:00 PM · 1 h 30 min").assertIsDisplayed()
+        rule.onNode(hasClickLabel("Open task") and hasText("Gym")).performTouchInput { up() }
+    }
+
+    @Test fun atTheBottomThePageGoesOnTillTheDayEnds() = dragged(TimelineAction.Resized(tid(8), 150)) {
+        taskRow("Read 20 pages").performTouchInput { down(Offset(82.dp.toPx(), 46.dp.toPx())); moveBy(Offset(0f, viewConfiguration.touchSlop)); moveBy(Offset(0f, 120.dp.toPx())) }
+        // it stops by itself at midnight
+        rule.onNodeWithText("9:30 – 12:00 AM · 2 h 30 min").assertExists()
+        rule.onNode(hasClickLabel("Open task") and hasText("Read 20 pages")).performTouchInput { up() }
+    }
+
+    @Test fun oneWithNoLengthGetsOne() = dragged(TimelineAction.Resized(tid(8), 30)) {
+        taskRow("Read 20 pages").performTouchInput {
+            down(Offset(82.dp.toPx(), 46.dp.toPx()))
+            moveBy(Offset(0f, viewConfiguration.touchSlop))
+            moveBy(Offset(0f, 30.dp.toPx()))
+            up()
+        }
+    }
+
+    @Test fun leftWhereItWasNothingChanges() = dragged {
+        taskRow("Gym").performTouchInput { down(Offset(width * 0.7f, 20.dp.toPx())); advanceEventTime(600); moveBy(Offset(0f, 40.dp.toPx())); moveBy(Offset(0f, -40.dp.toPx())); up() }
+        rule.onNodeWithText("6:30 – 7:30 PM · 1 h").assertIsDisplayed()
+    }
+
+    @Test fun aTapStillOpensItAndASwipeStillScrolls() = dragged(TimelineAction.Toggled(tid(7))) {
+        taskRow("Gym").performClick()
+        rule.onNode(hasClickLabel("Open task") and hasText("Gym")).performTouchInput { swipe(Offset(width * 0.7f, 20.dp.toPx()), Offset(width * 0.7f, 220.dp.toPx()), 200) }
+    }
+
+    @Test fun whatIsDoneOrElsewhereStaysWhereItIs() {
+        var space by mutableStateOf<Space?>(null)
+        val actions = mutableListOf<TimelineAction>()
+        rule.setContent { PallinoTheme { TimelineScreen(TimelineSamples.state(day.atTime(11, 40), space = space), actions::add, beside = beside) } }
+        fun nudges(title: String) = taskRow(title).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+        assertEquals(emptyList<String>(), nudges("Morning run").map { it.label })
+        // for who doesn't drag, the same a quarter of an hour at a time
+        assertEquals(listOf("15 minutes earlier", "15 minutes later", "15 minutes longer", "15 minutes shorter"), nudges("Gym").map { it.label })
+        rule.runOnIdle { nudges("Gym").first().action() }
+        assertEquals(listOf(TimelineAction.Moved(tid(7), LocalTime.of(18, 15))), actions)
+        space = TimelineSamples.university
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), nudges("Gym").map { it.label })
     }
 
     @Test fun theDayReadsFromTheTopDown() {

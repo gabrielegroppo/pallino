@@ -236,8 +236,14 @@ le fatte in fondo. Sotto, la **timeline**: le task con un'ora, dalla prima, ognu
 (con l'iniziale dello spazio) lunga quanto la sua durata (`~1h30`); senza durata è un momento, una pillola tonda. A
 sinistra l'ora d'inizio e, se il blocco è abbastanza lungo, quella di fine. Tra due task il **tempo libero** (da un quarto
 d'ora in su), oggi la linea rossa di **Now**; una task in corso si riempie man mano e dice quanto manca ("Now · 50 min
-left"); una che comincia prima che finisca quella sopra dice *Overlaps*. Un tocco apre la task, il cerchio la spunta (con
-Undo): le fatte restano al loro posto, barrate. Accanto agli orari il riepilogo ("4 h 15 min planned"); in cima la
+left"); una che comincia prima che finisca quella sopra dice *Overlaps*. Un tocco apre la task sopra la giornata, come nella
+lista (la sua pagina è dietro *Details*), il cerchio la spunta (con Undo): le fatte restano al loro posto, barrate.
+**Tenuta premuta, una task si solleva e si trascina** su e giù a un'altra ora; **tirando il fondo della pillola**, dove c'è il
+trattino, dura di più o di meno, e una senza durata ne prende una. Mentre si trascina dice già l'orario che avrà; lasciata, Undo
+la rimette com'era. L'ora è quella del punto in cui la si lascia, tra le task e il tempo libero che ha intorno (`DayScale`): di
+cinque minuti in cinque, o di un quarto d'ora dove il tempo libero è ripiegato in poco spazio, e subito dopo la fine di
+un'altra se la si lascia lì. Vicino ai bordi la pagina scorre. Non si spostano le fatte, quelle fuori dallo spazio scelto e gli
+eventi dei calendari. Con un lettore di schermo ci sono le azioni *15 minutes earlier*, *later*, *longer* e *shorter*. Accanto agli orari il riepilogo ("4 h 15 min planned"); in cima la
 **settimana** del giorno mostrato, da lunedì a domenica, con un punto dove c'è qualcosa da fare e oggi cerchiato:
 toccando un giorno si vede il suo piano, anche di un giorno passato (ciò che c'era quel giorno, le fatte barrate); uno
 swipe la porta alla settimana prima o dopo. Sotto, una **maniglia**: tirata giù (o toccata) apre il **mese**, con le frecce
