@@ -43,6 +43,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -147,6 +148,43 @@ class AroundThePoolScreenTest {
         rule.waitForIdle()
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.onPool()
+    }
+
+    private fun isGone(text: String) = rule.waitUntil(10_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+
+    @Test fun afterAnUpdateWhatsNewIsShownOnceAndThenFromWhereTheVersionIs() {
+        val info = shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName)
+        info.lastUpdateTime = info.firstInstallTime + 1
+        withTheDemo { app ->
+            shows("Got it")
+            rule.onNode(hasText("What's new") and isHeading()).assertIsDisplayed()
+            // the pool under it says nothing until it is closed
+            rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
+            app.shot("21-news")
+            rule.onNodeWithText("Got it").performClick()
+            isGone("Got it")
+            rule.onPool()
+            rule.onNodeWithContentDescription("Profile").performClick()
+            shows("Spaces and people")
+            rule.onNodeWithText("About").performScrollTo().performClick()
+            shows("Your data on this device")
+            app.shot("22-about")
+            rule.onNodeWithText("What's new").performClick()
+            shows("Got it")
+            isGone("Your data on this device")
+            app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            isGone("Got it")
+        }
+        // the next start
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            rule.goFromPool("Profile and settings")
+            rule.onAllNodesWithText("Got it").assertCountEquals(0)
+            rule.waitUntil(10_000) { rule.onAllNodesWithText("What's new").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("What's new").performScrollTo()
+            app.shot("23-settings")
+            rule.onNodeWithText("What's new").performClick()
+            shows("Got it")
+        }
     }
 
     @Test fun theSpacesHaveANameAtTheTopAndSpeakOfTasksOnly() = withTheDemo { app ->

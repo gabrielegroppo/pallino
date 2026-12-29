@@ -23,6 +23,13 @@ anche toccare il suggerimento. Fuori dalla guida il selettore compare quando ci 
 I dati della prova restano nella guida. Non si aggiunge nulla ai propri spazi, non si impostano promemoria e
 non serve una connessione.
 
+**What's new**: dopo un aggiornamento l'app si apre su che cosa c'è di nuovo, una volta sola, raggruppato per parte
+dell'app (Timeline, Rambler, Tasks…), ognuna con la sua icona. Sotto, *Before* ha le versioni prima, chiuse: un tocco le apre.
+*Got it* o Indietro la chiudono. Si riapre dal pulsante *What's new* accanto alla versione, in *About* e in fondo a *Profile and
+settings*. Non compare a chi ha appena installato l'app o la ripristina su un altro telefono, né quando la si apre da una
+notifica o da *New task*: aspetta l'avvio dopo. Quello che dice è in `android/app/src/main/assets/whats-new.md`, più corto
+del CHANGELOG e scritto per chi usa l'app; un aggiornamento che lì non ha righe non la apre.
+
 **Capture**
 - Campo task con riconoscimento del linguaggio naturale (in inglese e in italiano):
   `tomorrow 5pm`, `by friday`, `!!!` / `!!` / `!` (urgente / alta / media, da soli), `#tag`,

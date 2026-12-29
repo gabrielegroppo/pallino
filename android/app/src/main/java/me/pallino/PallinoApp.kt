@@ -1,6 +1,7 @@
 package me.pallino
 
 import me.pallino.data.calendar.local.PhoneCalendarRepository
+import me.pallino.data.news.local.PhoneNewsRepository
 import me.pallino.data.capture.local.FileCaptureDraftRepository
 import me.pallino.data.notes.local.FileNoteCursorRepository
 import me.pallino.data.notes.local.FileNoteModeRepository
@@ -118,7 +119,8 @@ open class PallinoApp : Application(), androidx.work.Configuration.Provider {
             noteCursors = FileNoteCursorRepository(File(noBackupFilesDir, "note-cursors.json")),
             noteModes = FileNoteModeRepository(File(noBackupFilesDir, "note-modes.json")),
             attachments = attachments, blobs = blobs, blobScheduler = blobScheduler, keys = keys,
-            calendars = PhoneCalendarRepository(this)).also { c ->
+            calendars = PhoneCalendarRepository(this),
+            news = PhoneNewsRepository(this, File(noBackupFilesDir, "news-seen"))).also { c ->
             // before any work is queued again: what was queued under the old package's names
             OldWorkers.forget(this)
             c.appScope.launch(Dispatchers.IO) { open() }

@@ -21,6 +21,8 @@ Tests, docs, refactors and CI get no line.
 
 ### Added
 
+- *What's new*: after an update the app opens on what it brings, once, a part of the app at a time with its icon. The versions
+  before are under it, and the button beside the version, in *About* and at the end of *Profile and settings*, opens it again.
 - Rambler writes down how long a task takes: "study two hours from 4 pm", "studiare dalle 16 alle 18", "chiamare Anna per
   mezz'ora". With an AI and without.
 - In Timeline, hold a task and drag it up or down to change its time, or pull the end of its pill to make it longer or

@@ -22,14 +22,15 @@ import me.pallino.ui.PallinoLogo
 import me.pallino.ui.PallinoWordmark
 import me.pallino.ui.Pill
 import me.pallino.ui.appVersion
+import me.pallino.ui.news.WhatsNewButton
 import me.pallino.ui.theme.Brand
 import me.pallino.ui.spaces.DataCounts
 import me.pallino.ui.theme.Ink
 
-/** About Pallino, from the user's page and ~/about in the path: the version, and how much is kept on this device. */
+/** About Pallino, from the user's page and ~/about in the path: the version, what is new in it, and how much is kept on this device. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PallinoInfoSheet(counts: DataCounts, onDismiss: () -> Unit) {
+internal fun PallinoInfoSheet(counts: DataCounts, onNews: () -> Unit = {}, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Ink.Elevated) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -37,7 +38,10 @@ internal fun PallinoInfoSheet(counts: DataCounts, onDismiss: () -> Unit) {
                 // on the sheet, not on the space's colour as in the menu: white letters would vanish in the light theme
                 PallinoWordmark(color = Ink.Wordmark, dotColor = Brand.Beige)
             }
-            Text("Version ${appVersion()}", color = Ink.Muted)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Version ${appVersion()}", color = Ink.Muted, modifier = Modifier.weight(1f))
+                WhatsNewButton(onClick = onNews)
+            }
             Text("Your data on this device", color = Ink.Text, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             Text("Tasks: ${counts.openTasks} open · ${counts.doneTasks} completed", color = Ink.Muted)
             Text("${counts.notes} notes", color = Ink.Muted)
