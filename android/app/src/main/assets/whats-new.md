@@ -6,6 +6,9 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+### AI
+- With Google, a more capable model reads your notes and what you dictate: Gemini Helium.
+
 ## [0.35.0] - 2026-12-29
 
 ### Timeline

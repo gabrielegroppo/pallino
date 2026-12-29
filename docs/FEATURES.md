@@ -307,7 +307,7 @@ impostazioni di prima trova Cloud se un passo era nel cloud, altrimenti Off, e p
 Off, mai Cloud, e i modelli scaricati si cancellano al primo avvio. Il perché è in [AI.md](AI.md).
 
 **AI nel cloud (Google o Mistral).** Con l'AI in Cloud, **Profile → AI → Cloud service** sceglie il servizio, ognuno col
-suo logo: **Google** (Gemini 3.5 Flash-Lite, `gemini-3.5-flash-lite`) o **Mistral** (Mistral Small 4,
+suo logo: **Google** (Gemini Helium, `gemini-helium`; con una chiave gratuita risponde a 20 richieste al giorno) o **Mistral** (Mistral Small 4,
 `mistral-small-2603`). Vale per Extract, le task dette a voce e il testo delle foto; si salva come `cloudAi` (`Google`, `Mistral`; senza,
 Google). Si usa solo quello scelto: un errore non passa mai all'altro. *Extract tasks* invia titolo e testo
 della nota al servizio con la chiave dell'utente; l'attesa lo dice

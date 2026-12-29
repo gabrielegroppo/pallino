@@ -19,6 +19,11 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Changed
+
+- With Google, the AI in the cloud is Gemini Helium, more capable than Gemini 3.5 Flash-Lite. A free key gets 20 answers a day
+  from it, and with a paid key it costs about five times as much: whoever wants more has Mistral, or a paid key.
+
 ## [0.35.0] - 2026-12-29
 
 ### Added

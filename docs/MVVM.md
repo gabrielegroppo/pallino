@@ -333,7 +333,7 @@ sincronizzati"); il backend corrispondente è sul branch `feature/space-sync` di
    restano sul telefono. Poi spazi condivisi.
 2. Contratti dei repository come test astratti eseguiti da Room e dai fake.
 3. Chiavi esterne (migrazione alla versione 2) e verifica delle regole di backup Android sul dispositivo.
-4. Altre funzioni AI (Focus, prompt degli spazi) come nuovi `AiStep`; misurare la qualità di Gemini 3.5 Flash-Lite
+4. Altre funzioni AI (Focus, prompt degli spazi) come nuovi `AiStep`; misurare la qualità di Gemini Helium
    sul corpus di `AI.md` con una chiave reale.
 5. Spostare in pacchetti di dominio i file UI ancora piatti (`ui/TaskEditor.kt`, `ui/NoteViews.kt`, …) quando si
    toccano; `continueLists` (`logic/NoteLanguage.kt`) verso la UI dell'editor.
@@ -533,6 +533,8 @@ Verifica e limiti effettivi: suite completa, prove dispositivo e dati di test so
   `CheckedAiKeyRepository`: una chiave per servizio, ognuna nel suo `KeystoreAiKeyVault`; quella di Google resta dov'era.
   Il formato di Mistral e il significato degli stati HTTP sono nel core condiviso (`logic/ai/MistralChat`, `AiStatus`), gli
   stessi di Pallino Web; `MistralApi` fa solo lo scambio.
+  Dal 29 dicembre 2026 `GeminiApi` chiede a `gemini-helium` (gratis, 20 richieste al giorno) invece che a
+  `gemini-3.5-flash-lite`. Pallino Cloud usa lo stesso.
   Un servizio nuovo: una voce in `CloudAi`, il suo `CloudAiApi` in `PallinoApp`, nome, modello e logo in
   `ui/ai/CloudAiUi`. I messaggi di errore non nominano il servizio; il dialogo della chiave sì.
 

@@ -58,10 +58,9 @@ internal class GeminiApi(transport: HttpTransport, io: CoroutineDispatcher = Dis
         const val BASE = "https://generativelanguage.googleapis.com/v1beta"
 
         /**
-         * Gemini 3.5 Flash-Lite: stable, the fastest and cheapest of the 3.5 models, with a free tier, JSON output
-         * and minimal thinking by default; what Google suggests to new projects with 3.8 Flash. Chosen on
-         * 2026-11-02 for task extraction.
+         * Gemini Helium: stable, and the most capable model with a free tier when it was chosen, on 2026-12-29. Free, it
+         * answers 20 questions a day, and it is often overloaded. Pallino Cloud asks the same one (internal/ai/google.go).
          */
-        const val MODEL = "gemini-3.5-flash-lite"
+        const val MODEL = "gemini-helium"
     }
 }

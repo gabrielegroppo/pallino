@@ -25,7 +25,7 @@ class CheckedAiKeyRepositoryTest {
         override fun send(request: HttpRequest): HttpResponse { requests += request; return answer(request) }
     }
 
-    private val model = HttpResponse(200, """{"name":"models/gemini-3.5-flash-lite","displayName":"Gemini 3.5 Flash-Lite"}""")
+    private val model = HttpResponse(200, """{"name":"models/gemini-helium","displayName":"Gemini Helium"}""")
     private val invalid = HttpResponse(400, """{"error":{"code":400,"status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}""")
 
     private fun repository(google: Google, vault: GeminiAiProviderTest.Vault) =
@@ -47,7 +47,7 @@ class CheckedAiKeyRepositoryTest {
         assertEquals(SavedAiKey("9876"), keys.observeKeys().first()[CloudAi.Google])
         val check = google.requests.last()
         assertEquals("GET", check.method)
-        assertEquals("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite", check.url)
+        assertEquals("https://generativelanguage.googleapis.com/v1beta/models/gemini-helium", check.url)
         assertEquals("AIzaGood9876", check.headers["x-goog-api-key"])
         assertNull(check.body)
     }

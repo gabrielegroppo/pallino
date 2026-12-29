@@ -62,7 +62,7 @@ class GeminiAiProviderTest {
         assertEquals(java.time.LocalTime.of(18, 0), result.tasks.single().time)
         val request = google.requests.single()
         assertEquals("POST", request.method)
-        assertEquals("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", request.url)
+        assertEquals("https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent", request.url)
         assertEquals("AIzaTestKey0042", request.headers["x-goog-api-key"])
         assertFalse(request.url.contains("AIza"))
         val body = JSONObject(request.body!!)

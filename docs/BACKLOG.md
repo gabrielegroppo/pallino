@@ -205,9 +205,9 @@ ideas still to decide. All of them are for the web too.
 - Semantic Ask: search by meaning (embeddings) for tasks and notes, not just words.
 - Location from Wi-Fi (home, university) to bring up tasks with "at …".
 - A chat assistant inside Focus.
-- Compare Gemini 3.5 Flash-Lite and Mistral Small 4 on the same notes, with the user's key (the corpus is in
+- Compare Gemini Helium and Mistral Small 4 on the same notes, with the user's key (the corpus is in
   `docs/AI.md`). The models on the phone went in 0.32; Gemini Nano (AICore), which adds nothing to the app's size,
-  remains future work; a choice of cloud model (3.8 Flash) if Flash-Lite falls short.
+  remains future work; a choice of cloud model, since Gemini Helium costs about five times Flash-Lite with a paid key.
 - Tidy, to be made again for the line at the bottom: it went with Add in 0.31 (the last code is in 0.30.0:
   `logic/tasks/TidyTask.kt`, `data/ai/TaskTidyProtocol.kt`; the comparison of the two readings is still in `:core`,
   `logic/tidy`, for the web). What it left open: disagreements between the AI and the rules field by field, instead of

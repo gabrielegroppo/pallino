@@ -18,7 +18,7 @@ class CloudAiUi(
     val note: String? = null,
 )
 
-private val Google = CloudAiUi("Google", "Gemini 3.5 Flash-Lite", "Google AI Studio key", "https://aistudio.google.com/apikey", R.drawable.logo_google)
+private val Google = CloudAiUi("Google", "Gemini Helium", "Google AI Studio key", "https://aistudio.google.com/apikey", R.drawable.logo_google)
 private val Mistral = CloudAiUi(
     "Mistral", "Mistral Small 4", "Mistral API key", "https://console.mistral.ai/api-keys", R.drawable.logo_mistral,
     note = "Mistral's free plan doesn't include its API: the account needs a paid plan or prepaid credit.",
