@@ -3459,6 +3459,7 @@
           "location": {"type": "string", "example": ""},
           "done": {"type": "boolean", "example": false},
           "started": {"type": "boolean", "example": false},
+          "reminders": {"type": "array", "items": {"$ref": "#/components/schemas/Reminder"}},
           "recurrence": {"$ref": "#/components/schemas/Recurrence"},
           "habit": {"$ref": "#/components/schemas/Habit"},
           "updated_at": {"type": "string", "format": "date-time"},
@@ -3494,11 +3495,33 @@
           "location",
           "done",
           "started",
+          "reminders",
           "recurrence",
           "updated_at",
           "revision",
           "updated_by"
         ]
+      },
+      "Reminder": {
+        "type": "object",
+        "description": "Quando l'app ricorda una task: uno solo dei due campi, l'altro assente o `null`.",
+        "properties": {
+          "minutes_before": {
+            "type": "integer",
+            "description": "Minuti prima dell'ora della task, o della mattina del suo giorno se non ha un'ora: si sposta con lei.",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 525600,
+            "example": 30
+          },
+          "at": {
+            "type": "string",
+            "description": "Un momento sull'orologio dell'utente, `AAAA-MM-GGTHH:MM`, senza fuso.",
+            "nullable": true,
+            "example": null
+          }
+        },
+        "additionalProperties": false
       },
       "AgentTaskCreate": {
         "type": "object",
@@ -3568,6 +3591,13 @@
             "description": "Fino a 200 caratteri. In una modifica chiede `edit`.",
             "maxLength": 200,
             "example": ""
+          },
+          "reminders": {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/Reminder"},
+            "maxItems": 20,
+            "description": "Sostituiscono quelli che ci sono. In una modifica chiede `edit`.",
+            "example": [{"minutes_before": 30}]
           },
           "recurrence": {"$ref": "#/components/schemas/Recurrence"},
           "project_id": {
@@ -3667,6 +3697,13 @@
             "description": "Fino a 200 caratteri. In una modifica chiede `edit`.",
             "maxLength": 200,
             "example": ""
+          },
+          "reminders": {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/Reminder"},
+            "maxItems": 20,
+            "description": "Sostituiscono quelli che ci sono. In una modifica chiede `edit`.",
+            "example": [{"minutes_before": 30}]
           },
           "recurrence": {"$ref": "#/components/schemas/Recurrence"},
           "project_id": {

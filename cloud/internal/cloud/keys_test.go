@@ -2,6 +2,7 @@ package cloud
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -171,7 +172,7 @@ func TestCompleteTask(t *testing.T) {
 	if v.Habit.Total != 2 || v.Habit.Streak != 2 || !v.Habit.LastCompleted.Equal(today) || !v.Habit.LastScheduled.Equal(today) {
 		t.Errorf("habit: %+v", v.Habit)
 	}
-	if !reflect.DeepEqual(v.Reminders, []string{"before 30"}) || v.Recurrence == nil || v.Recurrence.AnchorDay != 20 {
+	if !reflect.DeepEqual(v.Reminders, []Reminder{{Before: 30}}) || v.Recurrence == nil || v.Recurrence.AnchorDay != 20 {
 		t.Errorf("reminders %v, recurrence %+v", v.Reminders, v.Recurrence)
 	}
 
@@ -186,7 +187,7 @@ func TestCompleteTask(t *testing.T) {
 	}
 
 	child := []byte(`{"title":"Shoes","due":"2026-11-18","done":true,"started":true,"reminders":["at 2026-11-18T07:00","before 5"]}`)
-	if v := ReadTask(FollowParent(child, 2)); v.Done || v.Started || FormatDay(v.Due) != "2026-11-20" || !reflect.DeepEqual(v.Reminders, []string{"before 5"}) {
+	if v := ReadTask(FollowParent(child, 2)); v.Done || v.Started || FormatDay(v.Due) != "2026-11-20" || !reflect.DeepEqual(v.Reminders, []Reminder{{Before: 5}}) {
 		t.Errorf("subtask: %+v", v)
 	}
 	if out, changed := ReopenTask([]byte(`{"done":true,"x":2}`)); !changed || ReadTask(out).Done || read(t, out)["x"] == nil {
@@ -250,6 +251,7 @@ func TestTaskChangeNeedsAndFault(t *testing.T) {
 		want   []KeyAction
 	}{
 		{TaskChange{Title: Value("x")}, []KeyAction{KeyEdit}},
+		{TaskChange{Reminders: Value([]Reminder{})}, []KeyAction{KeyEdit}},
 		{TaskChange{Done: Value(true)}, []KeyAction{KeyComplete}},
 		{TaskChange{Due: Value(day("2026-11-18")), DeadlineTime: Value("10:00")}, []KeyAction{KeyReschedule}},
 		{TaskChange{NoteID: Cleared[string](), Done: Value(false), Deadline: Value(day("2026-11-18"))}, []KeyAction{KeyEdit, KeyComplete, KeyReschedule}},
@@ -285,12 +287,32 @@ func TestTaskChangeNeedsAndFault(t *testing.T) {
 		{TaskChange{Tags: Value([]string{"Home", "home"})}, false, "tags"},
 		{TaskChange{Tags: Value([]string{""})}, false, "tags"},
 		{TaskChange{Who: Value("Anna\n")}, false, "who"},
+		{TaskChange{Reminders: Value([]Reminder{{Before: 0}, {Before: MaxReminderMinutes}, {At: day("2026-11-18")}})}, false, ""},
+		{TaskChange{Reminders: Value([]Reminder{{Before: -1}})}, false, "reminders"},
+		{TaskChange{Reminders: Value([]Reminder{{Before: MaxReminderMinutes + 1}})}, false, "reminders"},
+		{TaskChange{Reminders: Value(make([]Reminder, MaxTaskReminders+1))}, false, "reminders"},
 		{TaskChange{Recurrence: Value(Recurrence{Unit: "Hour", Interval: 1})}, false, "recurrence"},
 		{TaskChange{Recurrence: Cleared[Recurrence]()}, false, ""},
 	} {
 		if got := c.change.Fault(c.creating); got != c.want {
 			t.Errorf("Fault(%+v, %v) = %q, want %q", c.change, c.creating, got, c.want)
 		}
+	}
+}
+
+// The reminders of data: those the app reads, in its own words, and nothing of what it would not.
+func TestReminders(t *testing.T) {
+	data := []byte(`{"reminders":["before 30"," at 2026-10-27T09:00 ","before 0","before -5","before 99999999999","before","at noon","soon",7]}`)
+	want := []Reminder{{Before: 30}, {At: time.Date(2026, 10, 27, 9, 0, 0, 0, time.UTC)}, {Before: 0}}
+	if got := ReadTask(data).Reminders; !reflect.DeepEqual(got, want) {
+		t.Errorf("read %v, want %v", got, want)
+	}
+	written := read(t, ChangeTask([]byte(`{"title":"Pay","reminders":["before 5"]}`), TaskChange{Reminders: Value(want)}, day("2026-11-18")))
+	if got := fmt.Sprint(written["reminders"]); got != "[before 30 at 2026-10-27T09:00 before 0]" {
+		t.Errorf("written %s", got)
+	}
+	if kept := read(t, ChangeTask(data, TaskChange{Title: Value("New")}, day("2026-11-18"))); len(kept["reminders"].([]any)) != 9 {
+		t.Errorf("a change that does not name them rewrote the reminders: %v", kept["reminders"])
 	}
 }
 

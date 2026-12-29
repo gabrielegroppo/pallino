@@ -136,6 +136,13 @@ func mcpTools() []mcpTool {
 		tags,
 		may("who", text(`Who does it: a member's id (pallino_list_spaces), a free name, or "" for nobody`)),
 		may("location", text("Where, up to 200 characters")),
+		may("reminders", mcpSchema{
+			"type": "array", "maxItems": 20, "description": "When the app reminds of it, each with one of the two; they replace those there",
+			"items": mcpSchema{"type": "object", "additionalProperties": false, "properties": map[string]any{
+				"minutes_before": whole(0, 525600, "Minutes before the task's time, or before the morning of its day without one"),
+				"at":             text("A moment on the user's clock, YYYY-MM-DDTHH:MM"),
+			}},
+		}),
 		may("recurrence", orNull(mcpSchema{
 			"type": "object", "description": "How it repeats", "required": []string{"unit", "interval"}, "additionalProperties": false,
 			"properties": map[string]any{

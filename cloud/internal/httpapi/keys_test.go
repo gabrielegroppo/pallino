@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -74,10 +75,16 @@ type agentTaskJSON struct {
 	DurationMinutes *int            `json:"duration_minutes"`
 	Tags            []string        `json:"tags"`
 	Done            bool            `json:"done"`
+	Reminders       []reminderJSON  `json:"reminders"`
 	Recurrence      *map[string]any `json:"recurrence"`
 	Habit           *map[string]int `json:"habit"`
 	Revision        int64           `json:"revision"`
 	UpdatedBy       *string         `json:"updated_by"`
+}
+
+type reminderJSON struct {
+	MinutesBefore *int    `json:"minutes_before"`
+	At            *string `json:"at"`
 }
 
 type errorJSON struct {
@@ -421,6 +428,37 @@ func TestKeyChangesOnlyWhatItNames(t *testing.T) {
 	f.denied("PATCH", "/v1/agent/tasks/"+task.ID, map[string]any{"prio": 7}, k.Secret, 400, "invalid_input", "prio")
 	f.denied("PATCH", "/v1/agent/tasks/"+task.ID, map[string]any{"title": nil}, k.Secret, 400, "invalid_input", "title")
 	f.call("PATCH", "/v1/agent/tasks/"+task.ID, map[string]any{"colour": "red"}, k.Secret, 400)
+}
+
+// The reminders of a task, as a key gives them and as a phone receives them.
+//
+//   - A task made with one of each kind: the phone has them in the app's words ("before 30", "at …"), and the key
+//     reads back what it sent. A PATCH with an empty list takes them all away; it needs edit.
+//   - Both fields, neither, a moment that isn't one, or one with a zone: 400 "reminders".
+func TestKeySetsReminders(t *testing.T) {
+	f := newFixture(t)
+	_, owner := f.account("owner")
+	space := f.space(owner.AccessToken, "Home").ID
+	k := f.key(owner.AccessToken, grant(space, "task:read,create,edit"))
+	tasks := "/v1/agent/spaces/" + space + "/tasks"
+	made := parse[agentTaskJSON](t, f.call("POST", tasks, map[string]any{"title": "Dentist", "due": "2026-11-20", "time": "09:00",
+		"reminders": []map[string]any{{"minutes_before": 30}, {"at": "2026-11-19T21:00", "minutes_before": nil}}}, k.Secret, 201))
+	if len(made.Reminders) != 2 || made.Reminders[0].MinutesBefore == nil || *made.Reminders[0].MinutesBefore != 30 || made.Reminders[0].At != nil ||
+		made.Reminders[1].At == nil || *made.Reminders[1].At != "2026-11-19T21:00" || made.Reminders[1].MinutesBefore != nil {
+		t.Fatalf("made: %+v", made.Reminders)
+	}
+	got := f.pull(owner.AccessToken, 0).Tasks
+	if len(got) != 1 || !reflect.DeepEqual(jsonField(t, got[0].Data, "reminders"), []any{"before 30", "at 2026-11-19T21:00"}) {
+		t.Fatalf("the phone received %+v", got)
+	}
+	for _, bad := range []map[string]any{{}, {"minutes_before": 5, "at": "2026-11-19T21:00"}, {"at": "tomorrow"}, {"at": "2026-11-19T21:00Z"}, {"minutes_before": -1}} {
+		f.denied("POST", tasks, map[string]any{"title": "No", "reminders": []any{bad}}, k.Secret, 400, "invalid_input", "reminders")
+	}
+	if none := parse[agentTaskJSON](t, f.call("PATCH", "/v1/agent/tasks/"+made.ID, map[string]any{"reminders": []any{}}, k.Secret, 200)); none.Reminders == nil || len(none.Reminders) != 0 {
+		t.Fatalf("cleared: %+v", none.Reminders)
+	}
+	without := f.key(owner.AccessToken, grant(space, "task:read,reschedule"))
+	f.denied("PATCH", "/v1/agent/tasks/"+made.ID, map[string]any{"reminders": []any{}}, without.Secret, 403, "forbidden", "")
 }
 
 // Completing a recurring task completes its occurrence: it comes back on its next date, as in the app.

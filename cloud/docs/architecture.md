@@ -118,6 +118,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `conflict.go` | `Decide`: l'unica regola di conflitto | fatto |
 | `limits.go` | `Limits` e `DefaultLimits`: i numeri annunciati ai client | fatto |
 | `apikey.go` | Le azioni di una chiave per tipo (`KeyActions`), `KeyGrant`, `GrantsFault`, `APIKey`; `KeyAccess`: che cosa può una chiave in uno space (`Check`, `Sees`); i filtri degli elenchi | fatto |
+| `reminder.go` | `Reminder`: un promemoria di una task, letto e scritto come nell'app | fatto |
 | `content.go` | Ciò che le chiavi leggono e scrivono in `data` (DATA.md): `ReadNote`, `ReadTask`, `NoteChange`, `TaskChange` con le azioni che chiedono (`Needs`) e i loro difetti (`Fault`); `ChangeTask`, `CompleteTask`, `FollowParent`, `ReopenTask`; `Recurrence.Next` e `Habit.Completed`, portate dall'app | fatto |
 
 ### `internal/httpapi` — il contratto

@@ -857,6 +857,7 @@ non ha la task), e `<!-- pallino: done-last -->` sulla riga sopra una lista la t
 {"id": "…", "space_id": "…", "project_id": null, "note_id": null, "parent_id": null,
  "title": "Corsa", "desc": "", "due": "2026-11-19", "time": "07:30", "deadline": null, "deadline_time": "",
  "prio": 2, "duration_minutes": 30, "tags": [], "who": "", "location": "", "done": false, "started": false,
+ "reminders": [{"minutes_before": 30, "at": null}, {"minutes_before": null, "at": "2026-11-18T21:00"}],
  "recurrence": {"unit": "day", "interval": 1, "from_completion": false}, "habit": {"total": 12, "streak": 4, "best": 9},
  "updated_at": "…", "revision": 132, "updated_by": "…"}
 ```
@@ -869,6 +870,10 @@ non ha la task), e `<!-- pallino: done-last -->` sulla riga sopra una lista la t
   caratteri; `title` di una task fino a 500 caratteri senza a capo; `who` fino a 100 e `location` fino a 200, senza
   a capo; `recurrence` `null` o un'unità (`day`, `week`, `month`, `year`, `weekday`) con `interval` 1–999 (1 per
   `weekday`).
+- `reminders`: quando l'app ricorda la task, al massimo 20. Ognuno ha **uno solo** dei due campi, l'altro assente o
+  `null`: `minutes_before` (0–525600), minuti prima dell'ora della task, o della mattina del suo giorno se non ha
+  un'ora; `at`, un momento sull'orologio dell'utente, `AAAA-MM-GGTHH:MM` senza fuso. La lista mandata sostituisce
+  quella che c'è. Li fa suonare l'app, non il server.
 - I collegamenti (`project_id`, `note_id`, `parent_id`) devono essere record vivi dello **stesso space**, e le task
   restano su due livelli: un padre che ha a sua volta un padre, la task stessa, o un padre per una task che ha
   sottotask sono `400 parent_id`. Dove un dispositivo vedrebbe il collegamento svuotato, una chiave riceve l'errore.
@@ -884,7 +889,7 @@ non ha la task), e `<!-- pallino: done-last -->` sulla riga sopra una lista la t
 - una task senza ricorrenza diventa fatta, e non più avviata;
 - una task **ricorrente** resta da fare e torna alla **prossima data** della sua regola dopo `today` (dal suo giorno,
   o da `today` se non ne ha): finché la ricorrenza c'è, continua a ripresentarsi. `habit` conta il completamento,
-  restano solo i promemoria relativi (`before N`), e le sue sottotask senza ricorrenza tornano da fare, spostate di
+  restano solo i promemoria relativi (`minutes_before`), e le sue sottotask senza ricorrenza tornano da fare, spostate di
   altrettanti giorni;
 - `{"done": false}` rimette da fare una task fatta; completare una task già fatta non cambia nulla.
 

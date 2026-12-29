@@ -174,6 +174,14 @@ type agentRecurrenceDTO struct {
 	FromCompletion bool   `json:"from_completion"`
 }
 
+// agentReminderDTO is when the app reminds of a task: one of the two, the other null.
+type agentReminderDTO struct {
+	// MinutesBefore the task's own time; it moves with the task.
+	MinutesBefore *int `json:"minutes_before"`
+	// At is a moment on the user's clock, YYYY-MM-DDTHH:MM, without a zone.
+	At *string `json:"at"`
+}
+
 type agentHabitDTO struct {
 	Total  int `json:"total"`
 	Streak int `json:"streak"`
@@ -200,6 +208,7 @@ type agentTaskDTO struct {
 	Location        string              `json:"location"`
 	Done            bool                `json:"done"`
 	Started         bool                `json:"started"`
+	Reminders       []agentReminderDTO  `json:"reminders"`
 	Recurrence      *agentRecurrenceDTO `json:"recurrence"`
 	Habit           *agentHabitDTO      `json:"habit,omitempty"`
 	UpdatedAt       time.Time           `json:"updated_at"`
@@ -252,7 +261,8 @@ func agentTaskFrom(t cloud.Task) agentTaskDTO {
 		ID: t.ID, SpaceID: t.SpaceID, ProjectID: optionalID(t.ProjectID), NoteID: optionalID(t.NoteID), ParentID: optionalID(t.ParentID),
 		Title: v.Title, Desc: v.Desc, Due: dayOrNull(v.Due), Time: cloud.Clock(v.Time), Deadline: dayOrNull(v.Deadline),
 		DeadlineTime: cloud.Clock(v.DeadlineTime), Prio: v.Prio, Tags: v.Tags, Who: v.Who, Location: v.Location,
-		Done: v.Done, Started: v.Started, UpdatedAt: t.UpdatedAt.UTC(), Revision: t.Revision, UpdatedBy: optionalID(t.UpdatedBy),
+		Done: v.Done, Started: v.Started, Reminders: remindersFrom(v.Reminders),
+		UpdatedAt: t.UpdatedAt.UTC(), Revision: t.Revision, UpdatedBy: optionalID(t.UpdatedBy),
 	}
 	if v.DurationMinutes > 0 {
 		d := v.DurationMinutes
@@ -261,6 +271,19 @@ func agentTaskFrom(t cloud.Task) agentTaskDTO {
 	if r := v.Recurrence; r != nil {
 		out.Recurrence = &agentRecurrenceDTO{Unit: strings.ToLower(r.Unit), Interval: r.Interval, FromCompletion: r.FromCompletion}
 		out.Habit = &agentHabitDTO{Total: v.Habit.Total, Streak: v.Habit.Streak, Best: v.Habit.Best}
+	}
+	return out
+}
+
+func remindersFrom(list []cloud.Reminder) []agentReminderDTO {
+	out := make([]agentReminderDTO, len(list))
+	for i, r := range list {
+		if r.At.IsZero() {
+			out[i].MinutesBefore = &r.Before
+			continue
+		}
+		at := cloud.FormatMoment(r.At)
+		out[i].At = &at
 	}
 	return out
 }
@@ -309,6 +332,7 @@ type agentTaskFields struct {
 	Tags            optional[[]string]           `json:"tags"`
 	Who             optional[string]             `json:"who"`
 	Location        optional[string]             `json:"location"`
+	Reminders       optional[[]agentReminderDTO] `json:"reminders"`
 	Recurrence      optional[agentRecurrenceDTO] `json:"recurrence"`
 	ProjectID       optional[string]             `json:"project_id"`
 	NoteID          optional[string]             `json:"note_id"`
@@ -403,6 +427,27 @@ func (c *converting) tags(o optional[[]string]) cloud.Opt[[]string] {
 	return t
 }
 
+// reminders are a list that replaces the one there: each names one of minutes_before and at.
+func (c *converting) reminders(o optional[[]agentReminderDTO]) cloud.Opt[[]cloud.Reminder] {
+	list := plain(c, o, "reminders")
+	out := cloud.Opt[[]cloud.Reminder]{Set: list.Set}
+	for _, r := range list.V {
+		switch {
+		case r.MinutesBefore != nil && r.At == nil:
+			out.V = append(out.V, cloud.Reminder{Before: *r.MinutesBefore})
+		case r.At != nil && r.MinutesBefore == nil:
+			at, ok := cloud.ParseMoment(*r.At)
+			if !ok {
+				c.wrong("reminders")
+			}
+			out.V = append(out.V, cloud.Reminder{At: at})
+		default:
+			c.wrong("reminders")
+		}
+	}
+	return out
+}
+
 func (c *converting) note(f agentNoteFields) cloud.NoteChange {
 	return cloud.NoteChange{
 		Title: plain(c, f.Title, "title"), Body: plain(c, f.Body, "body"), Pinned: plain(c, f.Pinned, "pinned"),
@@ -415,6 +460,7 @@ func (c *converting) task(f agentTaskFields) cloud.TaskChange {
 		Title: plain(c, f.Title, "title"), Desc: plain(c, f.Desc, "desc"), Due: c.day(f.Due, "due"), Deadline: c.day(f.Deadline, "deadline"),
 		Time: clock(f.Time), DeadlineTime: clock(f.DeadlineTime), Prio: plain(c, f.Prio, "prio"), DurationMinutes: nullable(f.DurationMinutes),
 		Tags: c.tags(f.Tags), Who: plain(c, f.Who, "who"), Location: plain(c, f.Location, "location"),
+		Reminders: c.reminders(f.Reminders),
 		ProjectID: c.link(f.ProjectID, "project_id"), NoteID: c.link(f.NoteID, "note_id"), ParentID: c.link(f.ParentID, "parent_id"),
 	}
 	// A membership travels in lowercase (DATA.md, "who").

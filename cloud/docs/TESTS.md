@@ -205,7 +205,7 @@ tipo: PNG, JPEG e GIF le codifica la libreria standard, la WebP è un 1x1 scritt
 | `TestUnusedImagesAreRemoved` | La pulizia toglie solo ciò che nessuno usa |
 | `TestServerWithoutImages` | Un server senza posto per le immagini lo dice |
 
-### Chiavi API (22, scritti)
+### Chiavi API (24, scritti)
 
 Scritti dopo le cinque fasi, con le regole e il codice nella stessa consegna. Le regole pure di `content.go` sono
 portate dall'app (`Recurrence.kt`, `DataEditor.completeOccurrence`, `fitTask`): i loro casi sono quelli dell'app, e un
@@ -220,6 +220,7 @@ cambiamento lì va riportato qui.
 | `cloud.TestCompleteTask` | Completare: una task semplice è fatta; una ricorrente torna alla data successiva con l'abitudine, i promemoria relativi e le sottotask |
 | `cloud.TestChangeTask` | Una modifica scrive solo i campi che nomina, nel formato dell'app; avviata e spostata dopo torna da fare; l'ancora segue il giorno |
 | `cloud.TestTaskChangeNeedsAndFault` | Quale azione chiede ogni campo; quali valori l'app non conserva |
+| `cloud.TestReminders` | I promemoria di `data`: si leggono quelli che legge l'app, si scrivono come li scrive l'app, e una modifica che non li nomina non li tocca |
 | `cloud.TestNoteData` | `data` di una nota letto con tolleranza e cambiato campo per campo; un template non si fissa |
 | `TestKeyIsMadeShownOnceAndRevoked` | Creata con la password, mostrata una volta, conservata come impronta, elencata senza segreto, revocata |
 | `TestKeyIsNotASession` | Una chiave non apre le route di una sessione, né una sessione quelle di una chiave |
@@ -229,6 +230,7 @@ cambiamento lì va riportato qui.
 | `TestKeyActionsAreChecked` | Ogni campo chiede la sua azione, e un rifiuto non cambia nulla |
 | `TestKeyWritesReachThePhones` | Ciò che una chiave scrive arriva ai telefoni dell'account e agli altri membri, con `data` di DATA.md |
 | `TestKeyChangesOnlyWhatItNames` | I campi che il server non conosce restano; l'ora nel formato dell'app; `revision` superata è `409` |
+| `TestKeySetsReminders` | I promemoria di una task: come li manda una chiave, come li riceve il telefono; quelli malformati |
 | `TestKeyCompletesARecurringTask` | Una ricorrente completata torna alla data successiva, con l'abitudine e le sottotask; `today` |
 | `TestKeyKeepsTheTextItReplaces` | Il testo che una chiave sostituisce resta come versione, anche entro i 10 minuti |
 | `TestKeyGrantGoesWithTheMembership` | Il permesso se ne va con la membership, e rientrare non lo riporta |

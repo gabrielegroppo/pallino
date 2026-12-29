@@ -347,28 +347,6 @@ func (f fields) setHabit(h Habit) {
 	f.set("habit", map[string]any{"total": h.Total, "streak": h.Streak, "best": h.Best, "lastCompleted": day(h.LastCompleted), "lastScheduled": day(h.LastScheduled)})
 }
 
-// relativeReminders keeps the reminders that follow the task's date ("before N"): those set at an instant
-// ("at …") belong to the occurrence that is over. What the app would not read goes too, as it would.
-func relativeReminders(list []string) []string {
-	out := []string{}
-	for _, r := range list {
-		kind, value, ok := strings.Cut(strings.TrimSpace(r), " ")
-		if !ok || kind != "before" {
-			continue
-		}
-		n := 0
-		valid := value != ""
-		for _, c := range value {
-			valid = valid && c >= '0' && c <= '9'
-			n = n*10 + int(c-'0')
-		}
-		if valid && n >= 0 {
-			out = append(out, r)
-		}
-	}
-	return out
-}
-
 // ---- tasks
 
 // MaxTaskMinutes is the longest duration the app keeps: a day.
@@ -388,9 +366,10 @@ type TaskView struct {
 	Tags            []string
 	Who, Location   string
 	Done, Started   bool
-	Reminders       []string
-	Recurrence      *Recurrence
-	Habit           Habit
+	// Reminders are those the app reads.
+	Reminders  []Reminder
+	Recurrence *Recurrence
+	Habit      Habit
 }
 
 // ReadTask reads a task's data.
@@ -400,7 +379,7 @@ func ReadTask(data []byte) TaskView {
 		Title: f.str("title"), Desc: f.str("desc"),
 		Due: f.day("due"), Deadline: f.day("deadline"), Time: f.str("time"), DeadlineTime: f.str("deadlineTime"),
 		Prio: 4, Tags: f.strs("tags"), Who: f.str("who"), Location: f.str("location"),
-		Done: f.boolean("done"), Started: f.boolean("started"), Reminders: f.strs("reminders"),
+		Done: f.boolean("done"), Started: f.boolean("started"), Reminders: f.reminders(),
 		Recurrence: f.recurrence(), Habit: f.habit(),
 	}
 	if p, ok := f.integer("prio"); ok && p >= 1 && p <= 4 {
@@ -420,6 +399,7 @@ type TaskChange struct {
 	Time, DeadlineTime          Opt[string]
 	Prio, DurationMinutes       Opt[int]
 	Tags                        Opt[[]string]
+	Reminders                   Opt[[]Reminder]
 	Started                     Opt[bool]
 	Recurrence                  Opt[Recurrence]
 	Done                        Opt[bool]
@@ -430,7 +410,7 @@ type TaskChange struct {
 // deadline and deadline time are KeyReschedule; every other field is KeyEdit.
 func (c TaskChange) Needs() []KeyAction {
 	edit := c.Title.Set || c.Desc.Set || c.Who.Set || c.Location.Set || c.Prio.Set || c.DurationMinutes.Set ||
-		c.Tags.Set || c.Started.Set || c.Recurrence.Set || c.ProjectID.Set || c.NoteID.Set || c.ParentID.Set
+		c.Tags.Set || c.Reminders.Set || c.Started.Set || c.Recurrence.Set || c.ProjectID.Set || c.NoteID.Set || c.ParentID.Set
 	reschedule := c.Due.Set || c.Deadline.Set || c.Time.Set || c.DeadlineTime.Set
 	var out []KeyAction
 	if edit {
@@ -458,6 +438,7 @@ func (c TaskChange) Needs() []KeyAction {
 //	"tags"             tagsFault
 //	"who"              more than 100 characters, a line break or NUL
 //	"location"         more than 200 characters, a line break or NUL
+//	"reminders"        remindersFault
 //	"recurrence"       not Valid, or an anchor given
 //
 // The size of the data that comes out is checked by TaskFault, against Limits.TaskDataBytes.
@@ -485,6 +466,8 @@ func (c TaskChange) Fault(creating bool) string {
 		return "who"
 	case lineFault(c.Location, 200):
 		return "location"
+	case c.Reminders.Set && remindersFault(c.Reminders.V):
+		return "reminders"
 	case c.Recurrence.Set && !c.Recurrence.Null && (!c.Recurrence.V.Valid() || c.Recurrence.V.AnchorDay != 0):
 		return "recurrence"
 	}
@@ -587,6 +570,9 @@ func ChangeTask(data []byte, c TaskChange, today time.Time) []byte {
 	if c.Tags.Set {
 		f.set("tags", append([]string{}, c.Tags.V...))
 	}
+	if c.Reminders.Set {
+		f.setReminders(c.Reminders.V)
+	}
 	if c.Started.Set {
 		f.set("started", c.Started.V)
 	}
@@ -670,7 +656,7 @@ func CompleteTask(data []byte, today time.Time) (out []byte, changed, recurring 
 	f.set("done", false)
 	f.setDay("due", next)
 	f.setHabit(v.Habit.Completed(*r, scheduled, today))
-	f.set("reminders", relativeReminders(v.Reminders))
+	f.setReminders(relativeReminders(v.Reminders))
 	fitRecurring(f, next, r, today)
 	return f.bytes(), true, true, daysBetween(scheduled, next)
 }
@@ -686,7 +672,7 @@ func FollowParent(data []byte, shift int) []byte {
 	if !v.Due.IsZero() {
 		f.setDay("due", addDays(v.Due, shift))
 	}
-	f.set("reminders", relativeReminders(v.Reminders))
+	f.setReminders(relativeReminders(v.Reminders))
 	return f.bytes()
 }
 

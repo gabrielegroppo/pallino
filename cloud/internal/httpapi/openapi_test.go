@@ -113,7 +113,7 @@ func TestOpenAPIHasTheFieldsOfTheDTOs(t *testing.T) {
 		"InvitationAcceptRequest": invitationAcceptRequest{}, "MemberNameRequest": memberNameRequest{}, "BlobRef": blobRefDTO{}, "ProjectInput": projectInput{},
 		"NoteTextInput": noteTextInput{}, "NoteInput": noteInput{}, "TaskInput": taskInput{}, "DeletionInput": deletionInput{}, "SyncRequest": roundRequest{},
 		"KeyGrant": keyGrantDTO{}, "KeyCreateRequest": createKeyRequest{}, "KeyUpdateRequest": updateKeyRequest{}, "AgentProjectCreate": agentProjectRequest{},
-		"AgentProjectRename": agentProjectRequest{}, "AgentNoteCreate": agentNoteCreate{}, "AgentNotePatch": agentNotePatch{}, "Recurrence": agentRecurrenceDTO{},
+		"AgentProjectRename": agentProjectRequest{}, "AgentNoteCreate": agentNoteCreate{}, "AgentNotePatch": agentNotePatch{}, "Recurrence": agentRecurrenceDTO{}, "Reminder": agentReminderDTO{},
 		"AgentTaskCreate": agentTaskFields{}, "AgentTaskPatch": agentTaskPatch{},
 	}
 	// Fields a DTO shared by two routes has for the other one: they are accepted, and not read.
