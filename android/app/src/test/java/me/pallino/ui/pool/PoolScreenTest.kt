@@ -736,7 +736,7 @@ class PoolScreenTest {
         shot("48-added")
     }
 
-    /** The voice's page has the colour of the space the tasks go to. With PALLINO_SHOTS_GLOW set, it leaves its movement there too. */
+    /** The voice's page has the colour of the space the tasks go to. */
     @Test fun thePageOfTheVoiceIsOfTheSpacesColour() {
         hears()
         val s = PoolSample(ai = knowing)
@@ -758,7 +758,6 @@ class PoolScreenTest {
                 rule.onNodeWithText("Try saying").assertIsDisplayed()
                 shot("58-voice-${space.name}${if (dark) "-dark" else ""}")
                 middle().let { assertEquals("${space.name}, dark=$dark: $it", blue, it.blue > it.red) }
-                if (blue && System.getenv("PALLINO_SHOTS_GLOW") != null) frames(if (dark) "dark" else "light")
                 rule.onNodeWithContentDescription("Close Rambler").performClick()
                 rule.waitForIdle()
                 rule.onNodeWithContentDescription("Close the new task").performClick()
@@ -779,19 +778,51 @@ class PoolScreenTest {
         rule.onNodeWithText("“${EXAMPLES[0]}”").performScrollTo().assertIsDisplayed()
     }
 
-    private fun frames(name: String) {
+    /**
+     * What moves is seen only by letting the time go by hand: a clock that goes on by itself stops all that never ends. With
+     * PALLINO_SHOTS_GLOW set to a folder, eight seconds of it are left there, a picture for each.
+     */
+    @Test fun theColourMovesWhileOneSpeaksAndRestsAfter() {
+        hears()
+        val s = PoolSample(ai = knowing)
+        show(s)
+        model.onAction(PoolAction.Went(PoolPlace(space = s.uni.id)))
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("New task").performClick()
+        rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        repeat(160) { i ->
-            val t = i / 20f
-            val loud = if (t < 1.5f) 0f else (0.55f + 0.45f * sin(t * 7f)) * (if ((t * 0.9f).toInt() % 3 == 2) 0.1f else 1f)
-            rule.runOnUiThread { shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer()).triggerOnRmsChanged(loud * 12 - 2) }
-            rule.mainClock.advanceTimeBy(50)
-            rule.runOnIdle {
-                val half = Bitmap.createBitmap(view.rootView.width / 2, view.rootView.height / 2, Bitmap.Config.ARGB_8888)
-                view.rootView.draw(android.graphics.Canvas(half).apply { scale(0.5f, 0.5f) })
-                File(System.getenv("PALLINO_SHOTS_GLOW")!!, "$name-%03d.jpg".format(i)).also { it.parentFile?.mkdirs() }.outputStream().use { half.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        fun goOn(millis: Int) = repeat(millis / 50) { rule.mainClock.advanceTimeBy(50) }
+        fun picture() = rule.runOnIdle {
+            Bitmap.createBitmap(view.rootView.width / 2, view.rootView.height / 2, Bitmap.Config.ARGB_8888).also { view.rootView.draw(android.graphics.Canvas(it).apply { scale(0.5f, 0.5f) }) }
+        }
+        // the colour alone, where nothing is written
+        fun Bitmap.colour() = listOf(getPixel(width / 10, height / 5), getPixel(width * 9 / 10, height / 5), getPixel(width / 10, height * 2 / 3))
+        fun loud(level: Float) = rule.runOnUiThread { shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer()).triggerOnRmsChanged(level * 12 - 2) }
+        speak.performClick()
+        goOn(1000)
+        val first = picture().colour()
+        System.getenv("PALLINO_SHOTS_GLOW")?.let { dir ->
+            File(dir).mkdirs()
+            repeat(160) { i ->
+                val t = i / 20f
+                loud(if (t < 1.5f) 0f else (0.55f + 0.45f * sin(t * 7f)) * (if ((t * 0.9f).toInt() % 3 == 2) 0.1f else 1f))
+                goOn(50)
+                File(dir, "%03d.jpg".format(i)).outputStream().use { picture().compress(Bitmap.CompressFormat.JPEG, 95, it) }
             }
         }
+        goOn(2000)
+        val second = picture().colour()
+        assertTrue("$first", first.zip(second).all { (a, b) -> a != b })
+        loud(1f)
+        goOn(300)
+        rule.onNodeWithText("Done").performClick()
+        heard(speech.joinToString(" "), last = true)
+        until { model.spoken.value?.reading == false }
+        goOn(3000)
+        rule.onNodeWithText("4 tasks to add").assertIsDisplayed()
+        val rests = picture().colour()
+        goOn(1000)
+        assertEquals(rests, picture().colour())
         rule.mainClock.autoAdvance = true
     }
 
