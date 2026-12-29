@@ -30,7 +30,8 @@ class LineShapeTest {
         val second = task(13, 30, 60)
         val shape = LineShape(listOf(first, second))
         assertEquals(emptyList<Any>(), shape.after(second))
-        assertEquals(listOf(first to 30.dp), shape.endsIn(second))
+        // on the lines of the two, at once, and not on one that has its time for itself
+        assertEquals(listOf(true, true, false), listOf(first, second, task(18, 0, 30)).map(shape::isShared))
         assertEquals(listOf(true, false), listOf(first, second).map(shape::goesOnUnder))
     }
 

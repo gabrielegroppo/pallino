@@ -1,10 +1,16 @@
 package me.pallino.ui.timeline
 
 import android.content.Context
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.getOrNull
 import me.pallino.data.Space
 import java.time.LocalTime
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.geometry.Offset
 import android.provider.Settings
@@ -24,7 +30,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -46,7 +52,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w400dp-h900dp")
 class TimelineScreenTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val day = TimelineSamples.day
     private val beside = PoolBeside(space = null, projects = null) {}
@@ -109,9 +115,36 @@ class TimelineScreenTest {
         taskRow("Gym").performTouchInput { up() }
     }
 
+    /** Held a moment and left where it is, at [x]: it is chosen. */
+    private fun hold(title: String, x: Dp = 200.dp) {
+        rule.onNode(hasClickLabel("Open task") and hasText(title)).performTouchInput { down(Offset(x.toPx(), 20.dp.toPx())); advanceEventTime(600); up() }
+        rule.onNode(hasClickLabel("Open task") and hasText(title)).assertIsSelected()
+    }
+
+    @Test fun onlyTheOneChosenIsPulledByItsEnd() = dragged {
+        taskRow("Read 20 pages")
+        taskRow("Gym").performTouchInput { down(Offset(82.dp.toPx(), 54.dp.toPx())); moveBy(Offset(0f, viewConfiguration.touchSlop)); moveBy(Offset(0f, 30.dp.toPx())); up() }
+        rule.onNodeWithText("6:30 – 7:30 PM · 1 h").assertExists()
+    }
+
+    @Test fun oneHeldIsChosenTillSomethingElseIsTouched() = dragged {
+        taskRow("Read 20 pages")
+        // by its box too, which isn't ticked for that
+        hold("Gym", x = 82.dp)
+        rule.onNode(hasClickLabel("Open task") and hasText("Read 20 pages")).performClick()
+        rule.onAllNodes(isSelected()).assertCountEquals(0)
+        hold("Gym")
+        rule.onAllNodesWithText("2 h free").onLast().performTouchInput { click() }
+        rule.onAllNodes(isSelected()).assertCountEquals(0)
+        hold("Gym")
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onAllNodes(isSelected()).assertCountEquals(0)
+    }
+
     @Test fun aTaskPulledByItsEndIsLonger() = dragged(TimelineAction.Resized(tid(7), 90)) {
         // away from the bottom edge, where the page would go on by itself
         taskRow("Read 20 pages")
+        hold("Gym")
         taskRow("Gym").performTouchInput {
             down(Offset(82.dp.toPx(), 54.dp.toPx()))
             moveBy(Offset(0f, viewConfiguration.touchSlop))
@@ -122,6 +155,8 @@ class TimelineScreenTest {
     }
 
     @Test fun atTheBottomThePageGoesOnTillTheDayEnds() = dragged(TimelineAction.Resized(tid(8), 150)) {
+        taskRow("Read 20 pages")
+        hold("Read 20 pages")
         taskRow("Read 20 pages").performTouchInput { down(Offset(82.dp.toPx(), 46.dp.toPx())); moveBy(Offset(0f, viewConfiguration.touchSlop)); moveBy(Offset(0f, 120.dp.toPx())) }
         // it stops by itself at midnight
         rule.onNodeWithText("9:30 – 12:00 AM · 2 h 30 min").assertExists()
@@ -129,6 +164,8 @@ class TimelineScreenTest {
     }
 
     @Test fun oneWithNoLengthGetsOne() = dragged(TimelineAction.Resized(tid(8), 30)) {
+        taskRow("Read 20 pages")
+        hold("Read 20 pages")
         taskRow("Read 20 pages").performTouchInput {
             down(Offset(82.dp.toPx(), 46.dp.toPx()))
             moveBy(Offset(0f, viewConfiguration.touchSlop))

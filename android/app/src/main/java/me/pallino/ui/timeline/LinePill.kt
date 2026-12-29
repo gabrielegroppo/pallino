@@ -27,6 +27,9 @@ internal data class PillLook(val tint: Color, val pale: Color, val base: Color, 
     /** The stripes [on] one of its colours, where it has the time in common with one that looks like [other]: pale on full, and the other way round. */
     fun stripes(on: Color, other: PillLook): Color = if (on == tint) other.pale else lerp(on, other.tint, 0.55f)
 
+    /** As it is while another is chosen: [by] so much the colour of the page. */
+    fun faded(by: Float) = PillLook(lerp(tint, Ink.Surface, by), lerp(pale, Ink.Surface, by), lerp(base, Ink.Surface, by), lerp(filled, Ink.Surface, by), ring?.let { lerp(it, Ink.Surface, by) })
+
     companion object {
         fun of(c: Space, faint: Boolean, thin: Boolean) =
             PillLook(c.main, c.container, if (faint) c.container else c.main, if (thin) c.main.copy(alpha = 0.3f).compositeOver(c.container) else c.main)
@@ -67,6 +70,21 @@ internal fun DrawScope.pill(at: Rect, look: PillLook, stripes: List<Stripes>, fi
         val line = 2.dp.toPx()
         drawRoundRect(look.ring, at.topLeft + Offset(line / 2, line / 2), Size(at.width - line, at.height - line), CornerRadius((at.width - line) / 2), Stroke(line))
     }
+}
+
+/** What says that the pill [at] is the one chosen: a line around it, clear of the others. */
+internal fun DrawScope.outline(at: Rect) {
+    val out = at.inflate(4.dp.toPx())
+    drawRoundRect(Ink.Surface, out.topLeft, out.size, CornerRadius(out.width / 2))
+    val line = at.inflate(3.dp.toPx())
+    drawRoundRect(Ink.Accent, line.topLeft, line.size, CornerRadius(line.width / 2), Stroke(2.dp.toPx()))
+}
+
+/** What the end of the pill [at] is pulled by, on the colour it is made of: there may be stripes. */
+internal fun DrawScope.grip(at: Rect, look: PillLook) {
+    val middle = Offset(at.center.x, at.bottom - 8.dp.toPx())
+    for ((size, colour) in listOf(Size(22.dp.toPx(), 9.dp.toPx()) to look.base, Size(16.dp.toPx(), 4.dp.toPx()) to if (look.base == look.tint) look.pale else look.tint))
+        drawRoundRect(colour, middle - Offset(size.width / 2, size.height / 2), size, CornerRadius(size.height / 2))
 }
 
 private fun DrawScope.slanted(part: Rect, colour: Color) {

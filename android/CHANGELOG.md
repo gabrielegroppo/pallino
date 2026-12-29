@@ -25,8 +25,9 @@ Tests, docs, refactors and CI get no line.
   before are under it, and the button beside the version, in *About* and at the end of *Profile and settings*, opens it again.
 - Rambler writes down how long a task takes: "study two hours from 4 pm", "studiare dalle 16 alle 18", "chiamare Anna per
   mezz'ora". With an AI and without.
-- In Timeline, hold a task and drag it up or down to change its time, or pull the end of its pill to make it longer or
-  shorter. It says the new times while you drag, and Undo puts it back.
+- In Timeline, hold a task to choose it: it comes in front of the others, and you drag it up or down to change its time, or pull
+  the end of its pill to make it longer or shorter. It says the new times while you drag, and Undo puts it back. Where two are at
+  the same time, a tap on their pills goes from one to the other.
 
 ### Changed
 

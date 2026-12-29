@@ -39,14 +39,10 @@ internal class LineShape(val line: List<TimelineItem>) {
 
     fun goesBehind(item: TimelineItem.Timed, other: TimelineItem.Timed) = over[item]?.contains(other) == true
 
-    fun after(item: TimelineItem.Timed): List<Pair<TimelineItem.Timed, Dp>> = rooms[LineDrag.keyOf(item)].orEmpty()
+    /** Whether [item] is at once with another. */
+    fun isShared(item: TimelineItem.Timed) = item in over || over.values.any { item in it }
 
-    /** Who ends inside the pill of [item], and how far down it. */
-    fun endsIn(item: TimelineItem.Timed): List<Pair<TimelineItem.Timed, Dp>> {
-        val minutes = item.minutes ?: return emptyList()
-        if (goesBehind(item)) return emptyList()
-        return behind.filter { over.getValue(it).last() == item && it.endMinute <= item.endMinute }.map { it to pillOf(minutes) * ((it.endMinute - item.startMinute).toFloat() / minutes) }
-    }
+    fun after(item: TimelineItem.Timed): List<Pair<TimelineItem.Timed, Dp>> = rooms[LineDrag.keyOf(item)].orEmpty()
 
     /** Whether one goes on behind [item], or [item] behind others, further down than its row: the line itself isn't seen there. */
     fun goesOnUnder(item: TimelineItem.Timed): Boolean {

@@ -247,11 +247,14 @@ left"); una che comincia prima che finisca quella sopra dice *Overlaps*, e **le 
 compenetrano** (`LineShape`): quella che comincia prima prosegue dietro l'altra fino a dove finisce davvero, dentro la sua pillola
 o più sotto, con la sua ora. Ognuna tiene la sua riga, quindi lì il tempo si allunga quanto serve a tutte e due. Il tratto in
 comune è **a righe oblique** (`sharedTime`), nel colore di quella davanti e nel tono chiaro dell'altra. Vale anche per tre insieme,
-con gli eventi dei calendari e mentre se ne trascina una; la fine di quella dietro si tira da dove si trova. Un tocco apre la task sopra la giornata, come nella
+con gli eventi dei calendari e mentre se ne trascina una. Un tocco apre la task sopra la giornata, come nella
 lista (la sua pagina è dietro *Details*), il cerchio la spunta (con Undo): le fatte restano al loro posto, barrate.
-**Tenuta premuta, una task si solleva e si trascina** su e giù a un'altra ora; **tirando il fondo della pillola**, dove c'è il
-trattino, dura di più o di meno, e una senza durata ne prende una. Mentre si trascina dice già l'orario che avrà; lasciata, Undo
-la rimette com'era. L'ora è quella del punto in cui la si lascia, tra le task e il tempo libero che ha intorno (`DayScale`): di
+**Tenuta premuta, una task è scelta** (`LineDrag`): viene davanti alle altre, che si attenuano, con un bordo attorno a tutta la
+pillola e il trattino in fondo. Se il dito non si ferma **si trascina** su e giù a un'altra ora; finché resta scelta si sposta
+anche solo prendendo la pillola, e **tirandone il fondo** dura di più o di meno (una senza durata ne prende una). Senza sceglierla
+non si ridimensiona niente. La lasciano un tocco altrove e Indietro. **Dove due pillole sono insieme**, tenendo premuto si prende
+quella che si vede lì, e un tocco ne sceglie una: quella davanti, poi a ogni tocco quella dietro. Il cerchio, finché non ce n'è
+una scelta, spunta come sempre. Mentre si trascina dice già l'orario che avrà; lasciata, Undo la rimette com'era. L'ora è quella del punto in cui la si lascia, tra le task e il tempo libero che ha intorno (`DayScale`): di
 cinque minuti in cinque, o di un quarto d'ora dove il tempo libero è ripiegato in poco spazio, e subito dopo la fine di
 un'altra se la si lascia lì. Vicino ai bordi la pagina scorre. Non si spostano le fatte, quelle fuori dallo spazio scelto e gli
 eventi dei calendari. Con un lettore di schermo ci sono le azioni *15 minutes earlier*, *later*, *longer* e *shorter*. Accanto agli orari il riepilogo ("4 h 15 min planned"); in cima la

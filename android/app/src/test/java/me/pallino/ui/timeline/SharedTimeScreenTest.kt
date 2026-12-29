@@ -8,13 +8,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import me.pallino.data.Space
+import me.pallino.data.TaskId
 import me.pallino.data.tid
 import org.junit.Assert.assertTrue
+import java.time.Duration
 import java.time.LocalTime
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -115,6 +119,74 @@ class SharedTimeScreenTest {
         assertEquals(setOf(TimelineSamples.rotaract.container.toArgb()), image.colours(top("Coffee with Luca") + 60.px))
     }
 
+    /** The finger on the pills at [y], down the page: a tap, or [held] a moment. */
+    private fun touch(y: Float, held: Boolean = false) {
+        rule.onRoot().performTouchInput { down(Offset((12 + 56 + 26).px, y)); if (held) advanceEventTime(600); up() }
+        rule.waitForIdle()
+    }
+
+    private fun isChosen(title: String?) {
+        val titles = state.plan.tasks.map { it.title }
+        assertEquals(listOfNotNull(title), rule.onAllNodes(isSelected()).fetchSemanticsNodes().map { row -> row.config[SemanticsProperties.Text].single { it.text in titles }.text })
+    }
+
+    @Test fun oneBehindComesInFrontWhenItIsChosen() {
+        show()
+        // where only its own pill is, under the call
+        touch(top("Call the bank") + 70.px, held = true)
+        isChosen("Write chapter 3")
+        val image = picture("ch_behind")
+        val (university, personal) = TimelineSamples.spaces
+        // its stripes are over the call's
+        image.isStriped(university, personal, top("Call the bank") + 34.px)
+        assertEquals(emptyList<TimelineAction>(), asked)
+    }
+
+    @Test fun aTapWhereTwoAreGoesFromOneToTheOther() {
+        val (a, b) = TimelineSamples.atOnce
+        state = TimelineSamples.state(day.atTime(8, 0), tasks = listOf(a.copy(duration = Duration.ofMinutes(90)), b.copy(time = a.time, duration = Duration.ofMinutes(90))))
+        show()
+        val y = top("Call the bank") + 70.px
+        touch(y)
+        isChosen("Call the bank")
+        picture("ch_same_front")
+        touch(y)
+        isChosen("Write chapter 3")
+        picture("ch_same_behind")
+        touch(y)
+        isChosen("Call the bank")
+        // and on its box, which ticks nothing now; its row still says which is which
+        touch(top("Call the bank") + 20.px)
+        isChosen("Write chapter 3")
+        // the one chosen is the one that is pulled, though they end together
+        pull(y + 12.px, -30, "ch_same_pulled")
+        assertEquals(tid(21), (asked.single() as TimelineAction.Resized).id)
+    }
+
+    @Test fun aTapOnAPillThatIsAloneOpensItAsBefore() {
+        val opened = mutableListOf<TaskId>()
+        rule.setContent { PallinoTheme { TimelineScreen(state, asked::add, onOpenTask = opened::add, beside = PoolBeside(space = null, projects = null) {}) } }
+        touch(top("Write chapter 3") + 46.px)
+        isChosen(null)
+        assertEquals(listOf(tid(21)), opened)
+        // and its box is ticked
+        touch(top("Write chapter 3") + 20.px)
+        assertEquals(listOf<TimelineAction>(TimelineAction.Toggled(tid(21))), asked)
+    }
+
+    @Test fun oneUnderAnEventIsChosenOnItsPill() {
+        state = TimelineSamples.state(day.atTime(8, 0), events = TimelineSamples.events)
+        show()
+        rule.onNodeWithText("Gym").performScrollTo()
+        // the dinner ends inside the seminar
+        val seminar = rule.onNode(hasClickLabel("Open in the calendar") and hasText("Seminar on graphs")).fetchSemanticsNode().positionInRoot.y
+        touch(seminar + 14.px)
+        isChosen("Plan the charity dinner")
+        picture("ch_event")
+        touch(seminar + 14.px)
+        isChosen(null)
+    }
+
     /** The finger down at [y], [by] so many dp, and up again; [name]: a picture before that. */
     private fun pull(y: Float, by: Int, name: String) {
         val x = (12 + 56 + 26).px
@@ -127,7 +199,14 @@ class SharedTimeScreenTest {
     @Test fun theEndOfOneBehindIsPulledFromWhereItIs() {
         show()
         // the chapter ends under the call, with 72 dp for its hour and a half after it
-        val end = rule.onNodeWithText("11:30").fetchSemanticsNode().boundsInRoot.bottom
+        fun end() = rule.onNodeWithText("11:30").fetchSemanticsNode().boundsInRoot.bottom
+        pull(end() - 8.px, -40, "in_pulled")
+        assertEquals("not chosen yet", emptyList<TimelineAction>(), asked)
+        // that was the page going down
+        row("Write chapter 3").performScrollTo()
+        val end = end()
+        touch(end - 30.px, held = true)
+        isChosen("Write chapter 3")
         pull(end - 8.px, -40, "in_pulled")
         val shorter = (asked.single() as TimelineAction.Resized)
         assertEquals(tid(21), shorter.id)
@@ -137,6 +216,7 @@ class SharedTimeScreenTest {
     @Test fun theEndOfOneInsideAnotherIsPulledThere() {
         show()
         row("Office hours").performScrollTo()
+        touch(top("Lunch with Marta") + 20.px, held = true)
         // lunch ends half way down the parcel's hour: up to its start they have no time in common
         pull(top("Pick up the parcel") + 26.px, -30, "in_pulled2")
         assertEquals(listOf<TimelineAction>(TimelineAction.Resized(tid(23), 60)), asked)
