@@ -9,10 +9,11 @@ lista o in Timeline, e le note) sulla stessa barra in basso. Viene dai punti 1, 
 - **La testa è la stessa** ovunque (`PageHead`): il nome della pagina e, sotto, la data nelle task, il mese in
   Timeline, quante sono nelle note. Con uno spazio scelto la testa resta com'è e dietro ha il suo colore, più forte in
   cima e sfumato fino alla lista: il nome sembrava un tasto e toglieva il posto alla data, e la forma è già in basso e su
-  ogni riga. A destra le task hanno il bottone della Timeline e le iniziali; in Timeline c'è anche il giorno di oggi, che ci riporta; le note niente.
+  ogni riga. A destra le task, in lista e in Timeline, hanno il bottone della Timeline e le iniziali; le note niente.
 - **La barra in basso** (`PoolNavBar`) galleggia sulla pagina, che sotto sfuma. Ha il tondo degli spazi, i due posti, *Tasks* e
-  *Notes*, e la lente. Il segno sul posto aperto segue il dito da una pagina all'altra e ha il colore dello spazio scelto. Un
-  tocco sul posto già aperto torna al suo inizio: dalla Timeline alla lista, dalla lista alla cima.
+  *Notes*, e la lente. Il segno sul posto aperto segue il dito da una pagina all'altra ed è sempre del colore del tema: lo
+  spazio scelto lo dicono già il suo tondo e la testa. Un tocco sul posto già aperto torna al suo inizio: dalla Timeline alla
+  lista, dalla lista alla cima.
 - **La Timeline non è un posto**: sono le stesse task, viste per giorno. La accende il bottone in alto, che resta pieno finché
   è accesa; un altro tocco, o Back, torna alla lista. Andando alle note e tornando si ritrova com'era; al riavvio c'è la lista.
 - **Neanche la ricerca lo è**: vale per le task e per le note, perciò la lente è un tondo a parte. Un tocco mette la riga al posto

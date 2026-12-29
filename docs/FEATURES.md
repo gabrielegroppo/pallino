@@ -228,7 +228,8 @@ come prima); in uno spazio che un altro account condivide con te restano fuori c
 sempre, con i loro filtri.
 
 **Timeline** (sperimentale) mostra la giornata di tutti gli spazi, qualunque cartella sia aperta in Tasks e Notes.
-In alto **Anytime** parte chiuso, con il conteggio delle task aperte. Un tocco sull’intestazione mostra o nasconde
+In alto **Anytime** parte chiuso, con accanto quante task sono ancora aperte: su un pallino rosso quelle rimaste indietro
+(solo oggi), su uno grigio le altre del giorno. Un pallino a zero non c'è. Un tocco sull’intestazione mostra o nasconde
 le task del giorno senza ora e, oggi, quelle rimaste indietro (*Overdue*, con il loro giorno) e quelle
 senza giorno la cui scadenza è oggi o è passata; prima le rimaste indietro, poi le scadenze, poi le altre per priorità,
 le fatte in fondo. Sotto, la **timeline**: le task con un'ora, dalla prima, ognuna una pillola del colore del suo spazio
@@ -242,8 +243,8 @@ toccando un giorno si vede il suo piano, anche di un giorno passato (ciò che c'
 swipe la porta alla settimana prima o dopo. Sotto, una **maniglia**: tirata giù (o toccata) apre il **mese**, con le frecce
 per i mesi prima e dopo (anche con uno swipe) e gli stessi punti; un giorno toccato si apre e il mese resta aperto,
 per guardarne un altro: la maniglia, spinta su o toccata, lo richiude. A oggi si torna
-toccandolo, cerchiato, o da qualunque settimana e mese con il **foglio di calendario** in alto a destra, che ha il numero di
-oggi. Un nuovo giorno riparte da oggi. Gli
+toccandolo, cerchiato, o con **Today**, in basso al centro all'altezza del +: c'è solo quando si guarda un altro giorno o
+oggi non è tra quelli in vista, e la sua freccia dice da che parte è. Un nuovo giorno riparte da oggi. Gli
 eventi dei calendari si leggono una settimana alla volta. Le ripetizioni compaiono
 solo al loro prossimo giorno. Nella barra in basso va dopo Focus; chi aveva già scelto l'ordine delle schede la trova in
 fondo e la sposta o la nasconde da Profilo → *Navigation*.

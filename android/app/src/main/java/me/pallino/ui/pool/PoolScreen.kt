@@ -254,7 +254,7 @@ fun PoolScreen(
             }
             Column(Modifier.fillMaxWidth().onSizeChanged { line = it.height }.then(if (looking) Modifier.background(Ink.Surface) else Modifier.fadesUnderBar()).navigationBarsPadding().imePadding().onSizeChanged { if (!looking) bar = it.height }) {
                 val places: @Composable () -> Unit = {
-                    PoolNavBar(pager, state.space, onGo = { page ->
+                    PoolNavBar(pager, onGo = { page ->
                         switch.close()
                         scope.launch {
                             if (page != pager.currentPage) pager.animateScrollToPage(page)

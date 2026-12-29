@@ -42,7 +42,6 @@ import me.pallino.data.Space
 import me.pallino.ui.AppIcons
 import me.pallino.ui.theme.Ink
 import me.pallino.ui.theme.container
-import me.pallino.ui.theme.ink
 import me.pallino.ui.theme.main
 
 /** A place in the bar: its name and its icon. */
@@ -63,14 +62,14 @@ internal fun Modifier.fadesUnderBar(): Modifier = background(Brush.verticalGradi
 
 /**
  * The two places, beside the button of the spaces, and the lens at their right: it is no place, as it looks in both, so it
- * is on its own. What marks the place one is in follows the finger from a page to the other, in the colour of the [space]
- * chosen. A tap on the place one is already in is [onGo] too.
+ * is on its own. What marks the place one is in follows the finger from a page to the other. It is always the theme's: the
+ * space chosen is said by the button beside and by the top of the page. A tap on the place one is already in is [onGo] too.
  */
 @Composable
-internal fun PoolNavBar(pager: PagerState, space: Space?, onGo: (Int) -> Unit, onSearch: () -> Unit) = Row(
+internal fun PoolNavBar(pager: PagerState, onGo: (Int) -> Unit, onSearch: () -> Unit) = Row(
     Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    val mark = space?.container ?: Ink.NeutralContainer
+    val mark = Ink.NeutralContainer
     Row(
         Modifier.weight(1f).floats(PillShape).padding(4.dp).selectableGroup().drawBehind {
             val each = size.width / PLACES.size
@@ -79,7 +78,7 @@ internal fun PoolNavBar(pager: PagerState, space: Space?, onGo: (Int) -> Unit, o
     ) {
         PLACES.forEachIndexed { page, place ->
             val on = page == pager.currentPage
-            val ink = if (!on) Ink.Muted else space?.ink ?: Ink.Text
+            val ink = if (on) Ink.Text else Ink.Muted
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).selectable(on, role = Role.Tab) { onGo(page) }.heightIn(min = 48.dp).padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,

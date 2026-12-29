@@ -25,6 +25,9 @@ Tests, docs, refactors and CI get no line.
   goes back to its top. The button of the spaces is at its left.
 - Timeline is no longer a page at the left of the tasks: it is another way to see them. The button at the top of Tasks opens it,
   and a tap on it again, or Back, goes back to the list.
+- In Timeline, *Anytime* says beside its name how many tasks are overdue, on a red dot, and how many are the day's, on a grey one.
+- In Timeline a day with no times no longer explains how to give one.
+- The way back to today, in Timeline, is a *Today* button at the bottom, there only while you look at another day or week.
 - The line that finds and writes is behind the lens at the right of the bar, on Tasks and on Notes. The × closes it.
 - While you speak to Rambler, the whole page has a colour of your theme, which moves and swells with your voice.
   Before the first word there is an example of what to say.

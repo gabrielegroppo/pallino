@@ -34,6 +34,12 @@ data class DayPlan(
     /** Every task of the plan, those with no time first. */
     val tasks: List<Task> get() = anytime + blocks.filterNot { it.elsewhere }.map { it.task }
 
+    /** Of the open tasks with no time, those that were to be done before [day]: only today has any. */
+    val leftBehind: Int get() = anytime.count { !it.done && it.leftBefore(day) }
+
+    /** The other open tasks with no time: the day's own, and what is due on it. */
+    val leftForTheDay: Int get() = anytime.count { !it.done && !it.leftBefore(day) }
+
     val open: Int get() = tasks.count { !it.done }
     val done: Int get() = tasks.count { it.done }
 
@@ -43,6 +49,9 @@ data class DayPlan(
     /** Nothing to do, even when there are blocks outside the selection. */
     val isEmpty: Boolean get() = tasks.isEmpty()
 }
+
+/** Its day was before [day]; or, with no day, its deadline was. */
+private fun Task.leftBefore(day: LocalDate) = (this.day ?: deadline)?.isBefore(day) == true
 
 /** No space means all of them; with [projects], those only, of any space. */
 private fun Task.inPlan(space: SpaceId?, projects: Set<ProjectId>?) = (space == null || this.space == space) && (projects == null || projectId in projects)

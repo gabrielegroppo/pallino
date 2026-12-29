@@ -33,8 +33,10 @@ import me.pallino.data.NoteId
 import me.pallino.data.demoStore
 import me.pallino.data.local.RoomPersistence
 import me.pallino.data.store
+import me.pallino.logic.dateLabel
 import me.pallino.logic.notes.TASK_REF_OPEN
 import me.pallino.logic.notes.taskRefLine
+import me.pallino.ui.hasClickLabel
 import me.pallino.ui.notePageShown
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -44,6 +46,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.LocalDate
 
 /** The pages around the pool in the real app, on the demo's data, which has notes and tags: none of them speaks of either. */
 @RunWith(RobolectricTestRunner::class)
@@ -96,6 +99,14 @@ class AroundThePoolScreenTest {
         rule.onNodeWithText("Anytime").performClick()
         app.shot("12-anytime")
         rule.onNodeWithText("Anytime").performClick()
+        // another day has the way back to today, which goes with it
+        rule.onAllNodesWithContentDescription("Go to today").assertCountEquals(0)
+        rule.onNode(hasClickLabel("Show ${dateLabel(LocalDate.now())}")).performTouchInput { swipe(center, center + Offset(width * 5f, 0f), 250) }
+        rule.waitForIdle()
+        app.shot("12-timeline-away")
+        rule.onNodeWithContentDescription("Go to today").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithContentDescription("Go to today").assertCountEquals(0)
         // the spaces are at the bottom here too: the others' tasks are still at their time, faint
         rule.onNodeWithContentDescription("Space: All spaces").performClick()
         rule.onNode(hasTextExactly("University") and hasClickAction()).performClick()

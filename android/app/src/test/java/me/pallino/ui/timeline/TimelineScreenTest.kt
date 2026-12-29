@@ -45,8 +45,11 @@ class TimelineScreenTest {
     private val day = TimelineSamples.day
     private val beside = PoolBeside(space = null, projects = null) {}
 
-    /** The button at the top right, from any day, week or month. */
+    /** The way back to today, from any day, week or month. */
     private fun toToday() = rule.onNodeWithContentDescription("Go to today").performClick()
+
+    /** It is there only away from today. */
+    private fun todayIsShown(yes: Boolean) = rule.onAllNodesWithContentDescription("Go to today").assertCountEquals(if (yes) 1 else 0)
 
     /** The month opened under its handle says which it is, as the top of the page does already. */
     private fun months(name: String, times: Int) = rule.onAllNodesWithText(name).assertCountEquals(times)
@@ -64,6 +67,22 @@ class TimelineScreenTest {
         rule.onNode(hasClickLabel("Collapse") and hasText("Anytime")).performClick()
         rule.onNodeWithText("Errand 0").assertDoesNotExist()
         rule.onNodeWithText("Write chapter 3").assertIsDisplayed()
+    }
+
+    @Test fun whatWasLeftBehindIsCountedApartFromTheDaysOwn() {
+        var state by mutableStateOf(TimelineSamples.state(day.atTime(11, 40)))
+        rule.setContent { PallinoTheme { TimelineScreen(state, {}, beside = beside) } }
+        fun anytime(vararg counts: String) = listOf("overdue", "to do").forEach { what ->
+            val said = counts.firstOrNull { it.endsWith(what) }
+            if (said != null) rule.onNode(hasText("Anytime") and hasText(said)).assertIsDisplayed()
+            else rule.onAllNodesWithText(what, substring = true).assertCountEquals(0)
+        }
+        anytime("1 overdue", "2 to do")
+        // nothing is overdue on another day, and what is done isn't counted
+        state = TimelineSamples.state(day.atTime(11, 40), day.plusDays(1))
+        anytime("1 to do")
+        state = TimelineSamples.state(day.atTime(11, 40)).let { s -> s.copy(plan = s.plan.copy(anytime = s.plan.anytime.map { it.copy(done = true) })) }
+        anytime()
     }
 
     @Test fun theDayReadsFromTheTopDown() {
@@ -187,18 +206,23 @@ class TimelineScreenTest {
                 )
             }
         }
+        // on today there is nothing to go back to
+        todayIsShown(false)
         // the week from Monday: the days before today are there too
         rule.onNode(hasClickLabel("Show Mon 23 Nov")).performClick()
         assertEquals(day.minusDays(2), picked.last())
+        todayIsShown(true)
         // back to today with a tap on it, the day circled
         rule.onNode(hasClickLabel("Show Wed 25 Nov")).performClick()
         assertEquals(day, picked.last())
+        todayIsShown(false)
         // a swipe to the right shows the week before; today out of sight, its button goes back to its week
         rule.onNode(hasClickLabel("Show Mon 23 Nov")).performTouchInput { swipeRight(startX = centerX, endX = centerX + width * 5, durationMillis = 300) }
         rule.onNode(hasClickLabel("Show Mon 16 Nov")).assertIsDisplayed()
         rule.onNode(hasClickLabel("Show Wed 25 Nov")).assertIsNotDisplayed()
         toToday()
         rule.onNode(hasClickLabel("Show Wed 25 Nov")).assertIsDisplayed()
+        todayIsShown(false)
         // the handle, pulled down, opens the month: back to October with its arrow, and a day of it
         rule.onNode(hasClickLabel("Show the month")).performTouchInput { swipeDown(startY = centerY, endY = centerY + 300f) }
         months("November 2026", 2)
@@ -222,6 +246,7 @@ class TimelineScreenTest {
         toToday()
         months("November 2026", 2)
         assertEquals(day, picked.last())
+        todayIsShown(false)
         rule.onNode(hasClickLabel("Show the week")).performClick()
         months("November 2026", 1)
     }

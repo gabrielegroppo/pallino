@@ -18,7 +18,6 @@ import me.pallino.ui.pool.PoolBeside
 import me.pallino.ui.pool.LocalBarRoom
 import me.pallino.ui.pool.SpaceMark
 import me.pallino.ui.pool.TaskBox
-import me.pallino.ui.pool.TasksLeft
 import me.pallino.ui.pool.clockLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +29,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -62,8 +62,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -157,10 +160,10 @@ fun TimelineScreen(
         again.launch { days.showDaysOf(state.today) }
         onAction(TimelineAction.DayPicked(state.today))
     }
-    CompositionLocalProvider(LocalHours provides hours) {
+    CompositionLocalProvider(LocalHours provides hours) { Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().background(Ink.Surface)) {
             Column(Modifier.spaceGlowAbove(selectedSpace).statusBarsPadding().spaceGlow(selectedSpace)) {
-                PageHead("Timeline", selectedSpace, day.format(month)) { TodayButton(state.today, toToday); beside.top() }
+                PageHead("Timeline", selectedSpace, day.format(month)) { beside.top() }
                 // the project chosen, under the name as on the pages beside
                 Box(Modifier.padding(horizontal = 16.dp)) { beside.chosen() }
                 // the week of the day shown, and the month under its handle
@@ -174,7 +177,7 @@ fun TimelineScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp + LocalBarRoom.current),
+                    .padding(start = 12.dp, end = 12.dp, bottom = 72.dp + LocalBarRoom.current),
             ) {
                 fun space(t: Task) = state.spaces[t.space] ?: Space("", 7, id = t.space)
                 if (plan.isEmpty) {
@@ -196,7 +199,10 @@ fun TimelineScreen(
                 }
                 if (plan.anytime.isNotEmpty()) {
                     var expanded by rememberSaveable(day, selectedSpace?.id, state.project?.id) { mutableStateOf(false) }
-                    SectionTitle("Anytime", planned.takeIf { plan.timed.isEmpty() }.orEmpty(), left = plan.anytime.count { !it.done }, expanded = expanded) { expanded = !expanded }
+                    SectionTitle("Anytime", planned.takeIf { plan.timed.isEmpty() }.orEmpty(), expanded, onToggle = { expanded = !expanded }) {
+                        CountDot(plan.leftBehind, "overdue", Ink.Danger, Ink.Surface)
+                        CountDot(plan.leftForTheDay, "to do", Ink.NeutralContainer, Ink.Text)
+                    }
                     if (expanded) plan.anytime.forEach { t ->
                         AnytimeRow(t, space(t), state, onOpen = { onOpenTask(t.id) }) { onAction(TimelineAction.Toggled(t.id)) }
                     }
@@ -218,16 +224,11 @@ fun TimelineScreen(
                             is TimelineItem.Now -> NowRow(item.time, top, bottom)
                         }
                     }
-                } else if (!plan.isEmpty) {
-                    Text(
-                        "No times on this day yet. Give a task a time (“9am ~1h”) and it goes on the timeline, from the top of the day down.",
-                        color = Ink.Faint, fontSize = 14.sp, lineHeight = 19.sp,
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 20.dp),
-                    )
                 }
             }
         }
-    }
+        BackToToday(days, day, state.today, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBarRoom.current), toToday)
+    } }
 }
 
 /** The month of the day shown, under the page's name. */
@@ -253,7 +254,7 @@ private class Hours(private val to24: Boolean) {
 private val LocalHours = compositionLocalOf { Hours(to24 = false) }
 
 @Composable
-private fun SectionTitle(title: String, detail: String = "", left: Int = 0, expanded: Boolean? = null, onToggle: () -> Unit = {}) {
+private fun SectionTitle(title: String, detail: String = "", expanded: Boolean? = null, onToggle: () -> Unit = {}, counts: @Composable RowScope.() -> Unit = {}) {
     val modifier = if (expanded == null) Modifier else Modifier
         .clip(RoundedCornerShape(12.dp))
         .clickable(role = Role.Button, onClickLabel = if (expanded) "Collapse" else "Expand", onClick = onToggle)
@@ -264,12 +265,20 @@ private fun SectionTitle(title: String, detail: String = "", left: Int = 0, expa
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(title, color = Ink.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        counts()
         Text(detail, color = Ink.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (expanded != null) {
-            TasksLeft(left, Ink.Muted)
-            Icon(if (expanded) AppIcons.ChevronUp else AppIcons.ChevronDown, null, tint = Ink.Muted, modifier = Modifier.size(20.dp))
-        }
+        if (expanded != null) Icon(if (expanded) AppIcons.ChevronUp else AppIcons.ChevronDown, null, tint = Ink.Muted, modifier = Modifier.size(20.dp))
     }
+}
+
+/** How many of a kind there are, on a dot of its [colour] beside a title; read as "2 overdue". Of none there is no dot. */
+@Composable
+private fun CountDot(count: Int, what: String, colour: Color, ink: Color) {
+    if (count == 0) return
+    Box(
+        Modifier.defaultMinSize(22.dp, 22.dp).background(colour, CircleShape).padding(horizontal = 6.dp).clearAndSetSemantics { text = AnnotatedString("$count $what") },
+        contentAlignment = Alignment.Center,
+    ) { Text("$count", color = ink, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Bold) }
 }
 
 /** A conflict stays legible even when the task is outside the selection. */
