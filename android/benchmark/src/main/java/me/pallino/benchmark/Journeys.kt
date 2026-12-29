@@ -23,7 +23,7 @@ fun UiDevice.waitFor(selector: BySelector, what: String, timeout: Long = 15_000)
 fun MacrobenchmarkScope.startApp() {
     pressHome()
     startActivityAndWait()
-    device.waitFor(By.desc("Write a task, or find anything"), "the line under the tasks")
+    device.waitFor(By.desc("Search"), "the bar under the tasks")
 }
 
 /** The notes, a swipe to the left of the tasks, with the heavy one on screen. */

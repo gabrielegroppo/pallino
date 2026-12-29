@@ -7,6 +7,7 @@ import me.pallino.data.Project
 import me.pallino.ui.theme.Appearance
 import me.pallino.data.ThemeMode
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.Color
@@ -43,6 +44,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -52,6 +54,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescriptionExactly
@@ -136,6 +139,7 @@ class PoolScreenTest {
             CompositionLocalProvider(LocalClock provides s.clock, LocalToday provides s.today, LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 PallinoTheme { PoolRoute(model, notesModel, Toaster(), onWriting = {}, onOpenTask = { tasks += it }, onOpenNote = { notes += it }, onGo = { went += it }, onFocus = { focused++ }) { at ->
                     Column(Modifier.padding(top = 60.dp)) {
+                        Row { at.top() }
                         Text("The days of ${at.space?.value ?: "all"}${if (at.projects != null) ", one project" else ""}")
                         at.chosen()
                     }
@@ -164,7 +168,7 @@ class PoolScreenTest {
     /** Waits for [what], letting what the models post to the main thread arrive. */
     private fun until(what: () -> Boolean) = rule.waitUntil(10_000) { rule.waitForIdle(); what() }
 
-    private val line get() = rule.onNodeWithContentDescription("Write a task, or find anything")
+    private val line get() = rule.poolLine()
     private fun write(text: String) {
         line.performTextInput(text)
         until { model.uiState.value.reading?.text == text }
@@ -234,7 +238,10 @@ class PoolScreenTest {
     @Test fun theDaysHaveTheSameLineAndWhatIsChosenInTheTasks() {
         val s = PoolSample()
         show(s)
-        swipe(right = true)
+        timeline().assertIsOff().performClick()
+        rule.waitForIdle()
+        timeline().assertIsOn()
+        place("Tasks").assertIsSelected() // they are the tasks still
         rule.onNodeWithText("The days of all").assertIsDisplayed()
         // chosen there, the space is the one of the tasks too
         space("All spaces").performClick()
@@ -248,18 +255,19 @@ class PoolScreenTest {
         until { s.tasks.tasks.value.any { it.title == "Buy balloons" } }
         until { rule.onAllNodesWithText("The days", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(s.club.id, s.task("Buy balloons").space)
-        swipe(right = false)
+        timeline().performClick()
         rule.onNode(hasText("Wednesday 23 December") and hasContentDescription("Rotaract, Wednesday 23 December")).assertIsDisplayed()
         rule.onNodeWithText("Buy balloons").assertIsDisplayed()
         // a project opened from the days shows its tasks; the days then are of it, until its name is taken off
-        swipe(right = true)
+        timeline().performClick()
         write("#charity-dinner")
         until { model.uiState.value.reading?.opens != null }
         line.performImeAction()
         until { model.uiState.value.tag != null }
         rule.waitForIdle()
         rule.onNodeWithText("Send the invitations").assertIsDisplayed()
-        swipe(right = true)
+        rule.onPool() // found, what was looked for: the bar is there again
+        timeline().performClick()
         rule.onNodeWithText("The days of all, one project").assertIsDisplayed()
         rule.onAllNodesWithContentDescription("Only #Charity-dinner", substring = true).onFirst().performClick()
         until { model.uiState.value.tag == null }
@@ -268,26 +276,67 @@ class PoolScreenTest {
         rule.onNodeWithText("Finish chapter 3").assertIsDisplayed()
     }
 
-    @Test fun theMarksOverTheLineAreThereOnlyWhileThePageChanges() {
+    private fun timeline() = rule.onNode(hasContentDescriptionExactly("Timeline") and hasClickAction())
+    private fun SemanticsNodeInteraction.assertIsOn() = assert(hasStateDescription("On"))
+    private fun SemanticsNodeInteraction.assertIsOff() = assert(hasStateDescription("Off"))
+    private fun place(name: String) = rule.onNode(hasText(name) and isSelectable())
+
+    @Test fun theBarHasTwoPlacesAndTheDaysAreTheTasksSeenAnotherWay() {
         show(PoolSample())
-        fun mark(page: String) = rule.onNode(hasContentDescriptionExactly(page) and isSelectable())
-        fun none() = until { rule.onAllNodes(isSelectable() and hasContentDescriptionExactly("Tasks")).fetchSemanticsNodes().isEmpty() }
-        none()
-        rule.mainClock.autoAdvance = false
-        rule.onNode(isRoot()).performTouchInput { down(Offset(width * 0.3f, height * 0.145f)); repeat(8) { moveBy(Offset(width * 0.08f, 0f)) } }
-        rule.mainClock.advanceTimeBy(200)
-        mark("Tasks").assertExists()
-        shot("23-marks")
-        rule.onNode(isRoot()).performTouchInput { up() }
-        rule.mainClock.advanceTimeBy(800)
-        mark("Timeline").assertIsSelected()
-        // a tap on them goes there too, as long as they are there
-        mark("Notes").assertIsNotSelected().performClick()
-        rule.mainClock.advanceTimeBy(800)
-        mark("Notes").assertIsSelected()
-        rule.mainClock.autoAdvance = true
+        rule.onAllNodes(isSelectable() and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))).assertCountEquals(2)
+        place("Tasks").assertIsSelected()
+        shot("23-bar")
+        place("Notes").assertIsNotSelected().performClick()
         shows("3 notes")
-        none()
+        rule.waitForIdle()
+        place("Notes").assertIsSelected()
+        // the days stay as the tasks were left, from one place to the other
+        place("Tasks").performClick()
+        rule.waitForIdle()
+        timeline().performClick()
+        rule.waitForIdle()
+        shot("23-bar-days")
+        place("Notes").performClick()
+        rule.waitForIdle()
+        back()
+        place("Tasks").assertIsSelected()
+        rule.onNodeWithText("The days of all").assertIsDisplayed()
+        // the place one is in, tapped, is seen from its beginning: the list
+        place("Tasks").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Overdue").assertIsDisplayed()
+        // and Back, too, goes from the days to the list
+        timeline().performClick()
+        rule.waitForIdle()
+        back()
+        rule.onNodeWithText("Overdue").assertIsDisplayed()
+        // the last rows leave the bar free
+        repeat(3) { rule.onNode(isRoot()).performTouchInput { swipe(Offset(centerX, height * 0.7f), Offset(centerX, height * 0.2f), 200) }; rule.waitForIdle() }
+        assertTrue(rule.onNode(hasText("Done") and isHeading()).fetchSemanticsNode().boundsInRoot.bottom <= place("Tasks").fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test fun theLensIsTheLineAndTheBarComesBackWhenItIsLeft() {
+        show(PoolSample())
+        fun atRest() { rule.waitForIdle(); rule.onAllNodesWithContentDescription(LINE).assertCountEquals(0); place("Tasks").assertIsDisplayed() }
+        atRest()
+        rule.onNodeWithContentDescription("Search").performClick()
+        rule.onPoolLine()
+        rule.onAllNodes(hasText("Notes") and isSelectable()).assertCountEquals(0)
+        shot("24-search")
+        rule.onNodeWithContentDescription("Close search").performClick()
+        atRest()
+        // Back leaves it too, words and all
+        write("boiler")
+        shot("24-search-found")
+        back()
+        atRest()
+        assertEquals("", model.draft.line.text)
+        // a place opened from what is found is what one was looking for
+        write("#thesis")
+        until { model.uiState.value.reading?.opens != null }
+        rule.onNodeWithContentDescription("Open").performClick()
+        until { model.uiState.value.tag != null }
+        atRest()
     }
 
     @Test fun twoTapsOnTheButtonAreAllTheSpacesAgain() {
@@ -325,7 +374,7 @@ class PoolScreenTest {
         rule.onAllNodesWithText("Personal").assertCountEquals(0)
         // or until one writes
         space("All spaces").performClick()
-        line.performClick()
+        rule.onNodeWithContentDescription("Search").performClick()
         rule.waitForIdle()
         rule.onAllNodesWithText("Personal").assertCountEquals(0)
     }
@@ -336,8 +385,8 @@ class PoolScreenTest {
         space("All spaces").performClick()
         rule.onNodeWithText("University").performClick()
         inSpace("University")
-        line.performClick()
-        rule.onNodeWithContentDescription("Write a task, or find anything").assertIsFocused()
+        rule.onNodeWithContentDescription("Search").performClick()
+        rule.onPoolLine() // the cursor is there with it
         // the spaces are only behind their button
         listOf("Personal", "Rotaract").forEach { rule.onAllNodesWithText(it).assertCountEquals(0) }
         shot("5-cursor")
@@ -361,12 +410,8 @@ class PoolScreenTest {
         rule.waitForIdle()
     }
 
-    @Test fun theDaysAreAtTheLeftAndTheUserBehindTheirPicture() {
+    @Test fun theUserIsBehindTheirPicture() {
         show(PoolSample())
-        swipe(right = true)
-        rule.onNodeWithText("The days of all").assertIsDisplayed()
-        swipe(right = false)
-        rule.onNodeWithText("Overdue").assertIsDisplayed()
         // also while one is about to write
         line.performClick()
         rule.onNodeWithContentDescription("Profile").performClick()
@@ -376,7 +421,7 @@ class PoolScreenTest {
         rule.onNodeWithContentDescription("University, 1 of 3 done").assertIsDisplayed()
         // nothing speaks of notes, nor is there anything to write on
         rule.onAllNodesWithText("note", substring = true, ignoreCase = true).assertCountEquals(0)
-        rule.onAllNodesWithContentDescription("Write a task, or find anything").assertCountEquals(0)
+        listOf(LINE, "Search").forEach { rule.onAllNodesWithContentDescription(it).assertCountEquals(0) }
         shot("4-profile")
         rule.onNodeWithText("Spaces and people").performClick()
         rule.onNodeWithText("About").performScrollTo().performClick()
@@ -393,7 +438,7 @@ class PoolScreenTest {
         line.assertIsDisplayed()
     }
 
-    private val noteLine get() = rule.onNodeWithContentDescription("Find a note or a task")
+    private val noteLine get() = rule.poolLine("Find a note or a task")
     private fun shows(text: String) = until { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun theNotesAreAtTheRightFromAnywhereAlsoFromATask() {
@@ -443,7 +488,7 @@ class PoolScreenTest {
         shows("Call the plumber about the boiler")
         rule.onAllNodesWithText("Boiler").assertCountEquals(0)
         shot("search-task")
-        rule.onNodeWithContentDescription("Clear").performClick()
+        rule.onNodeWithContentDescription("Close search").performClick()
         write(phrase)
         shows("#Thesis")
         shot("input-task")
@@ -459,7 +504,7 @@ class PoolScreenTest {
         until { rule.onAllNodesWithText("Ginzburg", substring = true).fetchSemanticsNodes().isEmpty() }
         rule.onAllNodesWithText("Call the plumber about the boiler").assertCountEquals(0)
         shot("search-note")
-        rule.onNodeWithContentDescription("Clear").performClick()
+        rule.onNodeWithContentDescription("Close search").performClick()
         shows("3 notes")
         // what is on that line is only looked for, and no task is spoken from there
         rule.onAllNodesWithContentDescription("Speak tasks").assertCountEquals(0)
@@ -484,7 +529,7 @@ class PoolScreenTest {
         rule.onNodeWithText("The tables go in the appendix.").assertIsDisplayed()
         rule.onAllNodesWithText("Tomorrow").assertCountEquals(0) // a note has no day to propose
         shot("18-notes-finding")
-        rule.onNodeWithContentDescription("Clear").performClick()
+        rule.onNodeWithContentDescription("Close search").performClick()
         shows("3 notes")
         rule.onNodeWithContentDescription("New note").performClick()
         until { notes.isNotEmpty() }
@@ -575,7 +620,7 @@ class PoolScreenTest {
         rule.onNodeWithContentDescription("Close the new task").performClick()
         until { rule.onAllNodesWithContentDescription("Make it a task").fetchSemanticsNodes().isNotEmpty() }
         assertEquals("Another", model.draft.line.text)
-        rule.onNodeWithContentDescription("Clear").performClick()
+        rule.onNodeWithContentDescription("Close search").performClick()
         rule.waitForIdle()
         // the + opens it empty, in the space one is in or the one picked there
         rule.onNodeWithContentDescription("New task").performClick()
@@ -633,11 +678,11 @@ class PoolScreenTest {
         hears()
         val s = PoolSample(ai = knowing)
         show(s)
-        // the line goes to the end: the voice is where tasks are made
+        // the voice is where tasks are made, not on the line
+        line.assertIsDisplayed()
         noNode("Speak with Rambler")
-        val room = rule.onNode(isRoot()).fetchSemanticsNode().boundsInRoot
-        assertTrue(line.fetchSemanticsNode().boundsInRoot.right > room.width - with(rule.density) { 40.dp.toPx() })
-        shot("41-line-to-the-end")
+        shot("41-line")
+        rule.onNodeWithContentDescription("Close search").performClick()
         rule.onNodeWithContentDescription("New task").performClick()
         speak.assertIsDisplayed()
         shot("42-new-task")
@@ -687,7 +732,7 @@ class PoolScreenTest {
         // all of it is added: the list is there again
         noNode("Close Rambler")
         noNode("The new task")
-        line.assertIsDisplayed()
+        rule.onPool()
         shot("48-added")
     }
 
@@ -953,7 +998,7 @@ class PoolScreenTest {
         until { rule.onAllNodesWithText("Look at 1 note").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Call the plumber about the boiler").assertIsDisplayed()
         shot("6-finding")
-        rule.onNodeWithContentDescription("Clear").performClick()
+        rule.onNodeWithContentDescription("Close search").performClick()
         until { model.uiState.value.reading == null }
         rule.onNodeWithText("Overdue").assertIsDisplayed()
     }

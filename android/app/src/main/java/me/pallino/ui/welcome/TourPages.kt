@@ -60,9 +60,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 private enum class FocusVisit { New, Open, Seen }
-private enum class Direction { Left, Right, Down }
+private enum class Direction { Left, Up, Down }
 
-/** All three pages and Focus work on the same throwaway list, even when a box is ticked in another view. */
+/** The tasks, by the days too, the notes and Focus work on the same throwaway list, even when a box is ticked in another view. */
 @Composable
 internal fun TourPages(
     task: Task, project: String?, personal: Space, now: LocalDateTime, onEdit: () -> Unit, onExit: () -> Unit,
@@ -75,7 +75,8 @@ internal fun TourPages(
     val scope = rememberCoroutineScope()
     val page = pager.settledPage
     var sawTimeline by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(page) { if (page == PoolPages.TIMELINE) sawTimeline = true }
+    var onTimeline by rememberSaveable { mutableStateOf(false) }
+    val turn = { onTimeline = !onTimeline; sawTimeline = true }
     var focus by rememberSaveable { mutableStateOf(FocusVisit.New) }
     val today = now.toLocalDate()
     var day by rememberSaveable { mutableStateOf(requireNotNull(task.day)) }
@@ -107,18 +108,19 @@ internal fun TourPages(
         return
     }
     fun go(to: Int) { scope.launch { pager.animateScrollToPage(to) } }
-    BackHandler(page != PoolPages.TASKS || switch.open || space != null) {
+    BackHandler(page != PoolPages.TASKS || onTimeline || switch.open || space != null) {
         when {
             switch.open -> switch.close()
             space != null -> selected = null
-            else -> go(PoolPages.TASKS)
+            page != PoolPages.TASKS -> go(PoolPages.TASKS)
+            else -> onTimeline = false
         }
     }
 
     val step = when {
         page == PoolPages.NOTES -> 5
         focus == FocusVisit.Seen && page == PoolPages.TASKS -> 4
-        sawTimeline && page == PoolPages.TASKS -> 3
+        sawTimeline && !onTimeline -> 3
         else -> 2
     }
     TourBar(step, onExit)
@@ -126,7 +128,7 @@ internal fun TourPages(
     HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !switch.open) { at ->
         Column(Modifier.fillMaxSize()) {
             when (at) {
-                PoolPages.TIMELINE -> {
+                PoolPages.TASKS if onTimeline -> {
                     val state = remember(tasks, day, space) {
                         TimelineUiState(
                             isLoading = false, today = today, now = now, space = space, spaces = spaces.associateBy { it.id },
@@ -140,15 +142,15 @@ internal fun TourPages(
                                 is TimelineAction.Toggled -> toggle(it.id)
                                 else -> Unit
                             }
-                        }, onOpenTask = ::open, beside = PoolBeside(space?.id, null) {})
+                        }, onOpenTask = ::open, beside = PoolBeside(space?.id, null, top = { TimelineButton(on = true, turn) }) {})
                     }
-                    SwipeHint("Swipe left to return to Tasks", Direction.Left, done.isNotEmpty()) { go(PoolPages.TASKS) }
+                    TourHint("Tap the same button for the list", Direction.Up, done.isNotEmpty(), turn)
                 }
                 PoolPages.TASKS -> {
                     val enterFocus = { focus = FocusVisit.Open }
                     PullForFocus(enterFocus, Modifier.weight(1f).fillMaxWidth()) {
                         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                            PageHead(at, space, daySaid(today))
+                            PageHead("Tasks", space, daySaid(today)) { TimelineButton(on = false, turn) }
                             val hours24 = DateFormat.is24HourFormat(LocalContext.current)
                             for (section in poolSections(tasks.filter { space == null || it.space == space.id }, today)) {
                                 SectionLine(section.label(today)) { TasksLeft(section.tasks.size, Ink.Muted, section.isDone) }
@@ -164,9 +166,9 @@ internal fun TourPages(
                     }
                     val happy = done.isNotEmpty()
                     when {
-                        !sawTimeline -> SwipeHint("Swipe right for Timeline", Direction.Right, happy) { go(PoolPages.TIMELINE) }
-                        focus == FocusVisit.New -> SwipeHint("Pull down until Focus opens", Direction.Down, happy, enterFocus)
-                        else -> SwipeHint("Swipe left to find Notes", Direction.Left, happy) { go(PoolPages.NOTES) }
+                        !sawTimeline -> TourHint("Tap the button at the top for Timeline", Direction.Up, happy, turn)
+                        focus == FocusVisit.New -> TourHint("Pull down until Focus opens", Direction.Down, happy, enterFocus)
+                        else -> TourHint("Swipe left to find Notes", Direction.Left, happy) { go(PoolPages.NOTES) }
                     }
                 }
                 PoolPages.NOTES -> {
@@ -225,8 +227,8 @@ private fun TourFocus(
 
 /** A tap works too, including with touch exploration on. The arrow follows the direction of the finger. */
 @Composable
-private fun SwipeHint(label: String, direction: Direction, happy: Boolean, onClick: () -> Unit) {
-    val right = direction == Direction.Right
+private fun TourHint(label: String, direction: Direction, happy: Boolean, onClick: () -> Unit) {
+    val up = direction == Direction.Up
     val down = direction == Direction.Down
     val shift = remember(label) { Animatable(0f) }
     LaunchedEffect(label) {
@@ -244,19 +246,18 @@ private fun SwipeHint(label: String, direction: Direction, happy: Boolean, onCli
         PallinoMascot(
             if (happy) Mood.Happy else Mood.Calm,
             Modifier.size(58.dp).graphicsLayer {
-                if (down) translationY = 6.dp.toPx() * shift.value
-                else rotationZ = (if (right) 12f else -12f) * shift.value
+                if (down || up) translationY = (if (down) 6 else -6).dp.toPx() * shift.value
+                else rotationZ = -12f * shift.value
             },
             cheers = if (happy) 1 else 0,
         )
         Text(label, color = Ink.Text, fontWeight = FontWeight.Medium, fontSize = 16.sp, modifier = Modifier.weight(1f))
         Icon(
-            if (down) AppIcons.ArrowDown else AppIcons.Back, null, tint = Ink.Text,
+            if (down) AppIcons.ArrowDown else if (up) AppIcons.ArrowUp else AppIcons.Back, null, tint = Ink.Text,
             modifier = Modifier.padding(horizontal = 10.dp).size(24.dp).graphicsLayer {
-                scaleX = if (right) -1f else 1f
                 val travel = 9.dp.toPx() * shift.value
-                translationX = if (down) 0f else if (right) travel else -travel
-                translationY = if (down) travel else 0f
+                translationX = if (down || up) 0f else -travel
+                translationY = if (down) travel else if (up) -travel else 0f
             },
         )
     }
@@ -273,7 +274,7 @@ private fun TourNotes(spaces: List<Space>, space: Space?, today: LocalDate) {
     }
     var open by remember { mutableStateOf<NoteHeader?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        PageHead(PoolPages.NOTES, space, notesSaid(notes.size))
+        PageHead("Notes", space, notesSaid(notes.size))
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for ((i, note) in notes.withIndex()) {
                 if (space == null || note.space == space.id) Box(Modifier.weight(1f)) {

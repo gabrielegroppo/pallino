@@ -3,9 +3,9 @@
 La guida completa delle funzioni dell'app Android, schermata per schermata. Il [README](../README.md) ne è il riassunto;
 cosa manca è in [BACKLOG.md](BACKLOG.md) e [BETA.md](BETA.md).
 
-> Dalla 0.31 l'app si apre su **una lista e una riga**, al posto di Home, Tasks, Search e Add, con la Timeline a sinistra e
-> le note a destra: è descritta in [POOL.md](POOL.md), che vale dove dice altro da qui sotto. Home, Tasks, Search, Add, i
-> quick toggles, i pallini degli spazi, il percorso e la barra in basso non ci sono più, neanche nel codice: quello che se
+> Dalla 0.31 l'app si apre su **una lista e una riga**, al posto di Home, Tasks, Search e Add, con le note a destra e la
+> Timeline come altro modo di vedere le task: è descritta in [POOL.md](POOL.md), che vale dove dice altro da qui sotto. Home, Tasks, Search, Add, i
+> quick toggles, i pallini degli spazi, il percorso e la barra in basso di allora non ci sono più, neanche nel codice: quello che se
 > ne legge qui racconta com'erano fino alla 0.30.
 
 **Primo avvio e guida interattiva**
@@ -14,9 +14,9 @@ Dopo il benvenuto, sia offline sia con Pallino Cloud, *Start tour* avvia una pro
 uscire con *Skip* in ogni momento. Chi ha già un profilo può aprirla dalle iniziali → *Profile and settings* →
 *Quick tour*. Alla riapertura dell'app si va direttamente alla propria lista.
 
-Si modifica l'esempio nella riga e con **+** si prova ad aggiungere una task con giorno e ora. Si scorre verso
-destra per ritrovarla nella Timeline e verso sinistra per tornare alle task. Tirando a lungo la lista verso il
-basso si entra in **Focus**. Si può spuntare una task e tornare alla lista con × o Indietro. Un altro scorrimento
+Si modifica l'esempio nella riga e con **+** si prova ad aggiungere una task con giorno e ora. Il bottone in alto
+la fa ritrovare nella Timeline, e lo stesso bottone torna alla lista. Tirando a lungo la lista verso il
+basso si entra in **Focus**. Si può spuntare una task e tornare alla lista con × o Indietro. Uno scorrimento
 verso sinistra porta alle note, dove si sceglie uno spazio per vedere come cambia la lista. Per i gesti si può
 anche toccare il suggerimento. Fuori dalla guida il selettore compare quando ci sono almeno due spazi.
 

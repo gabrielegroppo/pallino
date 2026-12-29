@@ -88,7 +88,7 @@ class AroundThePoolScreenTest {
         }
     }
 
-    @Test fun theTimelineIsAFingerAwayAndGivesItBack() = withTheDemo { app ->
+    @Test fun theTimelineIsATapAwayAndGivesTheListBack() = withTheDemo { app ->
         rule.goFromPool("Timeline")
         isTasksOnly()
         shows("Anytime")
@@ -104,7 +104,7 @@ class AroundThePoolScreenTest {
         app.shot("12-timeline-space")
         rule.onNodeWithContentDescription("Space: University").performClick()
         rule.onNodeWithText("All spaces").performClick()
-        // no path at the top, and the tasks are where they were
+        // no path at the top, and the list is where it was
         rule.onAllNodesWithText("~/", substring = true).assertCountEquals(0)
         rule.onAllNodesWithContentDescription("Back to the tasks").assertCountEquals(0)
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -116,16 +116,16 @@ class AroundThePoolScreenTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Done: ", substring = true).fetchSemanticsNodes().isNotEmpty() }
         // from the middle of the page: the finger is on a task
         rule.onNode(isRoot()).performTouchInput { swipe(Offset(width * 0.8f, height * 0.5f), Offset(width * 0.05f, height * 0.5f), 250) }
-        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Find a note or a task").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Notes") and isHeading()).fetchSemanticsNodes().isNotEmpty() }
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Federated learning", substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         app.shot("19-notes-demo")
         rule.onAllNodes(hasText("Federated learning", substring = true) and hasClickAction()).onFirst().performClick()
-        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Find a note or a task").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Search").fetchSemanticsNodes().isEmpty() }
         rule.waitUntil(10_000) { rule.notePageShown() }
         app.shot("19-note-open")
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Find a note or a task").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText("Notes") and isHeading()).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.onPool()
@@ -147,12 +147,12 @@ class AroundThePoolScreenTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithText("open task", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNode(hasText("Spaces") and isHeading()).assertIsDisplayed()
         isTasksOnly()
-        rule.onAllNodesWithText("Write a task, or find anything").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
         rule.onNodeWithText("New space").assertIsDisplayed()
         app.shot("13-spaces")
         rule.onAllNodesWithText("University", substring = true).onFirst().performClick()
         shows("Colour and shape")
-        rule.onAllNodesWithText("Write a task, or find anything").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Search").assertCountEquals(0)
         app.shot("13-space")
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Spaces") and isHeading()).fetchSemanticsNodes().isNotEmpty() }

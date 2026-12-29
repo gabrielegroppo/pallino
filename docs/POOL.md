@@ -1,17 +1,23 @@
 # Il pool
 
-Pallino con meno da imparare: **una lista e una riga**. È l'app dalla 0.31: tre pagine affiancate (Timeline, le task,
-le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding things faster* in
+Pallino con meno da imparare: **una lista e una riga**. È l'app dalla 0.31: due posti affiancati (le task, da vedere in
+lista o in Timeline, e le note) sulla stessa barra in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding things faster* in
 [BACKLOG.md](BACKLOG.md).
 
 ## Com'è
 
-- **La testa è la stessa** nelle tre pagine (`PageHead`): il nome della pagina e, sotto, la data nelle task, il mese in
+- **La testa è la stessa** ovunque (`PageHead`): il nome della pagina e, sotto, la data nelle task, il mese in
   Timeline, quante sono nelle note. Con uno spazio scelto la testa resta com'è e dietro ha il suo colore, più forte in
   cima e sfumato fino alla lista: il nome sembrava un tasto e toglieva il posto alla data, e la forma è già in basso e su
-  ogni riga. A destra le task hanno le iniziali e Timeline il giorno di oggi, che ci riporta; le note niente.
-- **Dove si è**: mentre si passa da una pagina all'altra, sopra la riga compaiono le tre icone, con quella della pagina
-  accesa; un secondo dopo non ci sono più. Con la tastiera aperta il dito non cambia pagina.
+  ogni riga. A destra le task hanno il bottone della Timeline e le iniziali; in Timeline c'è anche il giorno di oggi, che ci riporta; le note niente.
+- **La barra in basso** (`PoolNavBar`) galleggia sulla pagina, che sotto sfuma. Ha il tondo degli spazi, i due posti, *Tasks* e
+  *Notes*, e la lente. Il segno sul posto aperto segue il dito da una pagina all'altra e ha il colore dello spazio scelto. Un
+  tocco sul posto già aperto torna al suo inizio: dalla Timeline alla lista, dalla lista alla cima.
+- **La Timeline non è un posto**: sono le stesse task, viste per giorno. La accende il bottone in alto, che resta pieno finché
+  è accesa; un altro tocco, o Back, torna alla lista. Andando alle note e tornando si ritrova com'era; al riavvio c'è la lista.
+- **Neanche la ricerca lo è**: vale per le task e per le note, perciò la lente è un tondo a parte. Un tocco mette la riga al posto
+  della barra, con il cursore dentro; la × (o Back) la chiude e toglie quello che c'era scritto. Con la tastiera aperta il dito
+  non cambia pagina.
 - **La lista** ha le task di tutti gli spazi, divise come si vuole: *Day*, *Project*, *Priority* e, se si condivide uno
   spazio, *Person*. Se ne sceglie una alla volta e resta anche al riavvio. Cambiano solo i titoli: le task ci sono sempre
   tutte, e dentro ogni gruppo vanno per data. Done è in fondo, chiuso.
@@ -28,7 +34,7 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
 - Ogni riga ha la casella nella forma e nel colore del suo spazio. Lo swipe su una task è spento, perché il dito
   verso sinistra porta alle note; si riaccende dal Profilo, e allora alle note si va da fuori dalle righe. Se la lista è lunga,
   mentre scorre compare a destra una pillola: trascinandola si va dall'inizio alla fine, e da ferma non c'è niente.
-- **La riga in basso** scrive, trova e apre:
+- **La riga**, dietro la lente, trova, apre e scrive:
   - `Buy candles tomorrow at 18 !! #dinner` è una task, e sopra la riga si legge che cosa sarà e dove andrà;
   - intanto la lista mostra quello che c'è già di simile: task, progetti e spazi;
   - `#dinner` da solo mostra le sue task; un elenco incollato diventa una task per riga;
@@ -73,13 +79,13 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
     vocale resta quello di Android.
   - C'è dove si creano task, cioè nella loro pagina e nella Timeline; nelle note no. Sulla riga in basso non c'è: la riga
     arriva fino al bordo.
-- **Gli spazi stanno in basso**, dietro il tondo accanto alla riga, che dice in quale si è. Tenendolo premuto escono in
+- **Gli spazi stanno in basso**, dietro il tondo a sinistra della barra, che dice in quale si è. Tenendolo premuto escono in
   colonna: il dito sale su uno e lo lascia, e si è là, anche da uno spazio a un altro. Un tocco li lascia aperti, due
   tocchi veloci tornano a tutti gli spazi. Sopra la riga non ci sono, neanche con il cursore dentro. Mentre si scrive il
   tondo cambia solo se lo spazio lo dicono le parole (`#progetto`, `@persona`) o lo si sceglie lì; dove andrà la task è scritto sopra la riga.
 - **Uno spazio è una vista, non una pagina**: resta tutto fermo, e la lista ha solo le sue task. Back torna a tutte.
-- **A sinistra della lista** (il dito verso destra) c'è la Timeline, con la stessa riga in basso, che non si muove passando
-  dall'una all'altra. Quello che si sceglie vale in tutte e due: nella Timeline le task degli altri spazi, o degli altri
+- **La lista e la Timeline** hanno la stessa barra in basso, che non si muove passando dall'una all'altra. Quello che si
+  sceglie vale in tutte e due: nella Timeline le task degli altri spazi, o degli altri
   progetti, restano alla loro ora ma sbiadite, perché quel tempo non è libero. Le righe parlano come nella lista: casella
   nella forma dello spazio, `#progetto`, ore nel formato del telefono.
 - **A destra** (il dito verso sinistra) ci sono le note, a schede su due colonne (di più dove c'è posto), l'ultima scritta
@@ -148,9 +154,9 @@ un'altra (`savedTaskFilters`): le altre versioni le ignorano.
 ## Dove sta il codice
 
 `logic/pool/`: che cosa vuol dire una riga (`PoolLine`), che cosa c'è e dove va (`Pool`), come si divide (`PoolSection`), i
-numeri (`PoolStats`). `ui/pool/`: la lista (`PoolScreen`), la riga (`PoolLineBar`), il
+numeri (`PoolStats`). `ui/pool/`: la lista (`PoolScreen`), la barra (`PoolNavBar`) e la riga dietro la sua lente (`PoolLineBar`), il
 riquadro del + (`NewTaskSheet`), la voce (`Rambler`, con `RamblerPage`, `RamblerCard` e `RamblerCardSheet`), gli spazi in basso (`SpaceSwitch`), la pagina dietro le iniziali (`PoolProfilePage`), quello che la Timeline riceve dalla lista (`PoolBeside`), le
-note a destra (`PoolNotesPage`, con le schede di `PoolNoteCard` e il suo `PoolNotesViewModel`), le icone delle pagine (`PageMarks`), la loro testa (`PageHead`) e quella delle
+note a destra (`PoolNotesPage`, con le schede di `PoolNoteCard` e il suo `PoolNotesViewModel`), la testa delle pagine (`PageHead`) e quella delle
 altre (`PageTitle`). `ui/notes/NotePage.kt`: una nota. `ui/focus/FocusMode.kt`: Focus. `ui/App.kt` apre il pool per primo.
 
 Le pagine di prima (Home, Tasks, Search, Add, l'elenco delle note a schede) non sono più nel codice: sono nella storia di

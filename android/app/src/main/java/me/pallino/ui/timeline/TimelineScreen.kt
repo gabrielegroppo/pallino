@@ -15,7 +15,7 @@ import me.pallino.ui.pool.PageHead
 import me.pallino.ui.pool.spaceGlow
 import me.pallino.ui.pool.spaceGlowAbove
 import me.pallino.ui.pool.PoolBeside
-import me.pallino.ui.pool.PoolPages
+import me.pallino.ui.pool.LocalBarRoom
 import me.pallino.ui.pool.SpaceMark
 import me.pallino.ui.pool.TaskBox
 import me.pallino.ui.pool.TasksLeft
@@ -140,7 +140,7 @@ fun TimelineScreen(
     state: TimelineUiState,
     onAction: (TimelineAction) -> Unit,
     onOpenTask: (TaskId) -> Unit = {},
-    /** What is chosen in the tasks, which it is the page beside; their line is under it too. */
+    /** What is chosen in the tasks, which these are the days of; their bar is under it too. */
     beside: PoolBeside,
 ) {
     val selectedSpace = state.space
@@ -160,7 +160,7 @@ fun TimelineScreen(
     CompositionLocalProvider(LocalHours provides hours) {
         Column(Modifier.fillMaxSize().background(Ink.Surface)) {
             Column(Modifier.spaceGlowAbove(selectedSpace).statusBarsPadding().spaceGlow(selectedSpace)) {
-                PageHead(PoolPages.TIMELINE, selectedSpace, day.format(month)) { TodayButton(state.today, toToday) }
+                PageHead("Timeline", selectedSpace, day.format(month)) { TodayButton(state.today, toToday); beside.top() }
                 // the project chosen, under the name as on the pages beside
                 Box(Modifier.padding(horizontal = 16.dp)) { beside.chosen() }
                 // the week of the day shown, and the month under its handle
@@ -174,7 +174,7 @@ fun TimelineScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp + LocalBarRoom.current),
             ) {
                 fun space(t: Task) = state.spaces[t.space] ?: Space("", 7, id = t.space)
                 if (plan.isEmpty) {

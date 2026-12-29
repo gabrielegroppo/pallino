@@ -21,6 +21,11 @@ Tests, docs, refactors and CI get no line.
 
 ### Changed
 
+- A bar at the bottom with two places, *Tasks* and *Notes*: a tap goes there, as swiping does, and a tap on the one already open
+  goes back to its top. The button of the spaces is at its left.
+- Timeline is no longer a page at the left of the tasks: it is another way to see them. The button at the top of Tasks opens it,
+  and a tap on it again, or Back, goes back to the list.
+- The line that finds and writes is behind the lens at the right of the bar, on Tasks and on Notes. The × closes it.
 - Tasks more than a month away are together under *Later*, in place of a title for each month. It is closed, like *Done*: a
   tap on the title opens it. The ones with no date come before it, no longer after every month.
 - In a long list of tasks the bar at the right edge is only a small pill, without the dashes, and it is there only while the
