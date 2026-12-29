@@ -14,7 +14,7 @@ Apri [la versione inglese](http://localhost:3000/) o [quella italiana](http://lo
 
 ## Modificare le pagine
 
-- Le due home sono `index.html` e `it/index.html`. I testi che cambiano durante le interazioni sono in `strings.js` e `strings.it.js`, caricati prima di `script.js`. L’intestazione con il menu è in `header.js`, per tutte le pagine che la usano. Mantieni le due versioni allineate.
+- Le due home sono `index.html` e `it/index.html`. I testi che cambiano durante le interazioni sono in `strings.js` e `strings.it.js`, caricati prima di `home.js`. L’intestazione con il menu è in `header.js`, per tutte le pagine che la usano. Mantieni le due versioni allineate.
 - `styles.css` contiene le regole generali, l’apertura della pagina, la sezione sui dati, le FAQ e il visualizzatore. `tour.css` definisce la lista di esempio e le sezioni sulle funzioni. I font sono dichiarati in `fonts.css`.
 - La guida, la sintassi di Add e Markdown e il riepilogo delle API sono in `docs/`, `docs/writing/` e `docs/api/`, con le traduzioni in `it/docs/`. Usano tutte `docs.css`. Il riferimento per le API è [cloud/docs/API.md](../cloud/docs/API.md).
 
