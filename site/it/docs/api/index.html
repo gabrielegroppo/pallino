@@ -37,7 +37,7 @@
   <h2 id="mcp">Collegare un assistente AI</h2>
   <p>Pallino Cloud ha un server <a href="https://modelcontextprotocol.io">MCP</a> all’indirizzo <code>https://cloud.pallino.me/mcp</code>. Un assistente che usa MCP ci entra con una chiave, e può fare solo quello che la chiave permette. In Claude Code:</p>
   <pre tabindex="0"><code>claude mcp add --transport http pallino https://cloud.pallino.me/mcp --header "Authorization: Bearer pallino_…"</code></pre>
-  <p>Su claude.ai aggiungi un connettore personalizzato con lo stesso indirizzo e metti la chiave fra le intestazioni della richiesta, se il tuo account ha questa opzione. Poi prova a chiedere “Cosa ho da fare questa settimana?”.</p>
+  <p>Su claude.ai aggiungi un connettore personalizzato con lo stesso indirizzo, scegli <i>API key</i> come modo di accedere e incolla la chiave. Poi prova a chiedere “Cosa ho da fare questa settimana?”. La <a href="../../skills/#connect">pagina delle skill</a> spiega come si fa anche con Mistral, Google e Ollama, e ha dei prompt già pronti.</p>
   <p class="muted">Quello che l’assistente legge arriva a chi lo gestisce. Dai alla chiave solo gli spazi che ti servono, e in uno spazio condiviso pensa anche agli altri.</p>
 
   <h2 id="permissions">Permessi</h2>
