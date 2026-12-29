@@ -736,6 +736,65 @@ class PoolScreenTest {
         shot("48-added")
     }
 
+    /** The voice's page has the colour of the space the tasks go to. With PALLINO_SHOTS_GLOW set, it leaves its movement there too. */
+    @Test fun thePageOfTheVoiceIsOfTheSpacesColour() {
+        hears()
+        val s = PoolSample(ai = knowing)
+        show(s)
+        fun middle(): Color {
+            rule.waitForIdle()
+            val image = Bitmap.createBitmap(view.rootView.width, view.rootView.height, Bitmap.Config.ARGB_8888)
+            rule.runOnIdle { view.rootView.draw(android.graphics.Canvas(image)) }
+            return Color(image.getPixel(image.width / 2, image.height / 4))
+        }
+        for (dark in listOf(false, true)) try {
+            Appearance.theme = if (dark) ThemeMode.Dark else ThemeMode.Light
+            for ((space, blue) in listOf(s.uni to true, s.home to false)) {
+                model.onAction(PoolAction.Went(PoolPlace(space = space.id)))
+                rule.waitForIdle()
+                rule.onNodeWithContentDescription("New task").performClick()
+                speak.performClick()
+                rule.waitForIdle()
+                rule.onNodeWithText("Try saying").assertIsDisplayed()
+                shot("58-voice-${space.name}${if (dark) "-dark" else ""}")
+                middle().let { assertEquals("${space.name}, dark=$dark: $it", blue, it.blue > it.red) }
+                if (blue && System.getenv("PALLINO_SHOTS_GLOW") != null) frames(if (dark) "dark" else "light")
+                rule.onNodeWithContentDescription("Close Rambler").performClick()
+                rule.waitForIdle()
+                rule.onNodeWithContentDescription("Close the new task").performClick()
+                rule.waitForIdle()
+            }
+        } finally { Appearance.theme = ThemeMode.System }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "w640dp-h360dp-land-420dpi") fun theExampleIsReadWhereThereIsLittleRoomToo() {
+        hears()
+        show(PoolSample(), fontScale = 1.5f)
+        rule.onNodeWithContentDescription("New task").performClick()
+        speak.performClick()
+        rule.waitForIdle()
+        shot("59-voice-little-room")
+        rule.onNodeWithText("Listening").assertIsDisplayed()
+        rule.onNodeWithText("Done").assertIsDisplayed()
+        rule.onNodeWithText("“${EXAMPLES[0]}”").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun frames(name: String) {
+        rule.mainClock.autoAdvance = false
+        repeat(160) { i ->
+            val t = i / 20f
+            val loud = if (t < 1.5f) 0f else (0.55f + 0.45f * sin(t * 7f)) * (if ((t * 0.9f).toInt() % 3 == 2) 0.1f else 1f)
+            rule.runOnUiThread { shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer()).triggerOnRmsChanged(loud * 12 - 2) }
+            rule.mainClock.advanceTimeBy(50)
+            rule.runOnIdle {
+                val half = Bitmap.createBitmap(view.rootView.width / 2, view.rootView.height / 2, Bitmap.Config.ARGB_8888)
+                view.rootView.draw(android.graphics.Canvas(half).apply { scale(0.5f, 0.5f) })
+                File(System.getenv("PALLINO_SHOTS_GLOW")!!, "$name-%03d.jpg".format(i)).also { it.parentFile?.mkdirs() }.outputStream().use { half.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            }
+        }
+        rule.mainClock.autoAdvance = true
+    }
+
     @Test fun aCardsSpaceIsATapToCorrect() {
         val s = PoolSample(ai = knowing)
         show(s)
