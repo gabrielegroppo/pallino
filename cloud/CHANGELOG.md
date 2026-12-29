@@ -22,6 +22,11 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- `deploy/db`: a PostgreSQL for the release on its own host, with encrypted backups to the disk and to a bucket (Databasus),
+  and commands to go back to any instant or to rebuild the server. `docs/RUNBOOK.md` says how. A managed PostgreSQL still works.
+
 ## [0.28.0] - 2026-12-26
 
 ### Breaking

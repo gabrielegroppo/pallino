@@ -1,0 +1,86 @@
+# The release's PostgreSQL and its backups (Databasus), on the host that runs the releases: docs/RUNBOOK.md.
+# A stack of its own, in /opt/pallino-db: doco-cd doesn't deploy it, and a release of Pallino Cloud never touches it.
+# setup.sh writes the passwords in ./secrets, which never goes in git.
+name: pallino-db
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+services:
+  postgres:
+    image: postgres:18.7-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    restart: unless-stopped
+    stop_grace_period: 1m
+    shm_size: 256m
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/superuser
+      # UTF-8 with PostgreSQL's own collation, which an update of the system's libraries can't change
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --locale=C.UTF-8 --encoding=UTF8 --auth-host=scram-sha-256
+    command:
+      - postgres
+      # sized for a host with 4 GB, shared with the API and Databasus
+      - -cshared_buffers=512MB
+      - -ceffective_cache_size=2GB
+      - -cmaintenance_work_mem=128MB
+      - -cwork_mem=8MB
+      - -cmax_connections=60
+      - -crandom_page_cost=1.1
+      - -cidle_in_transaction_session_timeout=5min
+      # WAL: incremental backups and point-in-time recovery. A backup that stops can't fill the disk beyond 4 GB.
+      - -cwal_level=replica
+      - -csummarize_wal=on
+      - -cwal_compression=zstd
+      - -cmax_wal_size=2GB
+      - -cmax_slot_wal_keep_size=4GB
+      - -clog_min_duration_statement=500ms
+      - -clog_lock_waits=on
+      - -ctimezone=UTC
+    volumes:
+      - data:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+      - ./secrets:/run/secrets:ro
+    ports:
+      # Docker's own address on the host: the containers (the API) and the host reach it, the network doesn't.
+      - "172.17.0.1:5432:5432"
+    networks: [db]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d pallino"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    logging: *logging
+
+  databasus:
+    # Recovering Databasus from its own backup takes exactly the version that made it: note a change in docs/RUNBOOK.md.
+    image: databasus/databasus:v3.87.0@sha256:ac740ee7e6b90fa9c7237037132ed70c90b354a0291990027b8280ae00fce0e9
+    restart: unless-stopped
+    environment:
+      IS_DISABLE_ANONYMOUS_TELEMETRY: "true"
+    volumes:
+      - databasus:/databasus-data
+    ports:
+      - "127.0.0.1:4005:4005" # from another computer: ssh -L 4005:127.0.0.1:4005 <host>
+    networks: [db]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "databasus", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging: *logging
+
+networks:
+  db:
+
+# Fixed names: the data is here. restore.sh -v fills a new volume, and DATA_VOLUME in ./.env puts it in use.
+volumes:
+  data:
+    name: ${DATA_VOLUME:-pallino-db_data}
+  databasus:
+    name: ${DATABASUS_VOLUME:-pallino-db_databasus}
