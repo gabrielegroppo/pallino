@@ -65,6 +65,9 @@ lista o in Timeline, e le note) sulla stessa barra in basso. Viene dai punti 1, 
   - A ogni pausa si rilegge tutto da capo, non solo il nuovo: così un ripensamento ("anzi, venerdì") corregge la scheda di
     prima (`Rambler`). In cloud ogni lettura è una richiesta con la propria chiave: una alla volta, e non più di una ogni 4
     secondi. Alla fine, se l'ultima lettura aveva già tutto, non se ne fa un'altra.
+  - **Quanto dura** si dice come viene: "studiare due ore dalle 16", "dalle 16 alle 18", "un'oretta", "for half an hour". L'AI ha
+    un campo apposta (`duration`), e senza AI lo legge `durationFromSpeech`, che lo scrive come si scriverebbe (`~2h`) e fa
+    di "dalle 16" l'ora d'inizio. "Tra due ore", "due ore prima" e "ogni due ore" dicono quando, non quanto.
   - *Done* (o "indietro") finisce di ascoltare. Poi una × lascia fuori una task, un tocco sullo spazio lo cambia, *Say more* ne
     dice altre e *Add N tasks* le salva, con Undo.
   - **Un tocco su una scheda la apre per modificarla** (`RamblerCardSheet`), come si scrive una task: la riga in cui si sarebbe

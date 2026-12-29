@@ -20,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -66,6 +67,14 @@ class ReadSpokenTasksTest {
         assertEquals(0, read.tasks[1].parent)
         // it is no note's
         read.tasks.forEach { assertNull(it.task.noteId); assertEquals("", it.task.source) }
+    }
+
+    @Test fun howLongItTakesIsKeptWithAndWithoutTheAi() = runTest {
+        val said = "studiare due ore dalle 16"
+        val byAi = read(said, AiMode.Cloud, AiExtraction.Success(listOf(AiTask("Studiare", evidence = said, time = LocalTime.of(16, 0), duration = 120))))
+        listOf(byAi, read(said, AiMode.Off)).forEach { read ->
+            assertEquals(listOf("Studiare", "4:00 PM", Duration.ofHours(2)), read.tasks.single().task.run { listOf(title, time, duration) })
+        }
     }
 
     @Test fun whenTheAiCannotTheRulesDoAndItIsSaid() = runTest {

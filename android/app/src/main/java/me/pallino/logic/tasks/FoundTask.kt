@@ -8,6 +8,7 @@ import me.pallino.data.capTags
 import me.pallino.data.settings.DayParts
 import me.pallino.logic.TaskParse
 import me.pallino.logic.formatTime
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -39,7 +40,7 @@ internal fun AiTask.found(space: SpaceId, now: LocalDateTime, dayParts: DayParts
             time = hour.orEmpty(), deadline = due,
             deadlineTime = deadlineTime?.takeIf { due != null }?.let { formatTime(it.toString()) }.orEmpty(),
             prio = priority ?: 4, tags = capTags(tags), who = assignee.orEmpty(), location = location.orEmpty(),
-            reminders = reminders, recurrence = recurrence, source = evidence,
+            reminders = reminders, recurrence = recurrence, source = evidence, duration = duration?.let { Duration.ofMinutes(it.toLong()) },
         ),
         saidDay,
     )

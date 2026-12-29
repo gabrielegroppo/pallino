@@ -19,6 +19,11 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- Rambler writes down how long a task takes: "study two hours from 4 pm", "studiare dalle 16 alle 18", "chiamare Anna per
+  mezz'ora". With an AI and without.
+
 ### Changed
 
 - A bar at the bottom with two places, *Tasks* and *Notes*: a tap goes there, as swiping does, and a tap on the one already open
