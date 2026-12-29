@@ -24,8 +24,9 @@
   <link rel="stylesheet" href="../fonts.css">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../tour.css">
+  <script src="../header.js" defer></script>
   <script src="../strings.it.js" defer></script>
-  <script src="../script.js" defer></script>
+  <script src="../home.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Vai al contenuto</a>
@@ -59,6 +60,7 @@
       <a href="#rambler">Rambler</a>
       <a href="#spaces">Spazi</a>
       <a href="#assistant">Assistenti AI</a>
+      <a href="skills/">Skill</a>
       <a href="docs/">Guida <svg aria-hidden="true"><use href="#i-share"/></svg></a>
       <a href="#faq">FAQ</a>
       <a class="mobile-github" href="https://github.com/GabrieleGroppo/pallino">GitHub <svg aria-hidden="true"><use href="#i-share"/></svg></a>
@@ -117,7 +119,7 @@
         <div class="pixel">
           <div class="pixel-display">
             <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
-            <video width="648" height="1440" poster="../assets/screenshots/rambler-it.webp" preload="none" muted playsinline controls aria-label="Rambler al lavoro: mentre si parla compaiono quattro schede, dal capitolo da mandare al relatore alla palestra del lunedì. La scadenza della bolletta passa da giovedì a venerdì.">
+            <video width="648" height="1532" poster="../assets/screenshots/rambler-it.webp" preload="none" muted playsinline controls aria-label="Rambler al lavoro: mentre si parla compaiono quattro schede, dal capitolo da mandare al relatore alla palestra del lunedì. La scadenza della bolletta passa da giovedì a venerdì.">
               <source src="../assets/screenshots/rambler-it.mp4" type="video/mp4">
             </video>
             <span class="pixel-home" aria-hidden="true"></span>
@@ -180,7 +182,27 @@
     </div>
   </section>
 
-  <section class="feature feature-reversed wrap" id="focus" aria-labelledby="focus-heading">
+  <section class="feature feature-reversed wrap" id="timeline" aria-labelledby="timeline-heading">
+    <div class="feature-text">
+      <h2 id="timeline-heading">La stessa giornata,<br><em>ora per ora.</em></h2>
+      <p>Con un tocco la lista diventa Timeline. Ogni task sta alla sua ora ed è lunga quanto dura, accanto agli impegni del calendario. Fra una cosa e l’altra vedi quanto tempo ti resta.</p>
+      <p>Se qualcosa slitta, tieni premuta la task e trascinala a un’altra ora. Dove due impegni si accavallano la linea è a righe, così te ne accorgi prima.</p>
+      <p class="feature-note">Su Android. I calendari del telefono da mostrare li scegli tu nel Profilo.</p>
+    </div>
+    <div class="feature-phone timeline-screen">
+      <div class="pixel">
+        <div class="pixel-display">
+          <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
+          <button class="screenshot-open" type="button" data-image="../assets/screenshots/android-timeline-it.webp" data-caption="Timeline su Android, con le task e gli impegni di mercoledì alle loro ore" aria-label="Ingrandisci · Timeline su Android, con le task e gli impegni di mercoledì alle loro ore">
+            <img src="../assets/screenshots/android-timeline-it.webp" alt="Timeline su Android, con le task e gli impegni di mercoledì alle loro ore" width="1080" height="2400" loading="lazy">
+          </button>
+          <span class="pixel-home" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature wrap" id="focus" aria-labelledby="focus-heading">
     <div class="feature-text">
       <h2 id="focus-heading">E adesso,<br><em>da dove comincio?</em></h2>
       <p>Tira giù la lista e sei in Focus. Resta solo quello che non può aspettare, con la cosa più importante in cima.</p>
@@ -240,7 +262,8 @@
       <h2 id="assistant-heading">Fatti dare una mano<br><em>dal tuo assistente.</em></h2>
       <p>Claude, o un altro assistente AI che usa MCP, può lavorare con le tue task e le tue note. Gli chiedi cosa hai in settimana, gli fai spostare un impegno o scrivere una nota.</p>
       <p>Fin dove arriva lo decidi tu. Crei una chiave e scegli, spazio per spazio, cosa può leggere e cosa può cambiare. Uno spazio che lasci fuori non lo vede.</p>
-      <a class="guide" href="docs/api/#mcp">Come si collega <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <p>Può lavorare anche mentre fai altro. Ogni mattina legge la posta e ti lascia le task, oppure ti ricorda il gioco gratis della settimana.</p>
+      <a class="guide" href="skills/">Le skill già pronte <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="feature-note">Serve un account su Pallino Cloud o su un tuo server.</p>
     </div>
     <div class="assistant-example" role="group" aria-label="Un esempio di domanda e risposta, e i permessi di una chiave">
@@ -328,6 +351,7 @@
     </a>
   <nav aria-label="Piè di pagina">
     <a href="docs/">Guida</a>
+    <a href="skills/">Skill</a>
     <a href="#privacy">Privacy</a>
     <a href="https://github.com/GabrieleGroppo/pallino">GitHub</a>
     <a href="../" hreflang="en" lang="en">English</a>

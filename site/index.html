@@ -23,8 +23,9 @@
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="tour.css">
+  <script src="header.js" defer></script>
   <script src="strings.js" defer></script>
-  <script src="script.js" defer></script>
+  <script src="home.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -58,6 +59,7 @@
       <a href="#rambler">Rambler</a>
       <a href="#spaces">Spaces</a>
       <a href="#assistant">AI assistants</a>
+      <a href="skills/">Skills</a>
       <a href="docs/">Guide <svg aria-hidden="true"><use href="#i-share"/></svg></a>
       <a href="#faq">FAQ</a>
       <a class="mobile-github" href="https://github.com/GabrieleGroppo/pallino">GitHub <svg aria-hidden="true"><use href="#i-share"/></svg></a>
@@ -116,7 +118,7 @@
         <div class="pixel">
           <div class="pixel-display">
             <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
-            <video width="648" height="1440" poster="assets/screenshots/rambler-en.webp" preload="none" muted playsinline controls aria-label="Rambler at work: four cards appear while someone speaks, from the chapter to send to the advisor to the gym on Mondays. The deadline of the gas bill moves from Thursday to Friday.">
+            <video width="648" height="1532" poster="assets/screenshots/rambler-en.webp" preload="none" muted playsinline controls aria-label="Rambler at work: four cards appear while someone speaks, from the chapter to send to the advisor to the gym on Mondays. The deadline of the gas bill moves from Thursday to Friday.">
               <source src="assets/screenshots/rambler-en.mp4" type="video/mp4">
             </video>
             <span class="pixel-home" aria-hidden="true"></span>
@@ -179,7 +181,27 @@
     </div>
   </section>
 
-  <section class="feature feature-reversed wrap" id="focus" aria-labelledby="focus-heading">
+  <section class="feature feature-reversed wrap" id="timeline" aria-labelledby="timeline-heading">
+    <div class="feature-text">
+      <h2 id="timeline-heading">The same day,<br><em>hour by hour.</em></h2>
+      <p>One tap turns the list into Timeline. Each task sits at its time, as long as it takes, next to what’s on your calendar. In between, you see how much time you have left.</p>
+      <p>If something slips, hold the task and drag it to another time. Where two things overlap the line is striped, so you notice before it’s too late.</p>
+      <p class="feature-note">On Android. You choose which of the phone’s calendars to show, in your Profile.</p>
+    </div>
+    <div class="feature-phone timeline-screen">
+      <div class="pixel">
+        <div class="pixel-display">
+          <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
+          <button class="screenshot-open" type="button" data-image="assets/screenshots/android-timeline-en.webp" data-caption="Timeline on Android, with Wednesday’s tasks and events at their times" aria-label="Enlarge · Timeline on Android, with Wednesday’s tasks and events at their times">
+            <img src="assets/screenshots/android-timeline-en.webp" alt="Timeline on Android, with Wednesday’s tasks and events at their times" width="1080" height="2400" loading="lazy">
+          </button>
+          <span class="pixel-home" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature wrap" id="focus" aria-labelledby="focus-heading">
     <div class="feature-text">
       <h2 id="focus-heading">So, where<br><em>do I start?</em></h2>
       <p>Pull the list down and you’re in Focus. Only what can’t wait is left, with the most important thing on top.</p>
@@ -239,7 +261,8 @@
       <h2 id="assistant-heading">Let your assistant<br><em>lend a hand.</em></h2>
       <p>Claude, or another AI assistant that uses MCP, can work with your tasks and notes. Ask what’s on this week, or have it move a task or write up a note.</p>
       <p>You decide how far it goes. Make a key and choose, space by space, what it can read and what it can change. If you leave a space out, it never sees it.</p>
-      <a class="guide" href="docs/api/#mcp">How to connect it <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <p>It can work while you’re away, too. Every morning it reads your mail and leaves you the tasks, or it reminds you of this week’s free game.</p>
+      <a class="guide" href="skills/">Skills ready to use <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="feature-note">You need an account on Pallino Cloud or on a server of your own.</p>
     </div>
     <div class="assistant-example" role="group" aria-label="An example of a question and its answer, and what a key allows">
@@ -327,6 +350,7 @@
     </a>
   <nav aria-label="Footer">
     <a href="docs/">Guide</a>
+    <a href="skills/">Skills</a>
     <a href="#privacy">Privacy</a>
     <a href="https://github.com/GabrieleGroppo/pallino">GitHub</a>
     <a href="it/" hreflang="it" lang="it">Italiano</a>

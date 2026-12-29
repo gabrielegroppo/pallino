@@ -1,0 +1,637 @@
+{
+  "categories": [
+    {
+      "id": "mail",
+      "look": 0,
+      "en": {"name": "Mail", "about": "What people write to you, turned into things to do."},
+      "it": {"name": "Posta", "about": "Quello che ti scrivono, trasformato in cose da fare."}
+    },
+    {
+      "id": "day",
+      "look": 1,
+      "en": {"name": "Your day", "about": "Where to start, what to prepare, what slipped."},
+      "it": {"name": "La tua giornata", "about": "Da dove cominciare, cosa preparare, cosa è slittato."}
+    },
+    {
+      "id": "people",
+      "look": 2,
+      "en": {"name": "With others", "about": "For a club, a team, a household and the people you love."},
+      "it": {
+        "name": "Con gli altri",
+        "about": "Per un’associazione, una squadra, una casa e le persone a cui vuoi bene."
+      }
+    },
+    {
+      "id": "study",
+      "look": 5,
+      "en": {"name": "Study", "about": "From lecture notes and exam dates to a plan."},
+      "it": {"name": "Studio", "about": "Dagli appunti e dalle date degli esami a un piano."}
+    },
+    {
+      "id": "code",
+      "look": 7,
+      "en": {"name": "Code", "about": "GitHub on one side, your list on the other."},
+      "it": {"name": "Codice", "about": "GitHub da una parte, la tua lista dall’altra."}
+    },
+    {
+      "id": "home",
+      "look": 3,
+      "en": {"name": "Home and free time", "about": "Parcels, dinners and free games."},
+      "it": {"name": "Casa e tempo libero", "about": "Pacchi, cene e giochi gratis."}
+    }
+  ],
+  "skills": [
+    {
+      "id": "morning-mail",
+      "category": "mail",
+      "icon": "mail",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 9 * * *",
+        "en": "every day at 9:00",
+        "it": "ogni giorno alle 9:00"
+      },
+      "uses": ["mail"],
+      "access": {"task": ["read", "create"]},
+      "en": {
+        "title": "Tasks from your mail",
+        "about": "Reads the mail of the last day and adds what you have to do. Newsletters and notifications stay out.",
+        "example": {
+          "tasks": [
+            ["Send the signed form to the office", "by Friday"],
+            ["Tell Marta if Thursday works", "today"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Le task dalla posta",
+        "about": "Legge la posta dell’ultimo giorno e aggiunge quello che devi fare. Newsletter e notifiche restano fuori.",
+        "example": {
+          "tasks": [
+            ["Mandare il modulo firmato in segreteria", "entro venerdì"],
+            ["Dire a Marta se va bene giovedì", "oggi"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "bills-and-deadlines",
+      "category": "mail",
+      "icon": "bill",
+      "when": {
+        "kind": "schedule",
+        "cron": "30 8 * * 1",
+        "en": "every Monday at 8:30",
+        "it": "ogni lunedì alle 8:30"
+      },
+      "uses": ["mail"],
+      "access": {"task": ["read", "create"]},
+      "en": {
+        "title": "Bills and deadlines",
+        "about": "Finds what there is to pay or renew, with the amount and the last day to do it.",
+        "example": {
+          "tasks": [
+            ["Pay the gas bill, €84.20", "by 8 January"],
+            ["Decide whether to renew the gym", "by 31 December"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Bollette e scadenze",
+        "about": "Trova quello che c’è da pagare o da rinnovare, con l’importo e l’ultimo giorno per farlo.",
+        "example": {
+          "tasks": [
+            ["Pagare la bolletta del gas, 84,20 €", "entro l’8 gennaio"],
+            ["Decidere se rinnovare la palestra", "entro il 31 dicembre"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "waiting-for-replies",
+      "category": "mail",
+      "icon": "reply",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 15 * * 5",
+        "en": "every Friday at 15:00",
+        "it": "ogni venerdì alle 15:00"
+      },
+      "uses": ["mail"],
+      "access": {"task": ["read", "create", "complete"]},
+      "en": {
+        "title": "Who hasn’t answered",
+        "about": "Goes through the mail you sent and reminds you to ask again. If the answer comes, it closes the task.",
+        "example": {
+          "tasks": [
+            ["Ask Anna again about the quote", "Monday"],
+            ["Ask the landlord about the boiler", "Monday"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Chi non ti ha risposto",
+        "about": "Guarda la posta che hai mandato e ti ricorda di richiedere. Se la risposta arriva, chiude la task.",
+        "example": {
+          "tasks": [
+            ["Richiedere il preventivo ad Anna", "lunedì"],
+            ["Risentire il padrone di casa per la caldaia", "lunedì"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "plan-my-day",
+      "category": "day",
+      "icon": "sun",
+      "when": {
+        "kind": "schedule",
+        "cron": "30 7 * * 1-5",
+        "en": "every weekday at 7:30",
+        "it": "dal lunedì al venerdì alle 7:30"
+      },
+      "uses": ["calendar"],
+      "access": {"task": ["read", "reschedule"]},
+      "en": {
+        "title": "A plan for today",
+        "about": "Fits today’s tasks around your appointments and says where to start. It only proposes: nothing moves.",
+        "example": {
+          "note": "Wednesday",
+          "lines": [
+            "9:00 Send chapter three",
+            "10:30 Call the plumber",
+            "15:00 Book the room"
+          ]
+        }
+      },
+      "it": {
+        "title": "Il piano di oggi",
+        "about": "Incastra le task di oggi fra gli impegni e ti dice da dove cominciare. È una proposta: non sposta niente.",
+        "example": {
+          "note": "Mercoledì",
+          "lines": [
+            "9:00 Mandare il capitolo 3",
+            "10:30 Chiamare l’idraulico",
+            "15:00 Prenotare la sala"
+          ]
+        }
+      }
+    },
+    {
+      "id": "meeting-prep",
+      "category": "day",
+      "icon": "calendar",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 18 * * *",
+        "en": "every day at 18:00",
+        "it": "ogni giorno alle 18:00"
+      },
+      "uses": ["calendar"],
+      "access": {"task": ["read", "create"], "note": ["read"]},
+      "en": {
+        "title": "Ready for tomorrow",
+        "about": "For each meeting tomorrow, finds your notes and what you had promised, and adds what there is to prepare.",
+        "example": {
+          "tasks": [
+            ["Prepare the figures for the call with Marta", "tomorrow 9:30"],
+            ["Print the drawings for the site visit", "tomorrow 14:00"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Pronti per domani",
+        "about": "Per ogni incontro di domani ritrova le note e quello che avevi promesso, e aggiunge cosa preparare.",
+        "example": {
+          "tasks": [
+            ["Preparare i dati per la chiamata con Marta", "domani 9:30"],
+            ["Stampare i disegni per il sopralluogo", "domani 14:00"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "weekly-review",
+      "category": "day",
+      "icon": "review",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 18 * * 0",
+        "en": "every Sunday at 18:00",
+        "it": "ogni domenica alle 18:00"
+      },
+      "uses": [],
+      "access": {"task": ["read"], "note": ["read", "create"]},
+      "en": {
+        "title": "The week in a note",
+        "about": "Writes what got done, what was left behind and what is coming, with three questions to decide on.",
+        "example": {
+          "note": "Week of 21 December",
+          "lines": [
+            "Done: chapter 3, the gas bill",
+            "Left behind: the bathroom quote",
+            "Next week: the club dinner"
+          ]
+        }
+      },
+      "it": {
+        "title": "La settimana in una nota",
+        "about": "Scrive cosa è stato fatto, cosa è rimasto indietro e cosa arriva, con tre domande su cui decidere.",
+        "example": {
+          "note": "Settimana del 21 dicembre",
+          "lines": [
+            "Fatto: il capitolo 3, la bolletta",
+            "Rimasto indietro: il preventivo",
+            "In arrivo: la cena del club"
+          ]
+        }
+      }
+    },
+    {
+      "id": "meeting-minutes",
+      "category": "people",
+      "icon": "minutes",
+      "when": {"kind": "ask", "en": "when you ask", "it": "quando lo chiedi"},
+      "uses": [],
+      "access": {"note": ["create"], "task": ["read", "create"]},
+      "en": {
+        "title": "Minutes, and who does what",
+        "about": "Give it the notes or the transcript of a meeting. It writes the minutes and assigns the tasks, after you confirm.",
+        "example": {
+          "tasks": [
+            ["Book the room for the dinner", "Luca · by Friday"],
+            ["Send out the invitations", "Anna · 7 January"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Il verbale, e chi fa cosa",
+        "about": "Dagli gli appunti o la trascrizione di una riunione. Scrive il verbale e assegna le task, dopo la tua conferma.",
+        "example": {
+          "tasks": [
+            ["Prenotare la sala per la cena", "Luca · entro venerdì"],
+            ["Mandare gli inviti", "Anna · 7 gennaio"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "group-roundup",
+      "category": "people",
+      "icon": "people",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 9 * * 1",
+        "en": "every Monday at 9:00",
+        "it": "ogni lunedì alle 9:00"
+      },
+      "uses": [],
+      "access": {"task": ["read"], "note": ["read", "create", "edit", "organize"]},
+      "en": {
+        "title": "Where we are",
+        "about": "Keeps one note in a shared space up to date: who is doing what, what is late, what nobody has picked up.",
+        "example": {
+          "note": "Where we are",
+          "lines": [
+            "This week: the room (Luca)",
+            "Late: the poster",
+            "Nobody has it yet: the drinks"
+          ]
+        }
+      },
+      "it": {
+        "title": "A che punto siamo",
+        "about": "Tiene aggiornata una nota in uno spazio condiviso: chi fa cosa, cosa è in ritardo, cosa non ha preso nessuno.",
+        "example": {
+          "note": "A che punto siamo",
+          "lines": [
+            "Questa settimana: la sala (Luca)",
+            "In ritardo: la locandina",
+            "Ancora di nessuno: le bevande"
+          ]
+        }
+      }
+    },
+    {
+      "id": "birthdays",
+      "category": "people",
+      "icon": "cake",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 8 * * 1",
+        "en": "every Monday at 8:00",
+        "it": "ogni lunedì alle 8:00"
+      },
+      "uses": ["calendar"],
+      "access": {"task": ["read", "create"], "note": ["read"]},
+      "en": {
+        "title": "Birthdays, in time",
+        "about": "Looks two weeks ahead in your calendar. One task for the wishes, and one for the present if you want it.",
+        "example": {
+          "tasks": [
+            ["Get a present for Anna", "Saturday"],
+            ["Wish Anna a happy birthday", "2 January 9:00"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Compleanni, per tempo",
+        "about": "Guarda due settimane avanti nel calendario. Una task per gli auguri e, se vuoi, una per il regalo.",
+        "example": {
+          "tasks": [
+            ["Regalo per Anna", "sabato"],
+            ["Fare gli auguri ad Anna", "2 gennaio 9:00"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "exam-plan",
+      "category": "study",
+      "icon": "exam",
+      "when": {"kind": "ask", "en": "when you ask", "it": "quando lo chiedi"},
+      "uses": [],
+      "access": {"project": ["read", "create"], "task": ["read", "create"]},
+      "en": {
+        "title": "A plan for the exam",
+        "about": "Tell it the date and the topics. It spreads them over the days you have, with a review and a day to catch up.",
+        "example": {
+          "tasks": [
+            ["Study chapter 4: integrals", "Monday · 90 min"],
+            ["Review: limits", "Tuesday · 30 min"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Il piano per l’esame",
+        "about": "Digli la data e gli argomenti. Li divide fra i giorni che hai, con un ripasso e un giorno per recuperare.",
+        "example": {
+          "tasks": [
+            ["Studiare il capitolo 4: integrali", "lunedì · 90 min"],
+            ["Ripassare: i limiti", "martedì · 30 min"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-notes",
+      "category": "study",
+      "icon": "notes",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 17 * * 0",
+        "en": "every Sunday at 17:00",
+        "it": "ogni domenica alle 17:00"
+      },
+      "uses": [],
+      "access": {"note": ["read"], "task": ["read", "create"]},
+      "en": {
+        "title": "Don’t forget the lecture",
+        "about": "Reads the notes you took this week and brings them back after two days and after a week, as questions.",
+        "example": {
+          "tasks": [
+            ["Review: Fourier series", "Tuesday · 15 min"],
+            ["Review: Fourier series", "Sunday · 15 min"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Non dimenticare la lezione",
+        "about": "Legge gli appunti della settimana e te li riporta dopo due giorni e dopo sette, sotto forma di domande.",
+        "example": {
+          "tasks": [
+            ["Ripassare: serie di Fourier", "martedì · 15 min"],
+            ["Ripassare: serie di Fourier", "domenica · 15 min"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "weekend-reading",
+      "category": "study",
+      "icon": "bookmark",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 17 * * 5",
+        "en": "every Friday at 17:00",
+        "it": "ogni venerdì alle 17:00"
+      },
+      "uses": ["web"],
+      "access": {"note": ["read", "create", "edit"]},
+      "en": {
+        "title": "Weekend reading",
+        "about": "Opens the links you saved and never read, and picks three worth an hour of your time.",
+        "example": {
+          "note": "Weekend reading",
+          "lines": [
+            "How cities got their trees, 12 min",
+            "A history of the comma, 20 min",
+            "Why bridges sing, 15 min"
+          ]
+        }
+      },
+      "it": {
+        "title": "Letture del weekend",
+        "about": "Apre i link che hai salvato e mai letto, e ne sceglie tre che valgono un’ora del tuo tempo.",
+        "example": {
+          "note": "Letture del weekend",
+          "lines": [
+            "Come le città hanno avuto gli alberi, 12 min",
+            "Storia della virgola, 20 min",
+            "Perché i ponti cantano, 15 min"
+          ]
+        }
+      }
+    },
+    {
+      "id": "issue-to-task",
+      "category": "code",
+      "icon": "issue",
+      "when": {
+        "kind": "event",
+        "event": "issue",
+        "en": "when an issue changes",
+        "it": "quando una issue cambia",
+        "otherwise": {"cron": "0 9 * * *", "en": "every day at 9:00", "it": "ogni giorno alle 9:00"}
+      },
+      "uses": ["github"],
+      "access": {"project": ["read"], "task": ["read", "create", "complete"]},
+      "en": {
+        "title": "From issue to task",
+        "about": "Someone opens an issue and you find it in your list. When it’s closed, the task is completed.",
+        "example": {
+          "tasks": [
+            ["Fix the login on Safari (#142)", "high"],
+            ["Add an example to the README (#139)", ""]
+          ]
+        }
+      },
+      "it": {
+        "title": "Dalla issue alla task",
+        "about": "Qualcuno apre una issue e la trovi nella tua lista. Quando viene chiusa, la task si completa.",
+        "example": {
+          "tasks": [
+            ["Sistemare il login su Safari (#142)", "alta"],
+            ["Aggiungere un esempio al README (#139)", ""]
+          ]
+        }
+      }
+    },
+    {
+      "id": "reviews-waiting",
+      "category": "code",
+      "icon": "merge",
+      "when": {
+        "kind": "schedule",
+        "cron": "30 9 * * 1-5",
+        "en": "every weekday at 9:30",
+        "it": "dal lunedì al venerdì alle 9:30"
+      },
+      "uses": ["github"],
+      "access": {"project": ["read"], "task": ["read", "create", "complete"]},
+      "en": {
+        "title": "Reviews waiting for you",
+        "about": "Other people’s pull requests to look at, and yours to fix. Those already merged leave the list by themselves.",
+        "example": {
+          "tasks": [
+            ["Review: new export screen (#87)", "today · 30 min"],
+            ["Fix the checks of #91", "today · 15 min"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Review che ti aspettano",
+        "about": "Le pull request degli altri da guardare e le tue da sistemare. Quelle già unite escono da sole dalla lista.",
+        "example": {
+          "tasks": [
+            ["Review: schermata di esportazione (#87)", "oggi · 30 min"],
+            ["Sistemare i controlli della #91", "oggi · 15 min"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "after-a-release",
+      "category": "code",
+      "icon": "release",
+      "when": {
+        "kind": "event",
+        "event": "release",
+        "en": "when a release is published",
+        "it": "quando esce una release",
+        "otherwise": {"cron": "0 9 * * *", "en": "every day at 9:00", "it": "ogni giorno alle 9:00"}
+      },
+      "uses": ["github"],
+      "access": {"project": ["read"], "note": ["read", "create"], "task": ["read", "create"]},
+      "en": {
+        "title": "After a release",
+        "about": "Writes what changed in words anyone understands, and reminds you of what comes after.",
+        "example": {
+          "tasks": [
+            ["Tell the users about 2.4", "today"],
+            ["Check the error reports", "tomorrow"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Dopo una release",
+        "about": "Scrive cosa è cambiato con parole che capisce chiunque, e ti ricorda quello che viene dopo.",
+        "example": {
+          "tasks": [
+            ["Avvisare gli utenti della 2.4", "oggi"],
+            ["Guardare le segnalazioni di errore", "domani"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "epic-free-games",
+      "category": "home",
+      "icon": "game",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 18 * * 4",
+        "en": "every Thursday at 18:00",
+        "it": "ogni giovedì alle 18:00"
+      },
+      "uses": ["web"],
+      "access": {"task": ["read", "create"]},
+      "en": {
+        "title": "This week’s free games",
+        "about": "Checks what the Epic Games Store is giving away and reminds you to claim what you like before it ends.",
+        "example": {
+          "tasks": [
+            ["Claim Alien: Isolation on Epic", "by tomorrow 17:00"],
+            ["Claim the mystery game on Epic", "by Thursday 17:00"]
+          ]
+        }
+      },
+      "it": {
+        "title": "I giochi gratis della settimana",
+        "about": "Guarda cosa regala l’Epic Games Store e ti ricorda di riscattare quello che ti piace prima che finisca.",
+        "example": {
+          "tasks": [
+            ["Riscattare Alien: Isolation su Epic", "entro domani 17:00"],
+            ["Riscattare il gioco a sorpresa su Epic", "entro giovedì 17:00"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "parcels",
+      "category": "home",
+      "icon": "parcel",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 8 * * *",
+        "en": "every day at 8:00",
+        "it": "ogni giorno alle 8:00"
+      },
+      "uses": ["mail"],
+      "access": {"task": ["read", "create", "edit", "complete", "reschedule"]},
+      "en": {
+        "title": "Parcels on their way",
+        "about": "One task for each parcel, with the day it comes. If it goes to a pick-up point, you get the address and the code.",
+        "example": {
+          "tasks": [
+            ["Parcel: running shoes", "tomorrow"],
+            ["Pick up: the lamp", "by Saturday"]
+          ]
+        }
+      },
+      "it": {
+        "title": "Pacchi in arrivo",
+        "about": "Una task per ogni pacco, con il giorno in cui arriva. Se finisce in un punto di ritiro, trovi indirizzo e codice.",
+        "example": {
+          "tasks": [
+            ["Pacco: scarpe da corsa", "domani"],
+            ["Ritirare: la lampada", "entro sabato"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "weekly-menu",
+      "category": "home",
+      "icon": "menu",
+      "when": {
+        "kind": "schedule",
+        "cron": "0 10 * * 6",
+        "en": "every Saturday at 10:00",
+        "it": "ogni sabato alle 10:00"
+      },
+      "uses": [],
+      "access": {"note": ["read", "create"], "task": ["read", "create"]},
+      "en": {
+        "title": "Dinners and shopping",
+        "about": "Seven dinners that use up what’s left, and the shopping list in the order you find things.",
+        "example": {"note": "Shopping", "lines": ["Pumpkin, 1 kg", "Chickpeas, 2 tins", "Eggs, 6"]}
+      },
+      "it": {
+        "title": "Cene e spesa",
+        "about": "Sette cene che finiscono gli avanzi, e la lista della spesa nell’ordine in cui trovi le cose.",
+        "example": {"note": "Spesa", "lines": ["Zucca, 1 kg", "Ceci, 2 barattoli", "Uova, 6"]}
+      }
+    }
+  ]
+}
