@@ -47,7 +47,7 @@ fun firebaseValue(value: Any?) = "\"" + (value?.toString() ?: "").replace("\\", 
 
 android {
     namespace = "me.pallino"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         // The Android identity and Firebase registration share the Pallino package name.

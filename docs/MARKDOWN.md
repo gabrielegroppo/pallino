@@ -93,7 +93,7 @@ nativo su quattro architetture, solo su JitPack, e non serve a iOS e Linux. Ques
 Central, è tutta Kotlin e Compose, senza codice nativo, e gira anche su iOS e Desktop. L'APK di debug cresce di 2,5 MB, aggiornamento di Compose compreso. Fino alla 0.21 era
 ferma alla linea `1.6.3-kt2.1.0` (Compose 1.9, compileSdk 36); dal 2026-12-01 è alla 1.8.1, che chiede Compose 1.12.2 e
 compileSdk 37 ed è compilata con il nostro Kotlin 2.4.21: l'app è passata a compileSdk 37 e a Compose 1.12 (BOM 2026.09.00)
-insieme, anche per `coil` 3.6, che chiede lo stesso. Compose 1.13 chiede compileSdk 37.1: un passo a parte. Il suo `ui-tooling-preview` resta escluso: l'app ha il suo.
+insieme, anche per `coil` 3.6, che chiede lo stesso. Compose 1.13 (BOM 2026.12.00) e `coil` 3.7 chiedono compileSdk 37.1: l'app ci è passata a fine dicembre, con Kotlin 2.5.0. Il suo `ui-tooling-preview` resta escluso: l'app ha il suo.
 Ha un solo autore: se si ferma, resta il codice MIT.
 
 `ui/notes/NoteMath.kt` passa solo dal misuratore (`inlineContent`), mai dal composable `Latex`, e ne usa il disegno anche per
