@@ -150,6 +150,57 @@ Sul filo `who` è una di tre cose:
   sconosciuta: il server non tocca `who` quando un membro esce, perché non lo legge.
 - Un nome libero non può avere la forma di un UUID.
 
+## Due modifiche dello stesso record
+
+Due persone, o due dispositivi, cambiano la stessa task a partire dallo stesso stato. Il server non decide a chi dare
+ragione, perché non legge `data`: con `if_unchanged` ferma la seconda modifica e le rimanda il record com'è
+([API.md](API.md#se-nessuno-ha-cambiato-il-record)). A unire sono i client, tutti nello stesso modo. La regola è una,
+in `core/` (`MergeTask.kt`), e i suoi casi in `core/contracts/merge.json`: un altro client li può rifare.
+
+Si confrontano tre versioni: **quella di partenza** (l'ultima presa dal server prima di cambiare la task), **la propria**
+e **quella che il server ha adesso**. Un campo cambiato da una sola parte prende quel cambiamento; se le due parti hanno
+messo lo stesso valore non c'è conflitto. Restano i campi che entrambe hanno cambiato, ciascuna in un altro modo:
+
+| Campi | Che cosa resta |
+| --- | --- |
+| `title`; `due` con `time`; `deadline` con `deadline_time`; `recurrence`; `who` | Se l'altra modifica è di un'altra persona, **si chiede**. Intanto vale quella arrivata per prima sull'account |
+| `desc` | Il testo di entrambi, unito come quello di una nota |
+| `tags`, `reminders` | Ciò che ciascuno ha aggiunto e tolto; dei tag, non più di tre |
+| `prio`, `minutes`, `location`, `habit`, `source`, space, progetto, nota e padre | L'ultima modifica, senza chiedere |
+| `done`, `started` | Hanno due soli valori: chi li ha cambiati entrambi ha messo lo stesso |
+
+- **Quando si chiede, il resto non aspetta.** Il client rimanda subito la task con tutto ciò che si è unito da solo e
+  con il valore dell'altro nel campo conteso. Il proprio lo tiene da parte, sul dispositivo, finché la persona sceglie.
+  Tenere il proprio è una modifica come un'altra; usare quello dell'altro non manda niente.
+- **Fra i dispositivi della stessa persona non si chiede**: resta l'ultima modifica. Chi ha scritto lo dice
+  `updated_by`, che è l'autore dell'ultima modifica del record, non di ogni campo.
+- **Se il campo conteso cambia ancora** sull'account prima della risposta, la domanda mostra il valore nuovo. Se
+  diventa uguale al proprio non c'è più niente da chiedere.
+- Una task che si ripete ha sempre un giorno: se l'unione gliene lascerebbe nessuno, prende quello della parte da cui
+  viene la ricorrenza. `recurrence.anchorDay` segue il giorno e la ricorrenza scelti.
+- Completare una task ricorrente ne sposta il giorno: contro chi la rimandava è un conflitto sul giorno.
+- Space, progetto, nota e padre si confrontano con quelli che la task aveva **sull'account** alla revisione di partenza.
+  Se le due parti l'hanno portata in space diversi, progetto, nota e padre sono quelli della parte il cui space resta.
+
+**Modifica ed eliminazione.** Decide chi arriva secondo, e fino ad allora la modifica vale più dell'eliminazione:
+
+| Chi arriva secondo | Che cosa succede |
+| --- | --- |
+| Elimina una task che un'altra persona ha cambiato | La task torna, con la modifica, e gli si chiede se eliminarla comunque |
+| Cambia una task che un'altra persona ha eliminato | La task va nel cestino **come l'aveva cambiata**, e gli si chiede se rimetterla |
+
+Se la task eliminata qui è solo stata toccata senza che niente cambiasse (o ha perso un collegamento a qualcosa che non
+c'è più) l'eliminazione vale. Fra i dispositivi della stessa persona decide il tempo. Una tombstone non dice chi ha
+eliminato: in uno space condiviso il client chiede sempre, e parla di «qualcun altro»; in uno di una persona sola decide
+il tempo.
+
+**Le note.** Il testo si unisce sempre ([Nota](#nota)). Dell'intestazione niente si chiede: i tag come quelli di una
+task, e `pinned`, `archived`, `type`, space e progetto all'ultima modifica se le due parti li hanno cambiati in modo
+diverso. Le eliminazioni di una nota seguono il tempo.
+
+**Quando non si può unire** resta l'ultima modifica del record intero, come prima: con un server che non annuncia
+`sync.if_unchanged`, e per una modifica fatta prima che il client conoscesse lo stato di partenza.
+
 ## Che cosa non viaggia
 
 L'icona e il colore che ciascuno dà a uno space viaggiano, ma non in `data`: sono il `look` dello space, di un account

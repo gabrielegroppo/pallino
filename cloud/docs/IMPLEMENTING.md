@@ -64,6 +64,7 @@ Confermate il 16 novembre 2026. Chiudono le cinque decisioni aperte di
 | --- | --- |
 | Contenuto sul server | Busta tipizzata, `data` opaco. I progetti restano tipizzati |
 | Conflitti sul testo | Vince l'ultima modifica; il server conserva le versioni. Nessuna copia in conflitto, nessun `text_conflict` |
+| Due modifiche dello stesso record | Lock ottimistico a richiesta (`if_unchanged`, esito `conflict`): il server ferma e non unisce. Unisce il client, campo per campo; titolo, date, ricorrenza e assegnatario di una task si chiedono alla persona, il resto va all'ultima modifica ([DATA.md](DATA.md#due-modifiche-dello-stesso-record)) |
 | Inviti | Link monouso che un account registrato accetta direttamente. Niente codice di confronto, niente ospiti |
 | Ruoli | `owner` e `member`: il membro modifica il contenuto, non lo space |
 | ID di note e task | Unici su tutto il server, con `id_taken` e nuovo UUID sul client |

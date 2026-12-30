@@ -814,7 +814,7 @@
         "tags": ["Sincronizzazione"],
         "operationId": "sync",
         "summary": "Scritture, esiti e cambiamenti in una richiesta",
-        "description": "L'unico scambio di contenuti: le scritture del client, i loro esiti e ciò che è cambiato per lui viaggiano nella stessa transazione. Body fino a 4 MiB, scadenza 60 secondi.\n\n**Il giro.** Una prima richiesta senza `page` fissa `until`. Finché `more` è vero si rimanda `page` con lo stesso `since`; a giro concluso si salva `next_since` insieme ai dati applicati. Il giro è ordinato per tappa: progetti, note, task senza padre, sottotask, eliminazioni. Applicare è idempotente: si ignora ciò che non supera la revisione che si ha già.\n\n**I conflitti.** Con `base_revision` uguale alla revisione corrente la modifica è accettata. Altrimenti vince l'istante strettamente successivo, se non è nel futuro; a parità resta il server. Intestazione e testo di una nota sono decisi separatamente, e il testo che non resta diventa una versione.\n\n**Gli errori di un record** non fermano gli altri: stanno nel suo esito (`outcomes`). Un ID che non è un UUID o è ripetuto, un `kind` che non è in `sync.kinds`, più di 200 scritture, un `page` che il server non ha emesso sono errori dell'intera richiesta, e nulla viene scritto.",
+        "description": "L'unico scambio di contenuti: le scritture del client, i loro esiti e ciò che è cambiato per lui viaggiano nella stessa transazione. Body fino a 4 MiB, scadenza 60 secondi.\n\n**Il giro.** Una prima richiesta senza `page` fissa `until`. Finché `more` è vero si rimanda `page` con lo stesso `since`; a giro concluso si salva `next_since` insieme ai dati applicati. Il giro è ordinato per tappa: progetti, note, task senza padre, sottotask, eliminazioni. Applicare è idempotente: si ignora ciò che non supera la revisione che si ha già.\n\n**I conflitti.** Con `base_revision` uguale alla revisione corrente la modifica è accettata. Altrimenti vince l'istante strettamente successivo, se non è nel futuro; a parità resta il server. Con `if_unchanged` non decide il tempo: la modifica non è salvata e l'esito è `conflict`, con il record, perché il client unisca le due. Intestazione e testo di una nota sono decisi separatamente, e il testo che non resta diventa una versione.\n\n**Gli errori di un record** non fermano gli altri: stanno nel suo esito (`outcomes`). Un ID che non è un UUID o è ripetuto, un `kind` che non è in `sync.kinds`, più di 200 scritture, un `page` che il server non ha emesso sono errori dell'intera richiesta, e nulla viene scritto.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2049,9 +2049,14 @@
             "description": "L'icona e il colore che un membro sceglie per sé viaggiano con lo space (`look`). Un server che non lo dice rifiuta `look`.",
             "example": true
           },
+          "if_unchanged": {
+            "type": "boolean",
+            "description": "Una scrittura può chiedere di valere solo se nessuno ha cambiato il record (`if_unchanged`), e riceve `conflict` se qualcuno l'ha fatto. Un server che non lo dice rifiuta `if_unchanged`.",
+            "example": true
+          },
           "limits": {"$ref": "#/components/schemas/Limits"}
         },
-        "required": ["protocol", "kinds", "sharing", "versions", "blobs", "project_icons", "space_looks", "limits"]
+        "required": ["protocol", "kinds", "sharing", "versions", "blobs", "project_icons", "space_looks", "if_unchanged", "limits"]
       },
       "AgentCapabilities": {
         "type": "object",
@@ -2618,6 +2623,11 @@
             "description": "Il `text_revision` da cui è stato scritto; 0 per una nota che il server non ha mai visto.",
             "example": 97
           },
+          "if_unchanged": {
+            "type": "boolean",
+            "description": "Il testo vale solo se quello del server è ancora `base_revision`: altrimenti non è salvato e l'esito è `conflict`. Assente vale `false`. Solo a un server che annuncia `sync.if_unchanged`.",
+            "example": true
+          },
           "blobs": {
             "type": "array",
             "items": {"$ref": "#/components/schemas/BlobRef"},
@@ -2649,6 +2659,11 @@
             "format": "int64",
             "description": "La revisione che il client aveva quando ha fatto la modifica; 0 per un record che il server non ha mai visto.",
             "example": 97
+          },
+          "if_unchanged": {
+            "type": "boolean",
+            "description": "L'intestazione vale solo se la nota è ancora a `base_revision`: altrimenti non è salvata e l'esito è `conflict`. Assente vale `false`, e decide il tempo. Solo a un server che annuncia `sync.if_unchanged`.",
+            "example": true
           },
           "data": {
             "type": "object",
@@ -2694,6 +2709,11 @@
             "description": "La revisione che il client aveva quando ha fatto la modifica; 0 per un record che il server non ha mai visto.",
             "example": 97
           },
+          "if_unchanged": {
+            "type": "boolean",
+            "description": "La modifica vale solo se la task è ancora a `base_revision`: altrimenti non è salvata e l'esito è `conflict`. Assente vale `false`, e decide il tempo. Solo a un server che annuncia `sync.if_unchanged`.",
+            "example": true
+          },
           "data": {
             "type": "object",
             "additionalProperties": true,
@@ -2715,6 +2735,11 @@
             "format": "int64",
             "description": "La revisione che il client aveva quando ha fatto la modifica; 0 per un record che il server non ha mai visto.",
             "example": 97
+          },
+          "if_unchanged": {
+            "type": "boolean",
+            "description": "Per note e task: elimina solo se il record è ancora a `base_revision`, altrimenti l'esito è `conflict` con il record. Con `kind` `project` è `400`. Solo a un server che annuncia `sync.if_unchanged`.",
+            "example": true
           }
         },
         "required": ["id", "deleted_at"],
@@ -2903,6 +2928,7 @@
             "type": "string",
             "enum": [
               "settled",
+              "conflict",
               "invalid",
               "invalid_space",
               "id_taken",
@@ -2911,7 +2937,7 @@
               "joined",
               "name_taken"
             ],
-            "description": "- `settled`: accettata, oppure ha perso contro uno stato più recente; porta il record com'è sul server, o `deleted`\n- `invalid`: il record da solo non è accettabile; `reason` dice il campo\n- `invalid_space`: chi chiama non è membro dello space del record\n- `id_taken` (note, task): l'ID è di un altro record: serve un nuovo UUID\n- `text_required` (note): la nota non può nascere senza `text`\n- `foreign_id` (progetti): l'ID è di un progetto che chi chiama non può vedere\n- `joined` (progetti): lo space aveva già un progetto con quel nome, che l'esito porta\n- `name_taken` (progetti): rinomina sul nome di un altro progetto"
+            "description": "- `settled`: accettata, oppure ha perso contro uno stato più recente; porta il record com'è sul server, o `deleted`\n- `conflict` (note, task): con `if_unchanged`, qualcun altro ha cambiato o eliminato il record e la modifica non è salvata; porta il record, o `deleted`\n- `invalid`: il record da solo non è accettabile; `reason` dice il campo\n- `invalid_space`: chi chiama non è membro dello space del record\n- `id_taken` (note, task): l'ID è di un altro record: serve un nuovo UUID\n- `text_required` (note): la nota non può nascere senza `text`\n- `foreign_id` (progetti): l'ID è di un progetto che chi chiama non può vedere\n- `joined` (progetti): lo space aveva già un progetto con quel nome, che l'esito porta\n- `name_taken` (progetti): rinomina sul nome di un altro progetto"
           },
           "reason": {"type": "string", "description": "Con `invalid`: il campo.", "example": "title"},
           "project": {"$ref": "#/components/schemas/Project"},

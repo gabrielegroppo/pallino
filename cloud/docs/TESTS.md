@@ -173,7 +173,7 @@ anche per un `\u0000`, che PostgreSQL non conserva.
 | --- | --- |
 | `cloud.TestTaskFault` | Che cosa rende una task non valida |
 | `TestTaskGoesUpAndComesDown` | Una task sale e scende con il suo `data` |
-| `TestLatestChangeOfATaskWinsWhole` | Vince l'ultima modifica del record intero: il punto debole noto, scritto |
+| `TestLatestChangeOfATaskWinsWhole` | Senza `if_unchanged` vince l'ultima modifica del record intero: il punto debole noto, scritto |
 | `TestTaskFollowsTheRulesOfARecord` | Le regole che una task condivide con una nota |
 | `TestTaskLinksNeedTheirTarget` | Un collegamento senza bersaglio è salvato vuoto |
 | `TestTaskStaysWhenWhatItPointsAtGoes` | Ciò a cui una task punta sparisce, e la task resta |
@@ -300,6 +300,20 @@ riceve.
 | `mail.TestSendInClear` | `off`, per Mailpit |
 | `mail.TestSendGivesUp` | Un server che non risponde non trattiene l'invio |
 | `config.TestMail` | Le variabili, i loro default e gli errori |
+
+### Se nessuno ha cambiato il record (6, scritti)
+
+Il lock ottimistico della sincronizzazione (`if_unchanged`, l'esito `conflict`). `TestCapabilitiesAnnounceSyncAndLimits`
+vuole in più `sync.if_unchanged`. Che cosa il client unisce e che cosa chiede si prova in `core/` (`contracts/merge.json`).
+
+| Test | Che cosa prova |
+| --- | --- |
+| `cloud.TestHeld` | Quando una scrittura è fermata, una riga per caso |
+| `TestTaskConflictIsToldAndJoined` | Due membri cambiano la stessa task: il secondo è fermato, riceve quella del primo con il suo autore, e unita la rimanda |
+| `TestIfUnchangedHoldsOnlyWhatDiffers` | La stessa scrittura rimandata, lo stesso valore messo da due, un record mai visto: nessun conflitto |
+| `TestDeletionAndChangeTellWhoComesSecond` | Eliminare una task cambiata e cambiarne una eliminata tornano entrambi; chi insiste passa |
+| `TestHeldTaskStillLeavesADeletedSpace` | Una scrittura fermata porta comunque la task fuori dallo space eliminato nella stessa richiesta |
+| `TestNotePartsAreHeldApart` | Intestazione e testo di una nota si fermano ciascuno per sé; un testo fermato non è una versione |
 
 ### Documento OpenAPI (5, scritti)
 

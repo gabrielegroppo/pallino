@@ -3,7 +3,8 @@ package cloud
 import "time"
 
 // A task on the server is an envelope and a content, like a note (note.go), without a part of its own for the
-// text: the whole record is one unit, and the latest change of it wins.
+// text: the whole record is one unit, and the latest change of it wins, unless the client asks to join the changes
+// itself (TaskState.IfUnchanged).
 //
 // The envelope is ID, space and the three links the server keeps whole: project, note, parent task. Everything
 // else (title, dates, priority, recurrence, habit, reminders, who it is for…) is Data, opaque to the server:
@@ -17,7 +18,10 @@ type TaskState struct {
 	ProjectID, NoteID, ParentID string
 	UpdatedAt                   time.Time
 	BaseRevision                int64
-	Data                        []byte
+	// IfUnchanged asks that the write be saved only on the state it was made from, BaseRevision: otherwise the
+	// outcome is OutcomeConflict, instead of time deciding (Held, conflict.go).
+	IfUnchanged bool
+	Data        []byte
 }
 
 // Task is a task as the server holds it.

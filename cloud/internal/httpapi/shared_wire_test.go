@@ -149,6 +149,7 @@ type noteTextWire struct {
 	Body      string        `json:"body"`
 	UpdatedAt time.Time     `json:"updated_at"`
 	Base      int64         `json:"base_revision,omitempty"`
+	If        bool          `json:"if_unchanged,omitempty"`
 	UpdatedBy *string       `json:"updated_by,omitempty"`
 	Blobs     []blobRefWire `json:"blobs"`
 }
@@ -160,6 +161,7 @@ type noteWire struct {
 	Project      *string         `json:"project_id"`
 	At           time.Time       `json:"updated_at"`
 	Base         int64           `json:"base_revision,omitempty"`
+	If           bool            `json:"if_unchanged,omitempty"`
 	Data         json.RawMessage `json:"data"`
 	Text         *noteTextWire   `json:"text,omitempty"`
 	Revision     int64           `json:"revision,omitempty"`
@@ -176,6 +178,7 @@ type taskWire struct {
 	Parent    *string         `json:"parent_id"`
 	At        time.Time       `json:"updated_at"`
 	Base      int64           `json:"base_revision,omitempty"`
+	If        bool            `json:"if_unchanged,omitempty"`
 	Data      json.RawMessage `json:"data"`
 	Revision  int64           `json:"revision,omitempty"`
 	UpdatedBy *string         `json:"updated_by,omitempty"`
@@ -188,6 +191,7 @@ type goneWire struct {
 	Space    string    `json:"space_id,omitempty"`
 	At       time.Time `json:"deleted_at"`
 	Base     int64     `json:"base_revision,omitempty"`
+	If       bool      `json:"if_unchanged,omitempty"`
 	Revision int64     `json:"revision,omitempty"`
 }
 
