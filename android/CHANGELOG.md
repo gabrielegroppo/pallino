@@ -19,6 +19,11 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- Another app can open a task in Pallino, and Back goes back to that app, as it does with an event of your calendar. A task made a
+  moment ago is looked for on Pallino Cloud first; one that isn't there is said so. `docs/OTHER-APPS.md` has how to do it.
+
 ### Changed
 
 - *New task*, from the app's icon or its widget, opens only the line to write on and the keyboard, over the Home screen or the app

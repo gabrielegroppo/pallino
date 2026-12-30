@@ -47,6 +47,7 @@ import me.pallino.data.spaces.MAX_SPACES
 import me.pallino.ui.theme.*
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedContent
@@ -99,12 +100,14 @@ import me.pallino.ui.notes.LocalPictureFiles
 enum class Screen { Pool, Spaces, Focus, Note, Task, Profile, Account, Space, Keys }
 
 /**
- * Where a notification sends the app: a task's page (a reminder), Tasks (the morning), Focus's review (the evening). Or a
- * new task, ready to be written ([me.pallino.NewTask]).
+ * Where a notification sends the app: a task's page (a reminder), Tasks (the morning), Focus's review (the evening). Or
+ * another app: the page of a task it asks for (null for what is no task's id). Or a new task, ready to be written
+ * ([me.pallino.NewTask]).
  */
 sealed interface Open {
     data object App : Open
     data class Task(val id: TaskId) : Open
+    data class TaskAsked(val id: TaskId?) : Open
     data object Tasks : Open
     data object Review : Open
     data object NewTask : Open
@@ -142,7 +145,8 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
     // from a reopen or upgrade. A replay returns to Profile without changing the pool's page or draft.
     var tour by rememberSaveable { mutableStateOf(false) }
 
-    fun taskBackStep() = navigation.backFromTask()
+    val activity = LocalActivity.current
+    fun taskBackStep() = if (navigation.backLeaves) activity?.finish() ?: Unit else navigation.backFromTask()
 
     fun openTaskFrom(from: Screen, id: TaskId) = navigation.showTask(from, id)
 
@@ -186,6 +190,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
     LaunchedEffect(open, app.isLoading, app.hasUser) {
         if (app.isLoading) return@LaunchedEffect
         if (!app.hasUser) return@LaunchedEffect
+        var notThere: String? = null
         if (open != null) {
             if (open != Open.App) tour = false
             when (open) {
@@ -196,6 +201,10 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
                     screen = Screen.Pool
                 }
                 is Open.Task -> if (appModel.openTask(open.id)) openTaskFrom(Screen.Pool, open.id)
+                is Open.TaskAsked -> {
+                    notThere = appModel.findTask(open.id)
+                    if (notThere == null) navigation.showTask(Screen.Pool, open.id!!, outside = true)
+                }
                 Open.Tasks -> {
                     poolPages.toTasks()
                     screen = Screen.Pool
@@ -216,6 +225,8 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
             }
             launching = false
         }
+        // on the page, not on the mascot, which would take it away with it
+        notThere?.let { toaster.show(it) }
         if (open != null) onOpened()
     }
 
@@ -322,6 +333,8 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
                         taskTrail.add(openTask)
                         openTask = id
                     },
+                    // for the app that opened it too: the way back from a deletion is on the page under this one
+                    onGone = navigation::backFromTask,
                 )
                 Screen.Profile -> ProfileRoute(
                     factory = ProfileViewModel.factory(container, BuildConfig.CLOUD_URL),

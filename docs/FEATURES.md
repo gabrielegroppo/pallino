@@ -593,7 +593,9 @@ l'app in cui si è. Di Pallino non c'è altro, e se era aperto resta com'era. Si
 al prossimo **New task**, o sulla riga la prossima volta che l'app si apre da capo. Lì il nome di un progetto da solo non apre
 niente: non c'è una pagina da aprire.
 
-Anche un'altra app (un'automazione, per esempio) può aprire il riquadro, con l'azione `com.gabriele.pallino.NEW_TASK`.
+**Le altre app**: possono aprire la pagina di una task di cui hanno l'id, e Indietro torna a loro, come quando da un evento della
+Timeline si apre il calendario. Se la task non è ancora sul telefono Pallino si sincronizza e la cerca; se non c'è, dice perché.
+Possono aprire anche il riquadro di *New task*. Come si fa è in [OTHER-APPS.md](OTHER-APPS.md).
 
 **Progetti**: dentro uno spazio, senza sottoprogetti, **al massimo 10** per spazio. Arrivati a 10 un nuovo progetto non
 si crea (una task scritta con `&nome` si salva comunque, senza progetto, e una nota tiene `&nome` nel testo); import,

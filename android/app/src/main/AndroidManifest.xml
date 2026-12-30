@@ -58,6 +58,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="pallino" android:host="invite" />
             </intent-filter>
+            <!-- the page of a task, for any app that has its id (OpenTask) -->
+            <intent-filter>
+                <action android:name="me.pallino.action.OPEN_TASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
         <!-- the sheet for a task, at once, over what is on the screen (NewTask): the launcher's shortcut and the widget, and any
              app that sends it. Away from the app, which stays as it was. Not singleInstance: with it Android refuses the

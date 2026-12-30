@@ -22,7 +22,7 @@ import me.pallino.data.logProblem
 import me.pallino.logic.sharing.InvitationLink
 
 class MainActivity : ComponentActivity() {
-    /** Where a notification sends the app; it clears it once there. */
+    /** Where a notification or another app send this one; it clears it once there. */
     private val toOpen = mutableStateOf<Open?>(null)
     private var pendingOpening: Open? = null
 
@@ -33,7 +33,8 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         Appearance.readPhone(this)
-        if (savedInstanceState == null) pendingOpening = openIn(intent) ?: Open.App
+        // turned on its side while it was still looking for the task another app asks for: it goes on
+        if (savedInstanceState == null || savedInstanceState.getBoolean(OPENING)) pendingOpening = openIn(intent) ?: Open.App
         if (savedInstanceState == null) takeInvite(intent)
         // the launcher's New task shortcut, off the main thread: it is a call to the system
         if (savedInstanceState == null) lifecycleScope.launch(Dispatchers.IO) {
@@ -54,6 +55,11 @@ class MainActivity : ComponentActivity() {
         val link = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW && !it.fragment.isNullOrEmpty() }
             ?.takeIf { it.path == "/invite" || (it.scheme == InvitationLink.SCHEME && it.host == InvitationLink.HOST) } ?: return
         (application as PallinoApp).container.openedInvite.value = link.toString()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(OPENING, (toOpen.value ?: pendingOpening) is Open.TaskAsked)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -102,9 +108,14 @@ class MainActivity : ComponentActivity() {
     private fun openIn(intent: Intent?): Open? = when {
         intent == null -> null
         NewTask.isIn(intent) -> Open.NewTask
+        OpenTask.isIn(intent) -> Open.TaskAsked(OpenTask.taskIn(intent))
         Notifier.taskIn(intent) != null -> Open.Task(Notifier.taskIn(intent)!!)
         intent.getStringExtra(Notifier.EXTRA_OPEN) == Notifier.OPEN_TASKS -> Open.Tasks
         intent.getStringExtra(Notifier.EXTRA_OPEN) == Notifier.OPEN_REVIEW -> Open.Review
         else -> null
+    }
+
+    private companion object {
+        const val OPENING = "opening"
     }
 }
