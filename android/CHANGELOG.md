@@ -19,6 +19,17 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Changed
+
+- *New task*, from the app's icon or its widget, opens only the line to write on and the keyboard, over the Home screen or the app
+  you are in, and no longer the whole app. It stays for the next task; tap outside it, or Back, and you are where you were. What
+  you leave half-written is there the next time.
+
+### Fixed
+
+- A task is added even if the app is closed right after Enter.
+- A message of two lines stays long enough to be read.
+
 ## [0.35.0] - 2026-12-29
 
 ### Added

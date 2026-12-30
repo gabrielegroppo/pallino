@@ -587,9 +587,13 @@ testo e sopra la tastiera.
 
 **New task dalla schermata Home**: tenendo premuta l'icona di Pallino c'è **New task** (si può anche trascinare sulla
 Home), e tra i widget di Pallino c'è **New task**, l'icona dell'app con un **+** bianco in un angolo (una cella, si può
-ingrandire). Tutti e due aprono Add per una task, nello spazio in cui si apre l'app e senza progetto, con il cursore nel
-campo e la tastiera su; se l'app era aperta la ritrovano com'era (Back torna lì), e quello che era già scritto su Add
-resta com'è. Anche un'altra app (un'automazione, per esempio) può aprirlo, con l'azione `com.gabriele.pallino.NEW_TASK`.
+ingrandire). Tutti e due aprono il riquadro della task con la tastiera su, **sopra quello che c'è sullo schermo**: la Home, o
+l'app in cui si è. Di Pallino non c'è altro, e se era aperto resta com'era. Si scrive, Invio aggiunge (con *Undo*) e il riquadro
+è pronto per un'altra; c'è anche Rambler. Un tocco fuori, o Indietro, e si è dove si era. Una task lasciata a metà si ritrova
+al prossimo **New task**, o sulla riga la prossima volta che l'app si apre da capo. Lì il nome di un progetto da solo non apre
+niente: non c'è una pagina da aprire.
+
+Anche un'altra app (un'automazione, per esempio) può aprire il riquadro, con l'azione `com.gabriele.pallino.NEW_TASK`.
 
 **Progetti**: dentro uno spazio, senza sottoprogetti, **al massimo 10** per spazio. Arrivati a 10 un nuovo progetto non
 si crea (una task scritta con `&nome` si salva comunque, senza progetto, e una nota tiene `&nome` nel testo); import,

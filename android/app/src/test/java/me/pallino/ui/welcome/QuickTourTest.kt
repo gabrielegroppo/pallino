@@ -113,7 +113,7 @@ class QuickTourTest {
     }
 
     @Test fun theLauncherShortcutTakesPriorityOverTheTourAfterWelcome() {
-        ActivityScenario.launch<MainActivity>(NewTask.intent(app)).use {
+        ActivityScenario.launch<MainActivity>(NewTask.inTheApp(app)).use {
             startOffline(expectTour = false)
             rule.waitUntil(10_000) {
                 rule.onAllNodesWithContentDescription("The new task").fetchSemanticsNodes().isNotEmpty()

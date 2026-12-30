@@ -58,9 +58,9 @@ class PoolViewModelTest {
     private lateinit var model: PoolViewModel
     private val state get() = model.uiState.value
 
-    private fun TestScope.open(s: PoolSample) {
+    private fun TestScope.open(s: PoolSample, onlyAdds: Boolean = false) {
         messages = Messages(backgroundScope)
-        model = s.model(backgroundScope, messages, StandardTestDispatcher(testScheduler))
+        model = s.model(backgroundScope, messages, StandardTestDispatcher(testScheduler), onlyAdds)
         models.put("pool", model)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         settle()
@@ -199,6 +199,68 @@ class PoolViewModelTest {
         assertEquals(s.thesis.id, s.task("Ask for the new figures").projectId)
         on(PoolAction.Went(state.place.out()))
         assertNull(state.tag)
+    }
+
+    // ---------- the sheet over another app ----------
+
+    @Test fun theSheetAloneAddsOneTaskAfterAnother() = runTest {
+        val s = PoolSample()
+        open(s, onlyAdds = true)
+        add("Buy stamps tomorrow")
+        assertEquals("", model.draft.line.text)
+        add("Mend the roof #house")
+        assertEquals(s.today.plusDays(1), s.task("Buy stamps").day)
+        assertEquals(s.house.id, s.task("Mend the roof").projectId)
+        assertEquals(15, s.tasks.tasks.value.size)
+    }
+
+    /** Enter and out, at once: the sheet is gone before the task is written, and it is written. */
+    @Test fun aTaskIsAddedEvenIfTheSheetIsClosedRightAfterIt() = runTest {
+        val s = PoolSample()
+        open(s, onlyAdds = true)
+        write("Buy stamps")
+        model.onAction(PoolAction.Entered)
+        models.clear()
+        settle()
+        s.task("Buy stamps")
+    }
+
+    /** With no page to open here, a project's name alone must not vanish as if it had done something elsewhere. */
+    @Test fun aPlaceAloneOpensNothingOnTheSheetAlone() = runTest {
+        val s = PoolSample()
+        open(s, onlyAdds = true)
+        write("#thesis")
+        on(PoolAction.Entered)
+        assertNull(state.tag)
+        assertEquals("#thesis", model.draft.line.text)
+        assertEquals(13, s.tasks.tasks.value.size)
+    }
+
+    @Test fun whatIsHalfWrittenWaitsForTheNextSheet() = runTest {
+        val s = PoolSample()
+        open(s, onlyAdds = true)
+        // nothing written: nothing to keep, and nothing to erase of what is there
+        model.left(); settle()
+        assertEquals(0, s.drafts.writes)
+        write("Buy stamps tom")
+        model.left(); settle()
+        assertEquals("Buy stamps tom", s.drafts.draft?.task)
+        // another sheet, or the line of the app
+        s.settings.settings.value = s.settings.settings.value.copy(firstName = "Ada")
+        open(s, onlyAdds = true)
+        assertEquals("Buy stamps tom", model.draft.line.text)
+        assertNull(s.drafts.draft)
+    }
+
+    /** Back on the same sheet, which had been kept, and the task added there: it must not come back on the next one. */
+    @Test fun whatIsAddedAfterAllIsNotFoundAgain() = runTest {
+        val s = PoolSample()
+        open(s, onlyAdds = true)
+        write("Buy stamps tom")
+        model.left(); settle()
+        add("Buy stamps tomorrow")
+        model.left(); settle()
+        assertNull(s.drafts.draft)
     }
 
     @Test fun whatIsWrittenFindsWhatIsThere() = runTest {

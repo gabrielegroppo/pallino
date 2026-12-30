@@ -45,18 +45,10 @@ import me.pallino.ui.spaces.SpacesScreen
 import me.pallino.ui.spaces.SpacesViewModel
 import me.pallino.data.spaces.MAX_SPACES
 import me.pallino.ui.theme.*
-import androidx.compose.foundation.layout.navigationBarsPadding
-import android.Manifest
 import android.app.Activity
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -64,34 +56,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -99,20 +75,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import me.pallino.PallinoApp
 import me.pallino.data.Note
 import me.pallino.data.TaskId
-import me.pallino.notify.Notifier
-import me.pallino.notify.ReminderAlarms
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -129,30 +98,9 @@ import me.pallino.ui.notes.LocalPictureFiles
 /** The pages: the pool holds the tasks, the days at their left and the notes at their right. */
 enum class Screen { Pool, Spaces, Focus, Note, Task, Profile, Account, Space, Keys }
 
-/** Shows a short confirmation at the top of the screen, like the design's toast, with an [action] such as Undo. */
-class Toaster {
-    var message by mutableStateOf<String?>(null)
-        private set
-    var key by mutableIntStateOf(0)
-        private set
-    var action by mutableStateOf<Pair<String, () -> Unit>?>(null)
-        private set
-
-    fun show(msg: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-        message = msg
-        action = if (actionLabel != null && onAction != null) actionLabel to onAction else null
-        key++
-    }
-
-    fun hide() {
-        message = null
-        action = null
-    }
-}
-
 /**
- * Where a notification sends the app: a task's page (a reminder), Tasks (the morning), Focus's review (the evening),
- * or the line, ready for a task, from the launcher's New task shortcut or widget.
+ * Where a notification sends the app: a task's page (a reminder), Tasks (the morning), Focus's review (the evening). Or a
+ * new task, ready to be written ([me.pallino.NewTask]).
  */
 sealed interface Open {
     data object App : Open
@@ -171,12 +119,8 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
     val appModel: AppViewModel = viewModel(factory = AppViewModel.factory(container))
     val app by appModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    // the theme, light or dark, and the note font chosen in Profile: set before the screens below read them, so none draws with the old
-    if (!app.isLoading) {
-        if (Appearance.theme != app.theme) Appearance.theme = app.theme
-        if (Appearance.appTheme != app.appTheme) Appearance.appTheme = app.appTheme
-        if (Appearance.noteFont != app.noteFont) Appearance.noteFont = app.noteFont
-    }
+    // set before the screens below read it, so none draws with the old
+    if (!app.isLoading) app.setAppearance()
     val focusModel: FocusViewModel = viewModel(factory = FocusViewModel.factory(container))
     val timelineModel: TimelineViewModel = viewModel(factory = TimelineViewModel.factory(container))
     val toaster = remember { Toaster() }
@@ -279,42 +223,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
     val asked = remember { open != null && open != Open.App }
     LaunchedEffect(launching, app.hasUser, tour) { if (!launching && app.hasUser && !tour && !asked) newsModel.onAction(NewsAction.Started) }
 
-    // Reminders need notifications: the first time one is set (a task with a time, or ";…"), the app asks.
-    // Then, once, exact alarms: without them Android can show a reminder some minutes late.
-    var offerExact by remember { mutableStateOf(false) }
-    fun maybeOfferExact() {
-        if (Notifier.canNotify(context) && !ReminderAlarms.exact(context) && !ReminderAlarms.askedForExact(context)) {
-            ReminderAlarms.markAskedExact(context)
-            offerExact = true
-        }
-    }
-    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) maybeOfferExact() else toaster.show("Reminders are off: you can allow notifications in Profile")
-    }
-    val needsNotifications = app.needsNotifications
-    LaunchedEffect(needsNotifications, tour) {
-        if (!needsNotifications || tour) return@LaunchedEffect
-        if (Build.VERSION.SDK_INT >= 33 && !Notifier.canNotify(context) && !ReminderAlarms.askedForPermission(context)) {
-            ReminderAlarms.markAsked(context)
-            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            maybeOfferExact()
-        }
-    }
-    if (offerExact && Build.VERSION.SDK_INT >= 31) {
-        AlertDialog(
-            onDismissRequest = { offerExact = false },
-            title = { Text("Reminders on the minute") },
-            text = { Text("Android may show a reminder up to 10 minutes late unless Pallino can use exact alarms. You can change this later in Profile.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    offerExact = false
-                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))
-                }) { Text("Allow") }
-            },
-            dismissButton = { TextButton(onClick = { offerExact = false }) { Text("Not now") } },
-        )
-    }
+    AskForReminders(app.needsNotifications && !tour, toaster)
 
     // two spaces the sync found with one name: wherever the user is, they decide
     val spaceConflicts: SpaceConflictViewModel = viewModel(factory = SpaceConflictViewModel.factory(container))
@@ -353,21 +262,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
     }
 
     // the messages ViewModels post (with Undo, Open…): shown here, where they outlive the screen that posted them
-    val message by container.messages.current.collectAsStateWithLifecycle()
-    LaunchedEffect(message) {
-        message?.let { m ->
-            if (m.action == null) toaster.show(m.text) else toaster.show(m.text, m.action) { container.messages.act(m.id) }
-            container.messages.shown(m.id)
-        }
-    }
-
-    LaunchedEffect(toaster.key) {
-        if (toaster.message != null) {
-            // longer with an action, to reach it
-            delay(if (toaster.action != null) 6000 else 2200)
-            toaster.hide()
-        }
-    }
+    ShowMessages(container.messages, toaster)
 
     // the app's clock and day, for what the screens write or count from it
     val today by container.today.observeToday().collectAsStateWithLifecycle(LocalDate.now(container.clock))
@@ -481,14 +376,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
         // on Focus it goes at the bottom: at the top it would cover Pallino's face; on the pool, by the
         // line it is about, unless the next task is being written there or on its sheet
         val low = screen == Screen.Focus || (screen == Screen.Pool && poolModel.draft.line.text.isBlank() && !poolModel.draft.adding)
-        AnimatedVisibility(
-            visible = toaster.message != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(if (low) Alignment.BottomCenter else Alignment.TopCenter),
-        ) {
-            ToastBar(toaster.message.orEmpty(), toaster.action, low) { toaster.action?.second?.invoke() }
-        }
+        Toasts(toaster, low, Modifier.align(if (low) Alignment.BottomCenter else Alignment.TopCenter))
     }
     }
 }
@@ -506,37 +394,3 @@ internal fun <S> ScreenSwitch(screen: S, content: @Composable (S) -> Unit) = Ani
 
 /** Under a page that covers it whole ([on]): drawn, for when that goes away, and nothing for who listens to the screen. */
 private fun Modifier.covered(on: Boolean) = if (on) clearAndSetSemantics { } else this
-
-@Composable
-private fun ToastBar(message: String, action: Pair<String, () -> Unit>?, low: Boolean, onAction: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().then(
-            // [low]: just above the line at the bottom
-            if (low) Modifier.navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
-            else Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 100.dp),
-        ),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .shadow(12.dp, RoundedCornerShape(16.dp))
-                .background(Ink.Toast, RoundedCornerShape(16.dp))
-                .padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(AppIcons.Check, null, tint = Color.White, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(12.dp))
-            Text(message, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            if (action != null) {
-                Text(
-                    action.first, color = Brand.Beige, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button, onClick = onAction)
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
-                )
-            }
-        }
-    }
-}
