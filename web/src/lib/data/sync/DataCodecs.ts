@@ -1,5 +1,6 @@
 import { noteTypeOf, type Note, type NoteType } from '$lib/data/notes/Note';
 import { MAX_DURATION_MINUTES, MAX_TAGS, NO_HABIT, type HabitProgress, type Reminder, type Task } from '$lib/data/tasks/Task';
+import type { NoteVersion, TaskVersion } from '$lib/logic/core/TaskCore';
 import { readRecurrence, recurrenceJson } from '$lib/logic/tasks/recurrence';
 import { decodeReminder, encodeReminder } from '$lib/logic/tasks/reminders';
 import { isoDate, parseIsoDate, type LocalDate } from '$lib/logic/time';
@@ -108,6 +109,64 @@ export function readTaskData(data: Json, envelope: Task): Task {
 		habit: readHabit(data.habit),
 		source: text(data, 'source')
 	};
+}
+
+/** Where the account has a record: its space, project, note and parent, by their ids there; "" for none. */
+export interface Links {
+	space: string;
+	project: string;
+	note: string;
+	parent: string;
+}
+
+/** Links as task_sync and note_sync keep them in one column (base_links). */
+export const linksText = (l: Links, task: boolean): string => (task ? [l.space, l.project, l.note, l.parent] : [l.space, l.project]).join(' ');
+
+/** The links of a base_links column; none known when there is nothing in it. */
+export function readLinks(text: string | null | undefined): Links {
+	const [space = '', project = '', note = '', parent = ''] = (text ?? '').split(' ');
+	return { space, project, note, parent };
+}
+
+/** [t] as the shared rules compare it, at [links]; every version goes through here, so that equal things look equal. */
+export function taskVersion(t: Task, links: Links): TaskVersion {
+	const r = t.recurrence;
+	return {
+		space: links.space,
+		project: links.project,
+		note: links.note,
+		parent: links.parent,
+		title: t.title,
+		desc: t.desc,
+		due: isoDay(t.day) ?? '',
+		time: t.time,
+		deadline: isoDay(t.deadline) ?? '',
+		deadlineTime: t.deadlineTime,
+		repeat: r ? JSON.stringify(recurrenceJson({ ...r, anchorDay: null })) : '',
+		anchorDay: r?.anchorDay ?? 0,
+		who: t.who,
+		prio: t.prio,
+		minutes: t.durationMinutes ?? 0,
+		location: t.location,
+		tags: t.tags,
+		reminders: t.reminders.map(encodeReminder),
+		done: t.done,
+		started: t.started,
+		habit: JSON.stringify(habitJson(t.habit)),
+		source: t.source
+	};
+}
+
+/** The task [v] is, in [envelope]: what [taskVersion] made of it, back. */
+export function taskOfVersion(v: TaskVersion, envelope: Task): Task {
+	const recurrence = v.repeat === '' ? null : { ...(JSON.parse(v.repeat) as Json), anchorDay: v.anchorDay || null };
+	const data = { ...v, durationMinutes: v.minutes || null, recurrence, habit: JSON.parse(v.habit) as unknown };
+	return readTaskData(data as unknown as Json, envelope);
+}
+
+/** [h] as the shared rules compare it, at [links]. */
+export function noteVersion(h: NoteHeader, links: Links): NoteVersion {
+	return { space: links.space, project: links.project, type: h.type, pinned: h.pinned, archived: h.archived, tags: h.tags };
 }
 
 /** `who` as `data` has it, or empty. */

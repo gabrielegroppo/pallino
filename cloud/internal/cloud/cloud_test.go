@@ -111,6 +111,30 @@ func TestDecide(t *testing.T) {
 	}
 }
 
+// Held: only a write that asks is held, and only when the server holds another state than the one it was made from. The
+// clocks don't count.
+func TestHeld(t *testing.T) {
+	stored := Stored{Revision: 7, At: time.Date(2026, 11, 16, 10, 0, 0, 0, time.UTC)}
+	for _, c := range []struct {
+		name    string
+		asks    bool
+		base    int64
+		current Stored
+		held    bool
+	}{
+		{"made from what the server has", true, 7, stored, false},
+		{"somebody else wrote since", true, 3, stored, true},
+		{"it doesn't ask: time decides", false, 3, stored, false},
+		{"a creation of a known ID", true, 0, stored, true},
+		{"a creation", true, 0, Stored{}, false},
+		{"a record the server never saw", true, 5, Stored{}, false},
+	} {
+		if held := Held(c.asks, c.base, c.current); held != c.held {
+			t.Errorf("%s: Held = %v, want %v", c.name, held, c.held)
+		}
+	}
+}
+
 // NoteFault: one note per reason, in the order of the comment of NoteFault, and a note with two faults answers
 // the first. Fine: an empty title, an empty body, a title of exactly the limit, no text, data `{}`, a body with
 // "\r\n" (the server does not rewrite line ends). Faults: data `[]`, `"x"`, `null`, empty, two JSON values, an

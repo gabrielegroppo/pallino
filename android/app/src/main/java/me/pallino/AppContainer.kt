@@ -28,7 +28,9 @@ import me.pallino.logic.sync.ObserveCloudLink
 import me.pallino.data.spaces.SpaceConflictRepository
 import me.pallino.data.spaces.local.RoomSpaceConflictRepository
 import me.pallino.data.spaces.local.RoomSpaceRepository
+import me.pallino.data.tasks.TaskConflictRepository
 import me.pallino.data.tasks.TaskRepository
+import me.pallino.data.tasks.local.RoomTaskConflictRepository
 import me.pallino.data.tasks.local.RoomTaskRepository
 import me.pallino.data.time.TodayRepository
 import me.pallino.data.time.ClockTodayRepository
@@ -91,6 +93,7 @@ class AppContainer(
     val notes: NoteRepository = RoomNoteRepository(data)
     val spaces: SpaceRepository = RoomSpaceRepository(data)
     val spaceConflicts: SpaceConflictRepository = RoomSpaceConflictRepository(data)
+    val taskConflicts: TaskConflictRepository = RoomTaskConflictRepository(data)
     val projects: ProjectRepository = RoomProjectRepository(data)
     val trash: TrashRepository = RoomTrashRepository(data)
     val settings: SettingsRepository = RoomSettingsRepository(data)

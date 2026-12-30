@@ -7,6 +7,8 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 ## [Unreleased]
 
 ### Tasks
+- Two people can change the same task: both changes stay.
+- If you both changed its title, date or person, you choose which one stays.
 - New task, from the app's icon or its widget, comes over what you are doing: write, Enter, and go on.
 - Other apps can open your tasks in Pallino, and Back takes you to them again.
 

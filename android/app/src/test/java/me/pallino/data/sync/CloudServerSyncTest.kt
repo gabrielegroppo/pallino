@@ -706,6 +706,40 @@ class CloudServerSyncTest {
         assertTrue(b.data.edit { tasks.none { it.title == "Old" } && trash.any { e -> e.tasks.any { it.title == "Old" } } })
     }
 
+    @Test fun twoPeopleChangingTheSameTaskHaveBothChangesAndTheSecondSaysWhereTheyDiffer() = runBlocking {
+        assumeTasks()
+        val c = Phone()
+        c.register("anna-${UUID.randomUUID()}@example.test", "Anna")
+        a.rename("Casa")
+        val casa = a.spaceId("Casa")
+        fun day(d: Int) = java.time.LocalDate.of(2030, 1, d)
+        val t = a.data.edit { addTask(me.pallino.data.Task(me.pallino.data.TaskId.new(), casa, "Report", deadline = day(10))) }
+        val bread = a.data.edit { addTask(me.pallino.data.Task(me.pallino.data.TaskId.new(), casa, "Bread")) }
+        assertEquals(SyncSpacesResult.Synced, a.sync.sync())
+        assertEquals(SharingResult.Done(Unit), c.sharing.accept((a.sharing.invite(casa) as SharingResult.Done).value.link, ""))
+        assertTrue(c.settle() >= 0)
+        val conflicts = me.pallino.data.tasks.local.RoomTaskConflictRepository(c.data)
+
+        a.data.edit { updateTask(task(t.id)!!.copy(deadline = day(8), prio = 1)) }
+        a.data.edit { updateTask(task(bread.id)!!.copy(title = "Bread and milk")) }
+        c.data.edit { updateTask(task(t.id)!!.copy(deadline = day(12), desc = "the figures")) }
+        c.data.edit { deleteTask(bread.id) }
+        assertEquals(SyncSpacesResult.Synced, a.sync.sync())
+        assertTrue(c.settle() >= 1)
+        assertTrue(a.settle() >= 1)
+        // what differs is joined on both; what both changed is the first one's, and the second is asked
+        for (p in listOf(a, c)) assertEquals(listOf(day(8), 1, "the figures"), p.task("Report").let { listOf(it.deadline, it.prio, it.desc) })
+        val asked = conflicts.observeConflicts().first().associateBy { it.kind }
+        assertEquals(setOf(me.pallino.data.tasks.ConflictKind.Deadline, me.pallino.data.tasks.ConflictKind.Deleted), asked.keys)
+        assertTrue(asked.values.all { it.by.isNotEmpty() })
+        asked.values.forEach { conflicts.settle(it, mine = true) }
+        assertTrue(c.settle() >= 1)
+        assertTrue(a.settle() >= 1)
+        assertEquals(day(12), a.task("Report").deadline)
+        assertTrue(a.data.edit { tasks.none { it.id == bread.id } })
+        assertTrue(conflicts.observeConflicts().first().isEmpty())
+    }
+
     @Test fun aSubtaskWhoseParentWasDeletedElsewhereStaysWithoutAParent() = runBlocking {
         assumeTasks()
         val parent = a.data.edit { addTask(me.pallino.data.Task(me.pallino.data.TaskId.new(), spaces.first().id, "Move house")) }

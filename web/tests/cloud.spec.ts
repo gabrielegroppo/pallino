@@ -156,6 +156,76 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	await expect(joined.getByRole('button', { name: /^Delete Personal/ })).toHaveCount(0);
 });
 
+test('two people change the same deadline: the second is asked which stays, and may put it off', async ({ browser }) => {
+	const o = await computer(browser);
+	await startEmpty(o, 'Olga');
+	await register(o, unique('own'), 'Olga');
+	await addTask(o, 'Report');
+	await addTask(o, 'Bread');
+	await (await openSpace(o, 'Personal')).getByRole('button', { name: 'Invite…' }).click();
+	const link = await o.getByLabel('Link of the invitation').inputValue();
+	const m = await computer(browser);
+	await startEmpty(m, 'Marta');
+	await register(m, unique('mem'), 'Marta');
+	await m.goto(link.replace(/^https?:\/\/[^/]+/, ''));
+	await m.getByRole('button', { name: /Join “Personal”/ }).click();
+	const task = (page: Page, title: string) => page.locator('[data-task]').filter({ hasText: title });
+	await expect(task(m, 'Report')).toBeVisible();
+
+	const deadline = async (page: Page, title: string, day: string) => {
+		await task(page, title).getByText(title).click();
+		const form = page.getByRole('article', { name: title });
+		await form.getByRole('button', { name: 'Details' }).click();
+		await form.getByLabel('Deadline', { exact: true }).fill(day);
+		await form.getByLabel('Deadline', { exact: true }).blur();
+		await form.getByRole('button', { name: 'Close' }).click();
+	};
+	const asked = m.getByRole('dialog', { name: 'Conflicting change' });
+
+	// Marta without the network, Olga with it: hers gets there first
+	await o.goto(`/tasks?today=${TODAY}`);
+	await deadline(m, 'Report', '2026-11-12');
+	await expect(task(o, 'Report')).toContainText('12 Nov');
+	await m.context().setOffline(true);
+	await deadline(m, 'Report', '2026-11-20');
+	await deadline(o, 'Report', '2026-11-09');
+	await o.goto('/profile');
+	await expect(cloud(o).getByText(/In step with your account/)).toBeVisible();
+	await m.context().setOffline(false);
+	await expect(asked).toBeVisible();
+	await expect(asked).toContainText('Olga Test changed the deadline of “Report” while you were changing it too.');
+	await expect(asked.locator('dd')).toHaveText([/12 Nov/, /20 Nov/, /9 Nov/]);
+	// put off: the task says so, and asks again
+	await m.keyboard.press('Escape');
+	await expect(asked).toBeHidden();
+	await task(m, 'Report').getByText('Report').click();
+	await m.getByRole('article', { name: 'Report' }).getByRole('button', { name: /Choose/ }).click();
+	await asked.getByRole('button', { name: 'Keep mine' }).click();
+	await expect(asked).toBeHidden();
+	await expect(m.getByRole('article', { name: 'Report' }).getByRole('button', { name: /Choose/ })).toHaveCount(0);
+	await m.getByRole('article', { name: 'Report' }).getByRole('button', { name: 'Close' }).click();
+	// Olga gets it as a change like any other, and is asked nothing
+	await o.goto(`/tasks?today=${TODAY}`);
+	await expect(task(o, 'Report')).toContainText('20 Nov');
+	await expect(o.getByRole('dialog', { name: 'Conflicting change' })).toHaveCount(0);
+
+	// changed by Marta, deleted by Olga: it can be put back, as Marta left it
+	await m.context().setOffline(true);
+	await deadline(m, 'Bread', '2026-11-20');
+	await task(o, 'Bread').getByText('Bread').click();
+	await o.getByRole('article', { name: 'Bread' }).getByRole('button', { name: 'Delete' }).click();
+	await expect(task(o, 'Bread')).toHaveCount(0);
+	await o.goto('/profile');
+	await expect(cloud(o).getByText(/In step with your account/)).toBeVisible();
+	await m.context().setOffline(false);
+	await expect(asked).toContainText('“Bread” was deleted by someone else while you were changing it.');
+	await expect(task(m, 'Bread')).toHaveCount(0);
+	await asked.getByRole('button', { name: 'Put it back' }).click();
+	await expect(task(m, 'Bread')).toContainText('20 Nov');
+	await o.goto(`/tasks?today=${TODAY}`);
+	await expect(task(o, 'Bread')).toContainText('20 Nov');
+});
+
 test('a picture of a note comes from the account: drawn once its bytes are the ones its name says, its room until then', async ({ browser }) => {
 	const who = unique('pic');
 	const a = await computer(browser);

@@ -11,7 +11,9 @@ import { SqliteSettingsRepository } from '$lib/data/settings/local/SqliteSetting
 import type { SpaceRepository } from '$lib/data/spaces/SpaceRepository';
 import { SqliteSpaceRepository, spaceStatements } from '$lib/data/spaces/local/SqliteSpaceRepository';
 import type { TaskRepository } from '$lib/data/tasks/TaskRepository';
+import type { TaskConflictRepository } from '$lib/data/tasks/TaskConflict';
 import { SqliteTaskRepository } from '$lib/data/tasks/local/SqliteTaskRepository';
+import { SyncedTaskConflicts } from '$lib/data/tasks/local/SyncedTaskConflicts';
 import { dayClock, systemClock, type Clock } from '$lib/data/time/Clock';
 import type { TransferRepository } from '$lib/data/transfer/TransferRepository';
 import { SqliteTransferRepository } from '$lib/data/transfer/local/SqliteTransferRepository';
@@ -30,6 +32,8 @@ export interface AppContainer {
 	db: Database;
 	clock: Clock;
 	tasks: TaskRepository;
+	/** What two people did to the same task, for this one to settle. */
+	conflicts: TaskConflictRepository;
 	notes: NoteRepository;
 	spaces: SpaceRepository;
 	projects: ProjectRepository;
@@ -97,10 +101,12 @@ export function app(): AppContainer {
 	const tasks = new SqliteTaskRepository(store, projects, spaces);
 	notes.tasks = tasks;
 	forgetRemoved();
+	const cloud = cloudContainer(db, settings);
 	container = {
 		db,
 		clock,
 		tasks,
+		conflicts: new SyncedTaskConflicts(store, tasks, trash, (task, kind) => cloud.conflictSettled(task, kind)),
 		notes,
 		spaces,
 		projects,
@@ -108,7 +114,7 @@ export function app(): AppContainer {
 		trash,
 		transfer: new SqliteTransferRepository(store, notes, projects, attachments),
 		attachments,
-		cloud: cloudContainer(db, settings),
+		cloud,
 		ready
 	};
 	return container;

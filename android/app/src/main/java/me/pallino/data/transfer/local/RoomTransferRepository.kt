@@ -8,6 +8,7 @@ import me.pallino.data.Backup
 import me.pallino.data.ImportedNote
 import me.pallino.data.SpaceId
 import me.pallino.data.spaces.local.SPACE_CONFLICTS
+import me.pallino.data.tasks.local.TASK_CONFLICTS
 import me.pallino.data.transfer.ImportResult
 import me.pallino.data.transfer.TransferRepository
 
@@ -46,5 +47,6 @@ class RoomTransferRepository(private val data: RoomStore) : TransferRepository {
         dao.deleteMeta("sync_epoch")
         dao.deleteMeta("cloud_account")
         dao.deleteMeta(SPACE_CONFLICTS)
+        dao.deleteMeta(TASK_CONFLICTS)
     }
 }

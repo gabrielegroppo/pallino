@@ -21,6 +21,8 @@ internal data class PendingTask(
     val updatedAt: String,
     val baseRevision: Long,
     val deletedAt: String?,
+    /** What it was changed from is known here: it may go only on that (see [TaskWrite.ifUnchanged]). */
+    val known: Boolean = false,
     val waitsForNote: String? = null,
     val waitsForParent: String? = null,
 ) {

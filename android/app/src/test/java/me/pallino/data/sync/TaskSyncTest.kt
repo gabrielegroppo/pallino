@@ -136,7 +136,8 @@ class TaskSyncTest {
         assertEquals(parent.id, b.task("Sources").parentId)
     }
 
-    @Test fun aTaskCompletedOfflineArrivesAndTheLatestChangeWinsWhole() = runBlocking {
+    @Test fun aTaskCompletedOfflineArrivesAndTheLatestChangeWinsWholeOnAnOlderServer() = runBlocking {
+        server.ifUnchanged = false
         val a = Phone()
         val b = Phone()
         a.synced()
@@ -157,6 +158,24 @@ class TaskSyncTest {
             assertEquals("Buy milk", there.title)
         }
         assertEquals(SyncCheck.UpToDate, a.sync.check())
+    }
+
+    @Test fun renamedOnOnePhoneAndCompletedOnTheOtherItIsBoth() = runBlocking {
+        val a = Phone()
+        val b = Phone()
+        a.synced()
+        val t = a.add(Task(TaskId.new(), a.data.edit { spaces.first().id }, "Buy milk"))
+        a.synced()
+        b.synced()
+        a.data.edit { updateTask(task(t.id)!!.copy(title = "Buy oat milk")) }
+        clock.advance(Duration.ofMinutes(1))
+        b.data.edit { setDone(t.id) }
+        a.synced()
+        b.synced()
+        a.synced()
+        for (phone in listOf(a, b)) assertEquals(true to "Buy oat milk", phone.tasks().single().let { it.done to it.title })
+        assertEquals(SyncCheck.UpToDate, a.sync.check())
+        assertEquals(SyncCheck.UpToDate, b.sync.check())
     }
 
     @Test fun aSubtaskWhoseParentWasDeletedElsewhereStaysWithoutAParent() = runBlocking {

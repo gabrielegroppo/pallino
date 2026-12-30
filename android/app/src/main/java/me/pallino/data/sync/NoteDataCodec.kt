@@ -1,6 +1,7 @@
 package me.pallino.data.sync
 
 import me.pallino.data.NoteType
+import me.pallino.logic.sync.NoteVersion
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -35,6 +36,10 @@ object NoteDataCodec {
         tags = (data["tags"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.take(3) ?: emptyList(),
         createdAt = (data["created_at"] as? JsonPrimitive)?.contentOrNull?.let { runCatching { Instant.parse(it) }.getOrNull() },
     )
+
+    /** [header] as the shared rules compare it, at [links]. */
+    internal fun version(header: NoteHeaderData, links: RecordLinks) =
+        NoteVersion(links.space, links.project, header.type.key, header.pinned, header.archived, header.tags)
 }
 
 /** What of a note goes in `data`: everything of its header but where it is (space and project travel apart). */

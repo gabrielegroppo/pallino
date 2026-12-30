@@ -62,6 +62,33 @@ describe('migrations', () => {
 		}
 	});
 
+	it('to 19: where the account has what is in step; not known for what waits, was deleted or never went', async () => {
+		const db = await open7();
+		for (let v = 7; v < 18; v++) db.transaction(() => MIGRATIONS[v].forEach((q) => db.exec(q)));
+		db.exec(`INSERT INTO spaces (id, position, name, palette, prompt) VALUES ('s', 0, 'Casa', 1, '');
+			INSERT INTO space_sync (space_id, remote_id, updated_at, pending) VALUES ('s', 'S', 'u', 0);
+			INSERT INTO projects (id, space_id, position, name) VALUES ('p', 's', 0, 'Thesis');
+			INSERT INTO project_sync (project_id, remote_id, updated_at, pending) VALUES ('p', 'P', 'u', 0);
+			INSERT INTO notes (id, space_id, position, title, pinned, project_id, type, archived) VALUES ('n', 's', 0, 'In step', 0, 'p', 'note', 0), ('w', 's', 1, 'Waits', 0, NULL, 'note', 0);
+			INSERT INTO tasks (id, space_id, position, title, description, time, deadline_time, priority, who, location, done, started, note_id, parent_id, project_id, habit, source)
+			  VALUES ('t', 's', 0, 'Parent', '', '', '', 4, '', '', 0, 0, NULL, NULL, NULL, '{}', ''), ('u', 's', 1, 'Child', '', '', '', 4, '', '', 0, 0, 'n', 't', 'p', '{}', ''),
+			         ('x', 's', 2, 'Waits', '', '', '', 4, '', '', 0, 0, NULL, NULL, NULL, '{}', '');
+			DELETE FROM note_sync; DELETE FROM task_sync;
+			INSERT INTO note_sync (note_id, base_revision, text_base_revision, updated_at, text_updated_at, pending, text_pending) VALUES ('n', 3, 3, 'u', 'u', 0, 0), ('w', 3, 3, 'u', 'u', 1, 0);
+			INSERT INTO task_sync (task_id, base_revision, updated_at, deleted_at, pending) VALUES ('t', 4, 'u', NULL, 0), ('u', 5, 'u', NULL, 0), ('x', 0, 'u', NULL, 0), ('d', 6, 'u', 'd', 0)`);
+		db.transaction(() => MIGRATIONS[18].forEach((q) => db.exec(q)));
+		expect(rows(db, 'SELECT note_id, base_links FROM note_sync ORDER BY note_id')).toEqual([
+			{ note_id: 'n', base_links: 'S P' },
+			{ note_id: 'w', base_links: null }
+		]);
+		expect(rows(db, 'SELECT task_id, base_links FROM task_sync ORDER BY task_id')).toEqual([
+			{ task_id: 'd', base_links: null },
+			{ task_id: 't', base_links: 'S   ' },
+			{ task_id: 'u', base_links: 'S P n t' },
+			{ task_id: 'x', base_links: null }
+		]);
+	});
+
 	it('keep what was there: texts in note_bodies, the order of the lists, the links that point somewhere', async () => {
 		const db = await open7();
 		db.exec(`INSERT INTO spaces (id, position, name, palette, prompt) VALUES ('s', 0, 'Personal', 1, '');

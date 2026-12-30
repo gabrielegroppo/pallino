@@ -24,6 +24,10 @@ Tests, docs, refactors and CI get no line.
 
 ### Added
 
+- Two people changing the same task or note no longer undo each other's work. A write in `POST /v1/sync` may ask to be saved
+  only if nobody changed the record meanwhile (`if_unchanged`, beside `base_revision`): if somebody did, the outcome is
+  `conflict`, with the record as it is, and the client joins the two. `sync.if_unchanged` in `/v1/capabilities` announces it.
+  A client that doesn't ask is served as before: the latest change wins.
 - `deploy/db`: a PostgreSQL for the release on its own host, with encrypted backups to the disk and to a bucket (Databasus),
   and commands to go back to any instant or to rebuild the server. `docs/RUNBOOK.md` says how. A managed PostgreSQL still works.
 - `CLIENT_IP_HEADER`: the header in which a proxy in front of the server names the client. Without it, behind a proxy or a

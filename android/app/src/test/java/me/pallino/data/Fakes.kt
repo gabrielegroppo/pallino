@@ -345,6 +345,17 @@ class FakeAccountRepository(var onServer: CloudProfile? = null, var password: St
     }
 }
 
+class FakeTaskConflictRepository(conflicts: List<me.pallino.data.tasks.TaskConflict> = emptyList()) : me.pallino.data.tasks.TaskConflictRepository {
+    val conflicts = MutableStateFlow(conflicts)
+    /** The conflicts settled, with whether what was done here stayed. */
+    val settled = mutableListOf<Pair<me.pallino.data.tasks.TaskConflict, Boolean>>()
+    override fun observeConflicts() = conflicts
+    override suspend fun settle(conflict: me.pallino.data.tasks.TaskConflict, mine: Boolean) {
+        conflicts.value -= conflict
+        settled += conflict to mine
+    }
+}
+
 class FakeSpaceConflictRepository(conflicts: List<me.pallino.data.spaces.SpaceNameConflict> = emptyList()) :
     me.pallino.data.spaces.SpaceConflictRepository {
     val conflicts = MutableStateFlow(conflicts)

@@ -31,6 +31,9 @@ import me.pallino.ui.sharing.JoinSpaceViewModel
 import me.pallino.ui.spaces.SpaceConflictViewModel
 import me.pallino.ui.spaces.SpaceRoute
 import me.pallino.ui.spaces.SpaceViewModel
+import me.pallino.ui.tasks.TaskConflictAction
+import me.pallino.ui.tasks.TaskConflictAsked
+import me.pallino.ui.tasks.TaskConflictViewModel
 import me.pallino.ui.tasks.TaskRoute
 import me.pallino.ui.tasks.TaskViewModel
 import me.pallino.ui.about.PallinoInfoSheet
@@ -241,6 +244,10 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
     val spaceConflict by spaceConflicts.uiState.collectAsStateWithLifecycle()
     if (app.hasUser) spaceConflict.conflict?.let { SpaceConflictDialog(it, spaceConflict.moves, spaceConflicts::onAction) }
 
+    // what two people did to the same task: here for its page and Profile too, asked below
+    val taskConflicts: TaskConflictViewModel = viewModel(factory = TaskConflictViewModel.factory(container))
+    val taskConflict by taskConflicts.uiState.collectAsStateWithLifecycle()
+
     // a note's earlier texts, from a server that keeps them
     val versionsFlow = remember(container) { container.noteVersions?.observeAvailable() ?: kotlinx.coroutines.flow.flowOf(false) }
     val versionsAvailable by versionsFlow.collectAsStateWithLifecycle(false)
@@ -335,6 +342,8 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
                     },
                     // for the app that opened it too: the way back from a deletion is on the page under this one
                     onGone = navigation::backFromTask,
+                    conflict = taskConflict.of(openTask),
+                    onConflict = { taskConflicts.onAction(TaskConflictAction.Asked(openTask)) },
                 )
                 Screen.Profile -> ProfileRoute(
                     factory = ProfileViewModel.factory(container, BuildConfig.CLOUD_URL),
@@ -345,6 +354,8 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
                     onOpenAccount = { screen = Screen.Account },
                     onTour = { tour = true },
                     onNews = { newsModel.onAction(NewsAction.Opened) },
+                    conflicts = taskConflict.all.size,
+                    onConflicts = { taskConflicts.onAction(TaskConflictAction.Asked()) },
                 )
                 Screen.Account -> AccountRoute(
                     factory = AccountViewModel.factory(container),
@@ -382,6 +393,14 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
         } }
 
         AnimatedVisibility(news.isOpen, enter = fadeIn(), exit = fadeOut()) { WhatsNewPage(news.releases, appVersion()) { newsModel.onAction(NewsAction.Closed) } }
+
+        val free = app.hasUser && !launching && !tour && spaceConflict.conflict == null
+        TaskConflictAsked(taskConflict, free, taskConflicts::onAction) { id ->
+            when {
+                screen != Screen.Task -> openTaskFrom(screen, id)
+                openTask != id -> { taskTrail.add(openTask); openTask = id }
+            }
+        }
 
         // confetti and rockets for the tasks done, over every screen and under the toast with its Undo
         CelebrationLayer(container.celebrations, stage)

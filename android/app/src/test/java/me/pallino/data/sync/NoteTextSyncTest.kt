@@ -172,14 +172,37 @@ class NoteTextSyncTest {
         assertTrue(b.data.edit { note(id)!! }.pinned)
         everywhere("First\n\nSecond of b")
         for (p in listOf(a, b)) assertTrue(p.data.edit { note(id)!! }.pinned)
-        // changed on both, the later one stays, whichever goes first
+    }
+
+    /** On both phones the note pinned; then the pin taken off and a tag put on one ([text]: written in too), another tag on the other, later. */
+    private suspend fun headersChangedOnBoth(text: Boolean) {
+        both()
+        a.data.edit { updateNote(note(id)!!.copy(pinned = true)) }
+        a.synced()
+        b.synced()
         a.data.edit { updateNote(note(id)!!.copy(pinned = false, tags = listOf("a"))) }
         clock.advance(Duration.ofSeconds(1))
         b.data.edit { updateNote(note(id)!!.copy(tags = listOf("b"))) }
-        a.write { "$it, then a" }
+        if (text) a.write { "$it, then a" }
         b.synced()
-        everywhere("First\n\nSecond of b, then a")
-        for (p in listOf(a, b)) assertEquals(true to listOf("b"), p.data.edit { note(id)!! }.let { it.pinned to it.tags })
+        everywhere("First\n\nSecond" + if (text) ", then a" else "")
+    }
+    private suspend fun pinAndTags() = listOf(a, b).map { p -> p.data.edit { note(id)!! }.let { it.pinned to it.tags } }.distinct().single()
+
+    @Test fun whatEachPhoneChangedOfTheHeaderStays() = runBlocking {
+        headersChangedOnBoth(text = false)
+        assertEquals(false to listOf("b", "a"), pinAndTags())
+    }
+
+    @Test fun whatEachPhoneChangedOfTheHeaderStaysWhileATextIsWrittenToo() = runBlocking {
+        headersChangedOnBoth(text = true)
+        assertEquals(false to listOf("b", "a"), pinAndTags())
+    }
+
+    @Test fun onAnOlderServerTheLaterHeaderStaysWhole() = runBlocking {
+        server.ifUnchanged = false
+        headersChangedOnBoth(text = false)
+        assertEquals(true to listOf("b"), pinAndTags())
     }
 
     @Test fun theSameWordsWrittenOnBothAreThereOnce() = runBlocking {

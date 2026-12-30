@@ -3,8 +3,8 @@ import sqlite3InitModule, { type Database, type PreparedStatement, type Sqlite3S
 import { NothingToChange, type ChangeHint, type OpenResult, type Request, type SqlValue, type Statement, type TxResult, type WorkerMessage } from './protocol';
 import { prepare } from './schema';
 import { SqliteSyncStore } from '$lib/data/sync/local/SqliteSyncStore';
-import type { SyncDelta } from '$lib/data/sync/SyncExchange';
-import { loadTaskCore } from '$lib/logic/core/sharedCore';
+import type { PendingNote, PendingTask, SyncDelta } from '$lib/data/sync/SyncExchange';
+import { loadMergeCore } from '$lib/logic/core/mergeCore';
 import { SCHEMA_VERSION } from './schema.generated';
 import { dropSearchIndex, indexNotes, prepareSearchIndex, searchIndexComplete } from './webSchema';
 
@@ -210,15 +210,16 @@ const SYNC_CALLS = new Set([
 	'uploads',
 	'pictureHeld',
 	'pictureRefused',
-	'pictureAway'
+	'pictureAway',
+	'settled'
 ]);
 
 async function sync(call: string, args: unknown[]): Promise<unknown> {
 	if (!SYNC_CALLS.has(call)) throw new Error(`No sync call ${call}`);
 	syncStore ??= new SqliteSyncStore(db);
-	// the shared core comes in this worker only when two texts of a note are to be joined; without it (it couldn't be
-	// fetched) the latest text stays, and the other is among the note's versions
-	if (call === 'apply' && syncStore.joinsTexts(args[3] as SyncDelta)) await loadTaskCore().catch(() => {});
+	// the shared core's rules come in this worker only when two changes of a record are to be joined; when it can't be fetched
+	// nothing is applied, and the next sync tries again
+	if (call === 'apply' && syncStore.joins(args[3] as SyncDelta, args[5] as PendingNote[], args[6] as PendingTask[])) await loadMergeCore().catch(() => {});
 	const { value, tables } = syncStore.transaction(() => (syncStore![call as 'state'] as (...a: unknown[]) => unknown)(...args), call === 'apply');
 	if (tables.length > 0) post({ type: 'changed', tables });
 	return value;

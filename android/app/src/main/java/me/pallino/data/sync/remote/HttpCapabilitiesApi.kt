@@ -25,7 +25,7 @@ internal data class CapabilitiesDto(
         val agent = agent?.toModel()
         val s = sync ?: return ServerCapabilities(pushProjectId = pushProjectId, agent = agent)
         return ServerCapabilities(s.protocol, s.kinds.toSet(), s.sharing, s.versions, s.blobs, s.limits.toModel(), pushProjectId, agent,
-            projectIcons = s.projectIcons)
+            projectIcons = s.projectIcons, ifUnchanged = s.ifUnchanged)
     }
 }
 
@@ -38,7 +38,7 @@ internal data class AgentCapabilitiesDto(val keys: Int = 0, val page: Int = 0, v
 @Serializable
 internal data class SyncCapabilitiesDto(val protocol: Int = 1, val kinds: List<String> = listOf("project"), val sharing: Boolean = false,
     val versions: Boolean = false, val blobs: Boolean = false, val limits: LimitsDto = LimitsDto(),
-    @SerialName("project_icons") val projectIcons: Boolean = false)
+    @SerialName("project_icons") val projectIcons: Boolean = false, @SerialName("if_unchanged") val ifUnchanged: Boolean = false)
 
 @Serializable
 internal data class LimitsDto(
