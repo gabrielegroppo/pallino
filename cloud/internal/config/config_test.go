@@ -79,6 +79,23 @@ func TestPublicURL(t *testing.T) {
 	}
 }
 
+// CLIENT_IP_HEADER names one header; not one whose value starts with what the client sent.
+func TestClientIPHeader(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/pallino")
+	for _, ok := range []string{"", "CF-Connecting-IP", "X-Real-IP"} {
+		t.Setenv("CLIENT_IP_HEADER", ok)
+		if c, err := Load(); err != nil || c.ClientIPHeader != ok {
+			t.Errorf("%q refused: %q %v", ok, c.ClientIPHeader, err)
+		}
+	}
+	for _, bad := range []string{"X-Forwarded-For", "x-forwarded-for", "Forwarded", "CF-Connecting-IP: 1.2.3.4", "X Real IP"} {
+		t.Setenv("CLIENT_IP_HEADER", bad)
+		if _, err := Load(); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
 // The web app is served only with a build to serve.
 func TestWebDir(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://localhost/pallino")

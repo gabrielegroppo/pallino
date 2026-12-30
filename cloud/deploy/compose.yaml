@@ -38,6 +38,8 @@ services:
       HTTP_ADDR: :8080
       REGISTRATION_MODE: ${REGISTRATION_MODE:?Set REGISTRATION_MODE (open or disabled) in /etc/pallino/pallino.env}
       PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in /etc/pallino/pallino.env}
+      # The header in which a proxy in front names the client, for the rate limits (README, «Dietro un proxy»)
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
       FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
       # Email (docs/DEPLOY.md, «Email»): empty, the server sends none and a forgotten password can't be recovered.
       SMTP_HOST: ${SMTP_HOST:-}

@@ -28,6 +28,7 @@ di uno dei due: va corretto, non interpretato.
 | `GET /v1/events` | Avviso che qualcosa è cambiato (SSE) | fatto |
 | `GET /v1/capabilities` | Che cosa sa fare questo server | fatto |
 | `GET /v1/api` | Questa API come documento OpenAPI | fatto |
+| `GET /v1/theme/spaces`; `GET …/{palette}` | [Stile degli space](#stile-degli-space): l'icona e il colore di ogni `palette` | fatto |
 | `PUT`, `DELETE /v1/devices/me` | Registrazione per le push | fatto |
 | `POST`, `GET /v1/keys`; `PATCH`, `DELETE /v1/keys/{key}` | Chiavi API dell'account, con la sessione | fatto |
 | `GET /v1/agent/spaces`; `GET`, `POST /v1/agent/spaces/{space}/projects`, `…/notes`, `…/tasks` | Ciò che una chiave raggiunge; elenchi e creazioni | fatto |
@@ -43,7 +44,7 @@ di uno dei due: va corretto, non interpretato.
 - Gli ID sono UUID. Si accettano in maiuscolo o minuscolo e si restituiscono in minuscolo.
 - Gli istanti sono RFC 3339 in UTC, con al più i microsecondi.
 - Un collegamento che non c'è è `null`, mai una stringa vuota.
-- Ogni risposta ha `Cache-Control: no-store`, tranne le immagini.
+- Ogni risposta ha `Cache-Control: no-store`, tranne le immagini e lo [stile degli space](#stile-degli-space).
 
 ### Errori
 
@@ -820,10 +821,14 @@ Che cosa risponde una chiave che non può:
 Uno space come lo vede una chiave:
 
 ```json
-{"id": "…", "name": "Casa", "role": "owner", "membership_id": "…",
+{"id": "…", "name": "Casa", "palette": 2, "role": "owner", "membership_id": "…",
  "members": [{"id": "…", "name": "Gabriele", "role": "owner"}, {"id": "…", "name": "Anna", "role": "member"}],
  "actions": {"note": ["read", "create"], "task": ["read", "complete"]}}
 ```
+
+`palette` è l'icona e il colore dello space come li vede l'account, compresa la sua
+[scelta personale](#icona-e-colore-di-ciascuno): un numero, che lo [stile degli space](#stile-degli-space) traduce in
+colore e disegno. Le task e le note non lo ripetono: hanno `space_id`.
 
 `membership_id` è l'account in quello space: è ciò che va in `who` per assegnargli una task; gli altri `id` di
 `members` sono gli altri membri.
@@ -985,6 +990,28 @@ sta ancora scrivendo.
   dà un elenco, `actions` il vocabolario dei permessi per tipo, nell'ordine in cui mostrarli. Un server senza
   `agent` non ha chiavi.
 
+## Stile degli space
+
+Uno space porta un numero, `palette`. Che aspetto ha quel numero lo dicono due route senza autenticazione, per
+qualsiasi programma che voglia mostrare uno space come lo mostra Pallino:
+
+- `GET /v1/theme/spaces`: `200 {"spaces": […]}`, tutte, in ordine di `palette`;
+- `GET /v1/theme/spaces/{palette}`: `200` con quella sola; `404 not_found` se nessuna ha quel numero.
+
+```json
+{"palette": 7, "name": "Slate", "color": "#505866", "path": "M8.04 23A7.04 7.04 0 0 1 1 15.96L…Z",
+ "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"#505866\" …/></svg>"}
+```
+
+- `name` è il nome del colore, in inglese; `color` è `#RRGGBB`, lo stesso nel tema chiaro e in quello scuro.
+- `svg` è l'icona pronta, nel suo colore. `path` è la stessa forma per chi la disegna da sé: il `d` di un `<path>` in un
+  riquadro 24 × 24, da riempire con la regola `evenodd` (la 2 ha un foro).
+- Ciò che un numero significa non cambia con l'account né con lo space. Una pagina di un'altra origine può leggerle
+  (`Access-Control-Allow-Origin: *`), e si possono tenere per un giorno (`Cache-Control: public, max-age=86400`).
+
+I valori (`internal/httpapi/theme_spaces.json`) sono quelli dell'app web: un suo test (`themeApi.test.ts`) fallisce se i
+due non coincidono più, e dice come riscriverli.
+
 ## Documento OpenAPI
 
 `GET /v1/api`, senza autenticazione: `200` con questa API in OpenAPI 3.0 (JSON), da dare a Swagger UI, Bruno, Postman
@@ -1054,9 +1081,16 @@ non è una garanzia temporale.
 
 ## Limiti e operatività
 
-- Refresh: 20 richieste/minuto per IP. Route con Bearer: 300 richieste/minuto per IP, condivise. Registrazione,
+- Refresh: 20 richieste/minuto per IP. Route con il token di una sessione: 300 richieste/minuto per IP, condivise. Registrazione,
   login, cambio password e scelta di una nuova da un link hanno il proprio limite; `POST /v1/auth/password/forgot` ne
   ha uno suo, di 20 richieste/minuto per IP. Tutti i limiti sono per processo; `429` include `Retry-After: 60`.
+- Route di una chiave API (`/v1/agent/…` e `/mcp`): **300 richieste/minuto per chiave**, da qualunque IP arrivino. Un
+  programma che tiene le chiavi di più account su un server solo ha quindi un limite per ciascuna. La prima richiesta di
+  una chiave in un minuto conta anche per l'IP, prima che la chiave sia cercata; quelle senza chiave, o con una che non
+  esiste, è scaduta o è stata revocata, contano solo per l'IP.
+- L'IP è quello da cui arriva la richiesta. Dietro un proxy è quello che il proxy scrive nell'intestazione nominata da
+  `CLIENT_IP_HEADER` (README, «Dietro un proxy»); senza, tutti i client contano come uno. Un indirizzo IPv6 vale per la
+  sua rete `/64`.
 - Scadenze: 10 secondi per richiesta; 60 secondi per `/v1/sync` e per le immagini.
 - Le scritture e le revoche sono serializzate da un advisory lock transazionale; le letture non lo acquisiscono.
 - Le tombstone vengono conservate: nessuna potatura in questa versione.

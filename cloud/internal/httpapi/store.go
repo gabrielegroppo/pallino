@@ -97,6 +97,8 @@ type KeyStore interface {
 // revision (not 0) the record no longer has; cloud.InvalidField for a value the record can't take. l are the
 // limits the server enforces.
 type AgentStore interface {
+	// CheckKey is nil for a key that can be used, ErrUnauthorized for one that is unknown, expired or revoked.
+	CheckKey(ctx context.Context, key []byte) error
 	KeySpaces(ctx context.Context, key []byte) ([]cloud.ReachedSpace, error)
 
 	KeyProjects(ctx context.Context, key []byte, space string) ([]cloud.Project, error)

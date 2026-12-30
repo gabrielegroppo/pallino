@@ -5,7 +5,9 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/GabrieleGroppo/pallino/cloud/internal/mail"
 )
@@ -25,11 +27,16 @@ type Config struct {
 	BlobDir string
 	// WebDir (WEB_DIR) is pallino-web's build, served at the server's origin next to the API. Empty: no web app.
 	WebDir string
+	// ClientIPHeader (CLIENT_IP_HEADER) is the header in which the proxy in front of the server names the client, for
+	// the limits by address: CF-Connecting-IP behind Cloudflare. Empty: the address the request comes from.
+	ClientIPHeader string
 	// Mail is the SMTP server the messages go through (SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD,
 	// SMTP_SECURITY) and their sender (MAIL_FROM). Without a host the server sends none, and a forgotten password
 	// can't be recovered.
 	Mail mail.Config
 }
+
+var headerName = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 
 func Load() (Config, error) {
 	c := Config{FCMCredentialsFile: os.Getenv("FCM_CREDENTIALS_FILE"), Address: os.Getenv("HTTP_ADDR"), DatabaseURL: os.Getenv("DATABASE_URL"), DirectDatabaseURL: os.Getenv("DIRECT_DATABASE_URL"),
@@ -53,6 +60,14 @@ func Load() (Config, error) {
 	if u, err := url.Parse(c.PublicURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Hostname() == "" ||
 		u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" || u.ForceQuery || u.String() != c.PublicURL {
 		return c, errors.New("PUBLIC_URL must be an http or https origin, with no path")
+	}
+	c.ClientIPHeader = os.Getenv("CLIENT_IP_HEADER")
+	if c.ClientIPHeader != "" && !headerName.MatchString(c.ClientIPHeader) {
+		return c, errors.New("CLIENT_IP_HEADER must be the name of a header")
+	}
+	// These hold a list that starts with whatever the client sent.
+	if strings.EqualFold(c.ClientIPHeader, "X-Forwarded-For") || strings.EqualFold(c.ClientIPHeader, "Forwarded") {
+		return c, errors.New("CLIENT_IP_HEADER must be a header the proxy sets to one address, such as CF-Connecting-IP or X-Real-IP")
 	}
 	switch os.Getenv("REGISTRATION_MODE") {
 	case "", "open":

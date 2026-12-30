@@ -130,10 +130,12 @@ type agentMemberDTO struct {
 }
 
 // agentSpaceDTO is a space a key reaches: who the account is there (membership_id is what a task's `who` takes),
-// who else is, and what the key may do.
+// who else is, and what the key may do. Palette is the icon and colour the account sees it with, its own choice
+// included; GET /v1/theme/spaces says what each one looks like.
 type agentSpaceDTO struct {
 	ID           string              `json:"id"`
 	Name         string              `json:"name"`
+	Palette      int                 `json:"palette"`
 	Role         string              `json:"role"`
 	MembershipID string              `json:"membership_id"`
 	Members      []agentMemberDTO    `json:"members"`
@@ -208,7 +210,7 @@ type agentTaskDTO struct {
 }
 
 func reachedFrom(r cloud.ReachedSpace) agentSpaceDTO {
-	out := agentSpaceDTO{ID: r.Space.ID, Name: r.Space.Name, Role: r.Space.Role, MembershipID: r.Space.MembershipID, Members: []agentMemberDTO{}, Actions: grantDTO(r.Grant).Actions}
+	out := agentSpaceDTO{ID: r.Space.ID, Name: r.Space.Name, Palette: r.Space.Palette, Role: r.Space.Role, MembershipID: r.Space.MembershipID, Members: []agentMemberDTO{}, Actions: grantDTO(r.Grant).Actions}
 	for _, m := range r.Space.Members {
 		out.Members = append(out.Members, agentMemberDTO{ID: m.ID, Name: m.Name, Role: m.Role})
 	}

@@ -88,7 +88,7 @@ func (a *API) mcpRoutes(mux *http.ServeMux) {
 		s.tools[t.name] = t
 		s.listed = append(s.listed, t.definition())
 	}
-	mux.HandleFunc("POST /mcp", a.limited(a.apiLimiter, false, s.serve))
+	mux.HandleFunc("POST /mcp", a.limitedByKey(s.serve))
 }
 
 // serve: POST /mcp. In order: 403 for a page of another origin; 401 without a key; 415 and 413; 400 for what is not

@@ -1,9 +1,15 @@
 package me.pallino.ui.pool
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -45,6 +52,24 @@ internal fun NewTaskSheet(state: PoolUiState, line: TextFieldValue, speaks: Bool
     val focus = remember { FocusRequester() }
     PoolSheet("Close the new task", onClose, onTap = { focus.requestFocus() }) {
         NewTaskFields(state, line, focus, speaks, onSpeak, onAction)
+    }
+}
+
+/** Rambler's coming, in milliseconds: about what the keyboard takes to go. */
+private const val RAMBLER = 260
+
+/** How tasks are made, over all the rest: the sheet for one, while someone [writes] it, and Rambler over the sheet. */
+@Composable
+internal fun NewTasks(state: PoolUiState, spoken: Spoken?, draft: PoolDraft, voice: PoolVoice, writes: Boolean, onAction: (PoolAction) -> Unit, onClose: () -> Unit) {
+    val focusManager = LocalFocusManager.current
+    val speaks = voice.on || spoken != null
+    if (writes) Box(Modifier.fillMaxSize().covered(speaks)) {
+        // tapped twice, it would end as it starts
+        NewTaskSheet(state, draft.line, speaks, onSpeak = { if (!voice.on) { focusManager.clearFocus(); voice.toggle() } }, onAction) { focusManager.clearFocus(); onClose() }
+    }
+    // it comes over the words of a new task, and they are there again when it is left. Nothing of it stays to go away slowly
+    AnimatedVisibility(speaks, enter = slideInVertically(tween(RAMBLER)) { it / 6 } + fadeIn(tween(RAMBLER)), exit = ExitTransition.None) {
+        RamblerPage(voice, spoken, state, draft.card, onAction) { voice.cancel(); onAction(PoolAction.SpokenClosed) }
     }
 }
 

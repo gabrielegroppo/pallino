@@ -44,6 +44,7 @@ lista o in Timeline, e le note) sulla stessa barra in basso. Viene dai punti 1, 
 - **La riga cerca, il + crea.** Invio, che sulla tastiera è una lente, non crea niente: chiude la tastiera e lascia quello
   che si è trovato (o apre il progetto o lo spazio, se c'è scritto solo il suo nome). Il + della riga apre dal basso il
   riquadro della task (`NewTaskSheet`) con le parole già dentro; il + tondo sulla pagina delle task, la scorciatoia e il widget lo aprono senza passare dalla riga.
+  - La scorciatoia, il widget e le altre app lo aprono da solo, sopra quello che c'è sullo schermo (`QuickAddActivity`, `QuickAdd`).
   - Una fila di chip ha tutto quello che una task può avere (`TaskChips`): un tocco apre un menù senza chiudere la
     tastiera, e la scelta scrive nel testo quello che si potrebbe scrivere a mano. I luoghi non ci sono: "at" è ambiguo
     con l'ora.
@@ -171,4 +172,5 @@ note a destra (`PoolNotesPage`, con le schede di `PoolNoteCard` e il suo `PoolNo
 altre (`PageTitle`). `ui/notes/NotePage.kt`: una nota. `ui/focus/FocusMode.kt`: Focus. `ui/App.kt` apre il pool per primo.
 
 Le pagine di prima (Home, Tasks, Search, Add, l'elenco delle note a schede) non sono più nel codice: sono nella storia di
-git, fino alla 0.30. Restano `logic/pool/LeftOnAdd.kt` e `data/capture/`, che fanno una nota della bozza lasciata su Add.
+git, fino alla 0.30. Restano `logic/pool/LeftOnAdd.kt` e `data/capture/`, che fanno una nota della bozza lasciata su Add e
+tengono la task lasciata a metà nel riquadro aperto sopra un'altra app.

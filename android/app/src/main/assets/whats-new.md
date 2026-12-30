@@ -6,6 +6,10 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+### Tasks
+- New task, from the app's icon or its widget, comes over what you are doing: write, Enter, and go on.
+- Other apps can open your tasks in Pallino, and Back takes you to them again.
+
 ## [0.35.0] - 2026-12-29
 
 ### Timeline

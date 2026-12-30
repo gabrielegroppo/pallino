@@ -121,6 +121,11 @@ func link(o cloud.Opt[string], current string) string {
 
 // ---- reads
 
+// CheckKey says whether the key can be used, and nothing of what it reaches.
+func (s *Store) CheckKey(ctx context.Context, key []byte) error {
+	return s.keyRead(ctx, key, func(*sql.Tx, cloud.KeyAccess) error { return nil })
+}
+
 // KeySpaces is a read: the spaces the key reaches, as the account sees them (members included), with the grant
 // of each, in the order of their IDs.
 func (s *Store) KeySpaces(ctx context.Context, key []byte) ([]cloud.ReachedSpace, error) {

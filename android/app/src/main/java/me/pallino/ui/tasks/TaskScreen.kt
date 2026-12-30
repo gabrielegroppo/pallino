@@ -96,10 +96,11 @@ fun TaskRoute(
     taskId: TaskId,
     onBack: () -> Unit,
     onOpenTask: (TaskId) -> Unit = {},
+    onGone: () -> Unit = onBack,
 ) = EntryScope("task:${taskId.value}") {
     val viewModel: TaskViewModel = viewModel(factory = factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TaskScreen(state, viewModel::onAction, onBack, onOpenTask)
+    TaskScreen(state, viewModel::onAction, onBack, onOpenTask, onGone)
 }
 
 @Composable
@@ -108,12 +109,14 @@ fun TaskScreen(
     onAction: (TaskAction) -> Unit,
     onBack: () -> Unit,
     onOpenTask: (TaskId) -> Unit = {},
+    /** The task is no more, deleted here or elsewhere: its page closes. */
+    onGone: () -> Unit = onBack,
 ) {
     if (state.isLoading) return
     val t = state.task
     val c = t?.let { task -> state.spaces.firstOrNull { it.id == task.space } }
     if (t == null || c == null) {
-        LaunchedEffect(Unit) { onBack() }
+        LaunchedEffect(Unit) { onGone() }
         return
     }
     val taskId = t.id
@@ -152,7 +155,7 @@ fun TaskScreen(
                         confirmDelete = true
                     } else {
                         onAction(TaskAction.Deleted)
-                        onBack()
+                        onGone()
                     }
                 })
             },
@@ -354,14 +357,14 @@ fun TaskScreen(
                 TextButton(onClick = {
                     confirmDelete = false
                     onAction(TaskAction.TreeDeleted)
-                    onBack()
+                    onGone()
                 }) { Text("Delete all") }
             },
             dismissButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     onAction(TaskAction.DeletedKeepingSubtasks)
-                    onBack()
+                    onGone()
                 }) { Text("Keep subtasks") }
             },
         )
