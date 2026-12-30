@@ -753,6 +753,26 @@ Verifica con `ProjectSyncTest`, `ContentSyncRepositoryTest` e `CloudServerSyncTe
 su PostgreSQL 16. Su Pixel 10, API 37, il menu aperto ha ricevuto il cambio di icona. L'icona scelta sul telefono
 è arrivata al server, come la sua rimozione offline dopo il riavvio dell'app e il ritorno della rete.
 
+## Due modifiche della stessa task (30 dicembre 2026)
+
+- La regola è in `:core` (`logic/sync/MergeTask.kt`, casi in `core/contracts/merge.json`), la stessa del web; che cosa fa il
+  sync è in `docs/SYNC.md`.
+- Room 19: `base_links` in `note_sync` e `task_sync`, `AutoMigration` 18→19 con `LinksOnTheAccount`, che li ricava da dove
+  note e task sono qui, se non aspettano di partire. Chi aspetta non li ha: per quella volta vince l'ultima modifica.
+- `data/sync`: `ifUnchanged` in `SyncExchange.kt` e `ServerCapabilities`, `RecordLinks`, `TaskDataCodec.version/read`,
+  `NoteDataCodec.version`. `local/TaskSyncRows` e `RoomContentSyncStore.applyNotes` uniscono e applicano; `SpaceWho.other`
+  dice se una modifica è di un'altra persona.
+- `data/tasks`: `TaskConflict` (`ConflictKind`, `TaskPart`), `TaskConflictRepository` (`observeConflicts`, `settle`) e
+  `local/RoomTaskConflictRepository`, su una chiave di `meta`. Tenere il proprio è `updateTask`, come ogni altra modifica.
+- `ui/tasks`: `TaskConflictViewModel` (una domanda alla volta, da rimandare o richiamare), `TaskConflictDialog`,
+  `TaskConflictWords`. `App` la mostra sopra ogni pagina quando la tastiera è chiusa; `ConflictNotice` è nella pagina della
+  task e in Profilo.
+
+Verifica: 1324 test dell'app e 48 del core, lint senza errori, build FOSS. `CloudServerSyncTest` (29, uno saltato perché vuole
+`TEST_CLOUD_ROTATE_EPOCHS`) contro il server di questo stesso commit su PostgreSQL 16: due account in uno space condiviso, una
+scadenza cambiata da entrambi, una task eliminata da una parte e cambiata dall'altra. Le schermate sono provate con Compose e
+Robolectric. Non provato sull'emulatore: nessun emulatore in questa sessione.
+
 ## Identità Android Pallino (3 novembre 2026)
 
 L'applicationId è it.gabrielegroppo.pallino. Il codice Kotlin e il namespace sono me.pallino.

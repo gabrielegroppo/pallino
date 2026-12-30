@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import me.pallino.logic.focusContextOf
 import me.pallino.logic.tasks.*
+import me.pallino.data.tasks.TaskConflict
 import me.pallino.data.tasks.TaskStatus
 import me.pallino.ui.common.EntryScope
 import me.pallino.data.TaskId
@@ -96,10 +97,13 @@ fun TaskRoute(
     taskId: TaskId,
     onBack: () -> Unit,
     onOpenTask: (TaskId) -> Unit = {},
+    /** What two people did to it, still to settle, and asking about it (the root of the UI does). */
+    conflict: TaskConflict? = null,
+    onConflict: () -> Unit = {},
 ) = EntryScope("task:${taskId.value}") {
     val viewModel: TaskViewModel = viewModel(factory = factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TaskScreen(state, viewModel::onAction, onBack, onOpenTask)
+    TaskScreen(state, viewModel::onAction, onBack, onOpenTask, conflict, onConflict)
 }
 
 @Composable
@@ -108,6 +112,8 @@ fun TaskScreen(
     onAction: (TaskAction) -> Unit,
     onBack: () -> Unit,
     onOpenTask: (TaskId) -> Unit = {},
+    conflict: TaskConflict? = null,
+    onConflict: () -> Unit = {},
 ) {
     if (state.isLoading) return
     val t = state.task
@@ -204,6 +210,7 @@ fun TaskScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            conflict?.let { ConflictNotice(conflictStory(it), Modifier.padding(bottom = 8.dp), onConflict) }
             // no date, no "When"
             val said = t.onThisClock()
             val hours24 = DateFormat.is24HourFormat(LocalContext.current)

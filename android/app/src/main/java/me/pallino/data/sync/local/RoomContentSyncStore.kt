@@ -17,6 +17,7 @@ import me.pallino.data.sync.NoteDeletion
 import me.pallino.data.sync.NoteHeaderData
 import me.pallino.data.sync.PendingNote
 import me.pallino.data.sync.PendingTask
+import me.pallino.data.sync.RecordLinks
 import me.pallino.data.sync.RemoteNote
 import me.pallino.data.local.RoomStore
 import me.pallino.data.projects.PendingProject
@@ -28,10 +29,13 @@ import me.pallino.data.sync.RefusedProject
 import me.pallino.data.sync.ProjectDeletion
 import me.pallino.data.sync.RemoteProject
 import me.pallino.data.sync.SyncDelta
+import me.pallino.data.sync.SyncOutcome
+import me.pallino.data.sync.TaskDataCodec
 import me.pallino.logic.notes.bodyOf
 import me.pallino.logic.notes.mergeNoteWords
 import me.pallino.logic.notes.noteWords
 import me.pallino.logic.notes.titleOf
+import me.pallino.logic.sync.mergeNote
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.util.UUID
@@ -122,10 +126,14 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
                 row.noteId, space, note.projectId?.let { projectRemote[it] },
                 NoteHeaderData(NoteType.of(note.type), note.pinned, note.archived, tags[note.id].orEmpty(), note.createdAt?.let(Instant::parse)),
                 note.title, bodies[note.id].orEmpty(), row.updatedAt, row.textUpdatedAt, row.baseRevision, row.textBaseRevision, null, row.raw,
-                withText = row.textPending || row.textBaseRevision == 0L, blobs = pictures[note.id].orEmpty(),
+                withText = row.textPending || row.textBaseRevision == 0L, headerKnown = row.pending && headerKnown(row),
+                textKnown = row.textPending && row.textBase != null && row.textBaseRevision > 0, blobs = pictures[note.id].orEmpty(),
             )
         }
     }
+
+    /** Whether [row]'s `raw` and links are the header a change here was made from. */
+    private fun headerKnown(row: NoteSyncEntity) = row.onAccount && row.baseLinks != null && TaskDataCodec.json(row.raw) != null
 
     override suspend fun renewNoteId(id: String) = data.editWithSync { editor, dao ->
         if (editor.changeNoteId(NoteId(id), NoteId.new())) dao.deleteNoteSync(listOf(id))
@@ -225,9 +233,10 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
 
     /**
      * The notes of [delta] and the outcomes of [sent], in the open transaction, after the spaces and projects they
-     * refer to: what the account has goes here in one save, without being marked to send; what changed here since it
-     * was sent stays to send, its part (header or text) unchanged by the answer. Deleted on the account: to the
-     * trash here. Returns the revision before which a note had to wait for its space, or null.
+     * refer to: what the account has goes here in one save, without being marked to send. What changed here and there
+     * since the same state is joined, the header field by field ([mergeNote]) and the text word by word, and goes again
+     * when it isn't what the account has; from a state not known here its part (header or text) stays to send as it is.
+     * Deleted on the account: to the trash here. Returns the revision before which a note had to wait for its space, or null.
      */
     private fun applyNotes(editor: DataEditor, dao: DataDao, delta: SyncDelta, sent: List<PendingNote>, spaceIds: Map<String?, SpaceId>): Long? {
         val outcomes = delta.outcomes.filter { it.kind == "note" }
@@ -251,7 +260,15 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
             it.updatedAt == row.updatedAt && it.textUpdatedAt == row.textUpdatedAt && it.deletedAt == row.deletedAt
         } == true
 
-        fun take(r: RemoteNote, outcome: Boolean) {
+        val spaceRemote = dao.spaceSync().filter { it.deletedAt == null && it.remoteId != null }.associate { it.spaceId to it.remoteId!! }
+        val projectRemote = projectIds.entries.associate { (remote, id) -> id to remote!! }
+        /** [n] here as the account would have it: a space or project not there yet by its own id, which is nobody else's. */
+        fun versionHere(n: Note) = NoteDataCodec.version(NoteHeaderData(n.type, n.pinned, n.archived, n.tags), RecordLinks(
+            spaceRemote[n.space.value] ?: n.space.value, n.projectId?.let { projectRemote[it] ?: it.value }.orEmpty(),
+        ))
+
+        fun take(r: RemoteNote, answer: SyncOutcome?) {
+            val outcome = answer != null
             val row = written[r.id] ?: rows[r.id]
             // applying is idempotent: what isn't past what is here is old
             if (!outcome && row != null && r.revision <= row.baseRevision && (r.text == null || r.textRevision <= row.textBaseRevision)) return
@@ -264,13 +281,33 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
             val acknowledged = outcome && unchanged(row)
             // deleted here, and the deletion not sent yet: it goes, and the account decides
             if (row?.deletedAt != null && row.pending && !acknowledged) return
-            val headerHere = row != null && row.pending && !acknowledged
-            val textHere = row != null && row.textPending && !acknowledged
-            val old = taken[r.id] ?: here[r.id]
+            // the account kept (or set aside) what went; in a conflict it is still here to join
+            val settled = acknowledged && answer?.code != CONFLICT
             val text = r.text
+            // a conflict with no text is the header's alone: the text that went is the account's now
+            val textHere = row != null && row.textPending && !(acknowledged && (settled || text == null))
+            val old = taken[r.id] ?: here[r.id]
             // a note this phone hasn't got comes only with its text
             if (old == null && text == null) return
             val header = NoteDataCodec.read(r.data)
+            val links = RecordLinks(r.spaceId, r.projectId.orEmpty())
+            // the header changed here and on the account since the same one: both in one. Sent, and changed again here
+            // before the answer, it was changed from what went
+            val went = sentById[r.id]?.takeIf { outcome }
+            val from = when {
+                row == null || !row.pending || settled || old == null -> null
+                went?.header != null && answer?.code == "settled" -> NoteDataCodec.version(went.header, RecordLinks(went.spaceId.orEmpty(), went.projectId.orEmpty()))
+                headerKnown(row) -> NoteDataCodec.version(NoteDataCodec.read(TaskDataCodec.json(row.raw)!!), RecordLinks.read(row.baseLinks))
+                else -> null
+            }
+            val mine = old?.takeIf { from != null }?.let(::versionHere)
+            val joinedHeader = if (from != null && mine != null) mergeNote(from, mine, NoteDataCodec.version(header, links), isLater(row!!.updatedAt, r.updatedAt)) else null
+            // from a header not known: it stays this phone's, and goes as one that hasn't seen the account's
+            val headerHere = row != null && row.pending && !settled && joinedHeader == null
+            val headerWaits = headerHere || joinedHeader?.differs == true
+            // whose header it is when it isn't both's
+            val kept = old?.takeIf { headerHere }
+            val place = joinedHeader?.note
             val theirs = text?.let { noteWords(it.title, it.body) }
             // changed here and on the account since the same text: both in one, which goes on from the account's. Also
             // when the account set this phone's aside, the older of the two
@@ -282,22 +319,22 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
             val waits = joined != null || (keepText && textHere)
             val note = Note(
                 NoteId(r.id),
-                if (headerHere && old != null) old.space else space,
+                if (kept != null || (place != null && place.space == mine?.space)) old!!.space else space,
                 if (joined != null) titleOf(joined) else if (keepText) old!!.title else text!!.title,
                 if (joined != null) bodyOf(joined) else if (keepText) old!!.body else text!!.body,
-                if (headerHere && old != null) old.pinned else header.pinned,
-                if (headerHere && old != null) old.tags else header.tags,
-                if (headerHere && old != null) old.projectId else r.projectId?.let { projectIds[it] },
-                if (headerHere && old != null) old.type else header.type,
-                if (headerHere && old != null) old.archived else header.archived,
+                place?.pinned ?: kept?.pinned ?: header.pinned,
+                place?.tags ?: kept?.tags ?: header.tags,
+                if (kept != null || (place != null && place.project == mine?.project)) old!!.projectId else r.projectId?.let { projectIds[it] },
+                place?.let { NoteType.of(it.type) } ?: kept?.type ?: header.type,
+                place?.archived ?: kept?.archived ?: header.archived,
                 old?.createdAt ?: header.createdAt,
             )
             taken[r.id] = note
             if (!keepText && text != null) came += space to (text.body to text.blobs)
             // with no text in its outcome, the one sent is the account's now
-            val sentText = sentById[r.id]?.takeIf { outcome && text == null && it.withText }
+            val sentText = went?.takeIf { text == null && it.withText }
             written[r.id] = (row ?: NoteSyncEntity(r.id, updatedAt = r.updatedAt, textUpdatedAt = text?.updatedAt ?: r.updatedAt)).copy(
-                // a header changed here goes as one that hasn't seen the account's new one: the later of the two stays
+                // a header that hasn't seen the account's new one: the later of the two stays
                 baseRevision = if (headerHere && !outcome) row!!.baseRevision else maxOf(row?.baseRevision ?: 0, r.revision),
                 textBaseRevision = if ((text != null && !keepText) || sentText != null) r.textRevision else row?.textBaseRevision ?: 0,
                 textBase = when {
@@ -306,18 +343,27 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
                     sentText != null -> noteWords(sentText.title, sentText.body)
                     else -> row?.textBase
                 },
-                updatedAt = if (headerHere) row!!.updatedAt else r.updatedAt,
+                updatedAt = if (headerWaits) row!!.updatedAt else r.updatedAt,
                 textUpdatedAt = if (waits) row!!.textUpdatedAt else text?.updatedAt ?: row?.textUpdatedAt ?: r.updatedAt,
-                deletedAt = null, pending = headerHere, textPending = waits, raw = r.data.toString(), error = null,
+                deletedAt = null, pending = headerWaits, textPending = waits, raw = r.data.toString(), error = null,
+                baseLinks = if (headerHere) null else links.ofNote(),
             )
         }
 
-        fun remove(d: NoteDeletion, outcome: Boolean) {
+        fun remove(d: NoteDeletion, answer: SyncOutcome?) {
+            val outcome = answer != null
             val row = written[d.id] ?: rows[d.id]
             if (!outcome && row != null && d.revision <= row.baseRevision && row.deletedAt != null) return
             val acknowledged = outcome && unchanged(row)
             // changed here since: what this phone sends decides
             if (row != null && (row.pending || row.textPending) && !acknowledged && row.deletedAt == null) return
+            // deleted while this phone changed it, and it wasn't for the account to say which was later: a note changed
+            // after goes back whole, from its deletion
+            if (row != null && answer?.code == CONFLICT && row.deletedAt == null &&
+                ((row.pending && isLater(row.updatedAt, d.deletedAt)) || (row.textPending && isLater(row.textUpdatedAt, d.deletedAt)))) {
+                written[d.id] = row.copy(baseRevision = d.revision, textBaseRevision = 0, textBase = null, baseLinks = null, pending = true, textPending = true)
+                return
+            }
             if (here[d.id] != null || taken[d.id] != null) toTrash += NoteId(d.id)
             taken.remove(d.id)
             written[d.id] = (row ?: NoteSyncEntity(d.id, updatedAt = d.deletedAt, textUpdatedAt = d.deletedAt)).copy(
@@ -330,8 +376,8 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
             // pictures its text shows that its space on the account hasn't: to upload again
             if (o.missingBlobs.isNotEmpty()) (spaceIds[o.note?.spaceId] ?: here[o.id]?.space)?.let { NotePictureRows.missing(dao, it, o.missingBlobs) }
             when {
-                o.note != null -> take(o.note, outcome = true)
-                o.noteDeleted != null -> remove(o.noteDeleted, outcome = true)
+                o.note != null -> take(o.note, o)
+                o.noteDeleted != null -> remove(o.noteDeleted, o)
                 // a deletion of what the account doesn't have: nothing more to say
                 o.code == "settled" -> if (row != null && row.deletedAt != null && unchanged(row)) written[o.id] = row.copy(pending = false)
                 o.code == "text_required" -> if (row != null && unchanged(row)) written[o.id] = row.copy(pending = true, textPending = true, textBaseRevision = 0, textBase = null)
@@ -341,8 +387,8 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
                     if (row != null && unchanged(row)) written[o.id] = row.copy(pending = false, textPending = false, error = o.reason ?: o.code)
             }
         }
-        delta.notes.forEach { take(it, outcome = false) }
-        delta.deletedNotes.forEach { remove(it, outcome = false) }
+        delta.notes.forEach { take(it, null) }
+        delta.deletedNotes.forEach { remove(it, null) }
 
         // the app's rules, then the bookkeeping over what their save marked
         if (byRows) NoteRowsWriter.write(dao, taken.values, before, java.time.Instant.now().toString()) else editor.takeNotes(taken.values.toList())

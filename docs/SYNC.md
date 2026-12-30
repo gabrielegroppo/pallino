@@ -66,8 +66,26 @@ la modifica è partita, finché aspetta di essere inviata. Un testo che cambia u
 chiesto che cosa c'è di nuovo (una richiesta in più), così il server lo riceve come fatto da chi ha visto il suo. Se il
 testo di partenza non è noto (righe di prima della 18, account ripristinato) resta l'ultimo dei due: la revisione di base
 non sale per un testo che qui non è stato preso, e il server conserva l'altro nella cronologia.
-Lo stesso vale per il resto della nota (spazio, progetto, tag, in evidenza): chi cambia solo il testo non lo segna come
-cambiato, così una nota messa in evidenza altrove lo resta, e se è cambiato in due posti vince l'ultimo.
+Il resto della nota (spazio, progetto, tag, in evidenza) è una parte a sé: chi cambia solo il testo non lo segna come
+cambiato, così una nota messa in evidenza altrove lo resta.
+
+Dal 30 dicembre anche due modifiche della stessa task, o del resto di una nota, si uniscono campo per campo
+(`mergeTask` e `mergeNote`, nel core condiviso), su Android e sul web. Che cosa si unisce, che cosa va all'ultima modifica
+e che cosa si chiede è in `cloud/docs/DATA.md` («Due modifiche dello stesso record»); la forma sul filo in
+`cloud/docs/API.md` («Se nessuno ha cambiato il record»).
+
+1. Con `sync.if_unchanged` fra le capacità, ogni scrittura di cui è noto lo stato di partenza parte con `if_unchanged`. Lo
+   stato è `raw` (il `data` dell'ultima revisione presa) con `base_links` (Room 19: space, progetto, nota e padre **con gli
+   ID dell'account**, in `note_sync` e `task_sync`). Se qualcuno ha cambiato il record l'esito è `conflict`, e il record
+   arriva con esso.
+2. La stessa unione vale per ciò che arriva in un giro mentre qui la task aspetta di partire. Il risultato si scrive nella
+   transazione della pagina, la base diventa la revisione ricevuta, e la task resta da inviare solo se è diversa da quella
+   dell'account.
+3. Si chiede solo se l'altra modifica è di un'altra persona (`updated_by` non è la propria membership). In `meta`,
+   chiave `task_conflicts`, restano task, campo, i tre valori e il nome di chi l'ha cambiata: `TaskConflictRepository` li dà
+   alla schermata e li risolve. Una domanda sparisce quando il campo diventa uguale al proprio, o la task non c'è più.
+4. Con un server di prima, o senza lo stato di partenza (righe precedenti alla 19 che già aspettavano di partire), vince
+   l'ultima modifica intera, come prima.
 
 Contro il server di pallino-cloud `dev` del 17 novembre (protocollo 2, space condivisi, note): `CloudServerSyncTest`
 con `TEST_CLOUD_URL`. Il motore rimanda il `page` di un giro a più pagine, ignora le eliminazioni che non sono di

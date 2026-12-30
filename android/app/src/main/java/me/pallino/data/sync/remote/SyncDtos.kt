@@ -24,7 +24,8 @@ import me.pallino.data.sync.TaskDeletion
 
 /*
  * POST /v1/sync of Pallino Cloud's API v1 as it travels. Only HttpSyncApi uses these; the rest of the data layer sees
- * the models of data/sync (SyncExchange).
+ * the models of data/sync (SyncExchange). `if_unchanged` is left out when it isn't asked: a server without
+ * sync.if_unchanged refuses the field even false.
  */
 
 /** Servers without sync.project_icons reject the field even when null. */
@@ -35,23 +36,29 @@ import me.pallino.data.sync.TaskDeletion
 /** [kind] is left out for a project, as a server of protocol 1 wants. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable internal data class ProjectDeleteInputDto(val id: String, @SerialName("deleted_at") val deletedAt: String,
-    @SerialName("base_revision") val baseRevision: Long, @EncodeDefault(EncodeDefault.Mode.NEVER) val kind: String = "project")
+    @SerialName("base_revision") val baseRevision: Long, @EncodeDefault(EncodeDefault.Mode.NEVER) val kind: String = "project",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("if_unchanged") val ifUnchanged: Boolean = false)
 /** A picture a note's text shows: `<sha256>.<ext>`, pixels and bytes. */
 @Serializable internal data class BlobRefDto(val file: String, val w: Int = 0, val h: Int = 0, val bytes: Long = 0) {
     fun toModel() = NoteBlob(file, w.coerceAtLeast(0), h.coerceAtLeast(0), bytes.coerceAtLeast(0))
 }
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable internal data class NoteTextInputDto(val title: String, val body: String, @SerialName("updated_at") val updatedAt: String,
-    @SerialName("base_revision") val baseRevision: Long, val blobs: List<BlobRefDto> = emptyList())
+    @SerialName("base_revision") val baseRevision: Long, val blobs: List<BlobRefDto> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("if_unchanged") val ifUnchanged: Boolean = false)
 /** A link that isn't there is null, never left out; [text] is left out when it didn't change. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable internal data class NoteInputDto(val id: String, @SerialName("space_id") val spaceId: String,
     @SerialName("project_id") val projectId: String?, @SerialName("updated_at") val updatedAt: String,
     @SerialName("base_revision") val baseRevision: Long, val data: JsonObject,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val text: NoteTextInputDto? = null)
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val text: NoteTextInputDto? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("if_unchanged") val ifUnchanged: Boolean = false)
 /** A link that isn't there is null, never left out. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable internal data class TaskInputDto(val id: String, @SerialName("space_id") val spaceId: String,
     @SerialName("project_id") val projectId: String?, @SerialName("note_id") val noteId: String?, @SerialName("parent_id") val parentId: String?,
-    @SerialName("updated_at") val updatedAt: String, @SerialName("base_revision") val baseRevision: Long, val data: JsonObject)
+    @SerialName("updated_at") val updatedAt: String, @SerialName("base_revision") val baseRevision: Long, val data: JsonObject,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("if_unchanged") val ifUnchanged: Boolean = false)
 /**
  * [page] is left out when there is none: a server of protocol 1 refuses fields it doesn't know, and never gives one.
  */
@@ -71,15 +78,17 @@ import me.pallino.data.sync.TaskDeletion
             r.projects.map { ProjectInputDto(it.id, it.spaceId, it.name, it.updatedAt, it.baseRevision, it.icon) },
             r.deleted.map { ProjectDeleteInputDto(it.id, it.deletedAt, it.baseRevision) } +
                 r.deletedNotes.map { ProjectDeleteInputDto(it.id, it.deletedAt, it.baseRevision, kind = "note") } +
-                r.deletedTasks.map { ProjectDeleteInputDto(it.id, it.deletedAt, it.baseRevision, kind = "task") },
+                r.deletedTasks.map { ProjectDeleteInputDto(it.id, it.deletedAt, it.baseRevision, kind = "task", ifUnchanged = it.ifUnchanged) },
             r.spaces.mapNotNull { s -> s.remoteId?.let { SyncSpaceDto(it, s.name, s.palette, s.prompt, s.updatedAt.toString()) } },
             r.deletedSpaces.map { TombstoneDto(it.remoteId, it.deletedAt.toString()) },
             r.page?.takeIf { it.isNotEmpty() }, r.epoch?.takeIf { it.isNotEmpty() },
             r.notes.map { n ->
                 NoteInputDto(n.id, n.spaceId, n.projectId, n.updatedAt, n.baseRevision, n.data,
-                    n.text?.let { t -> NoteTextInputDto(t.title, t.body, t.updatedAt, t.baseRevision, t.blobs.map { BlobRefDto(it.file, it.width, it.height, it.bytes) }) })
+                    n.text?.let { t ->
+                        NoteTextInputDto(t.title, t.body, t.updatedAt, t.baseRevision, t.blobs.map { BlobRefDto(it.file, it.width, it.height, it.bytes) }, t.ifUnchanged)
+                    }, n.ifUnchanged)
             },
-            r.tasks.map { TaskInputDto(it.id, it.spaceId, it.projectId, it.noteId, it.parentId, it.updatedAt, it.baseRevision, it.data) })
+            r.tasks.map { TaskInputDto(it.id, it.spaceId, it.projectId, it.noteId, it.parentId, it.updatedAt, it.baseRevision, it.data, it.ifUnchanged) })
     }
 }
 
@@ -111,8 +120,9 @@ import me.pallino.data.sync.TaskDeletion
 }
 @Serializable internal data class TaskDto(val id: String, @SerialName("space_id") val spaceId: String, @SerialName("project_id") val projectId: String? = null,
     @SerialName("note_id") val noteId: String? = null, @SerialName("parent_id") val parentId: String? = null,
-    @SerialName("updated_at") val updatedAt: String, val revision: Long, val data: JsonObject = JsonObject(emptyMap())) {
-    fun toModel() = RemoteTask(id, spaceId, projectId, noteId, parentId, updatedAt, revision, data)
+    @SerialName("updated_at") val updatedAt: String, val revision: Long, val data: JsonObject = JsonObject(emptyMap()),
+    @SerialName("updated_by") val updatedBy: String? = null) {
+    fun toModel() = RemoteTask(id, spaceId, projectId, noteId, parentId, updatedAt, revision, data, updatedBy)
 }
 @Serializable internal data class SyncOutcomeDto(val id: String, val code: String, val project: RemoteProjectDto? = null, val deleted: ProjectDeletionDto? = null,
     val reason: String? = null, val kind: String = "project", val note: NoteDto? = null, val task: TaskDto? = null,

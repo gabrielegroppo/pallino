@@ -19,6 +19,21 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- Two people can change the same task: both changes stay. If they changed the same title, day, deadline, repeat or person, the
+  second is asked: *Conflicting change* shows what was there, theirs and the other's, with *Keep mine*, *Use Anna's* and *Edit*.
+  Until they choose the task has the other's, and the choice can wait: it stays in the task's page and in Profile. It needs a
+  Pallino Cloud with `sync.if_unchanged`; with an earlier one the latest change still wins whole.
+- Deleting a task that somebody else has just changed brings it back, and asks whether to delete it anyway. If they deleted the
+  one you were changing, it is in the trash as you changed it, and you can put it back.
+
+### Changed
+
+- Changes to a task made on two of your own phones are joined too, field by field: before, only the later one stayed. The same goes
+  for the tags, the pin, the archive and the project of a note.
+- The database is at version 19: it remembers where the account has each note and task. It updates by itself.
+
 ## [0.35.0] - 2026-12-29
 
 ### Added

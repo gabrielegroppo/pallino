@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -24,13 +25,16 @@ import java.util.UUID
 /**
  * One account on a pallino-cloud of protocol 2 as API.md describes it, for the engine's tests: GET /v1/capabilities
  * (with [kinds] and [blobs]), GET /v1/spaces and POST /v1/sync for spaces, projects, notes and tasks, in one page. The
- * latest change of a record wins (its base, or else a later time); the links of a task to what isn't there, or is in
+ * latest change of a record wins (its base, or else a later time), unless its write asks for what it was made from
+ * ([ifUnchanged]): then it is held, and the outcome is `conflict` with the record as it is; the links of a task to what isn't there, or is in
  * another space, or to a subtask, are saved empty; a note's text is decided apart from its header, and one that loses, or
  * is overwritten by who hadn't seen it, stays in [versions]; deleting a note or a task empties the links to it, with a new
  * revision. Every space has this account's membership as its owner's, and the members in [members].
  * Images: a note's outcome lists in `missing_blobs` the images its text declares that [uploaded] hasn't for its space.
  */
-class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("project", "note", "task"), var blobs: Boolean = false) : HttpTransport {
+class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("project", "note", "task"), var blobs: Boolean = false,
+    /** Whether it knows `if_unchanged`, which one from before refuses. */
+    var ifUnchanged: Boolean = true) : HttpTransport {
     val epoch = "6f0c0000-0000-4000-8000-000000000001"
     var revision = 0L
     /** Every POST /v1/sync body as it came. */
@@ -73,10 +77,18 @@ class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("
     fun noteBody(id: String): String? = (notes[id]?.body?.get("text") as? JsonObject)?.str("body")
     fun spaceNamed(name: String) = spaces.values.first { it.getValue("name").jsonPrimitive.content == name }.getValue("id").jsonPrimitive.content
 
-    /** A task written on the account by another client, as the web would: a new revision. */
-    fun putTask(id: String, space: String, data: JsonObject, parent: String? = null, note: String? = null, at: Instant = clock.instant()) {
+    /** A task written on the account by another client, as the web would: a new revision. [by]: the membership of who did, this account's own when not said. */
+    fun putTask(id: String, space: String, data: JsonObject, parent: String? = null, note: String? = null, at: Instant = clock.instant(), by: String? = null) {
         val r = ++revision
-        tasks[id] = Rec(taskBody(id, space, null, note, parent, at, data, r), r, at)
+        tasks[id] = Rec(taskBody(id, space, null, note, parent, at, data, r, by ?: membership(space)), r, at)
+    }
+
+    /** The header of a note changed on the account by another client: a new revision, its text as it was. */
+    fun putHeader(id: String, data: JsonObject) {
+        val n = notes.getValue(id)
+        n.revision = ++revision
+        n.updatedAt = clock.instant()
+        n.body = JsonObject(n.body + mapOf("data" to data, "revision" to JsonPrimitive(n.revision), "updated_at" to JsonPrimitive(n.updatedAt.toString())))
     }
 
     /** A task deleted on the account by another client. */
@@ -93,6 +105,7 @@ class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("
                 put("push_project_id", "")
                 put("sync", buildJsonObject {
                     put("protocol", 2); put("kinds", JsonArray(kinds.map(::JsonPrimitive))); put("sharing", true); put("versions", true); put("blobs", blobs)
+                    if (ifUnchanged) put("if_unchanged", true)
                 })
             }.toString())
             path == "/v1/spaces" && request.method == "GET" -> HttpResponse(200, JsonArray(spaces.values.map(::spaceOut)).toString())
@@ -115,10 +128,11 @@ class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("
         ))
     }
 
-    private fun taskBody(id: String, space: String, project: String?, note: String?, parent: String?, at: Instant, data: JsonElement, revision: Long = 0) = buildJsonObject {
+    private fun taskBody(id: String, space: String, project: String?, note: String?, parent: String?, at: Instant, data: JsonElement, revision: Long = 0,
+        by: String = membership(space)) = buildJsonObject {
         put("id", id); put("space_id", space); put("project_id", project?.let(::JsonPrimitive) ?: JsonNull)
         put("note_id", note?.let(::JsonPrimitive) ?: JsonNull); put("parent_id", parent?.let(::JsonPrimitive) ?: JsonNull)
-        put("updated_at", at.toString()); put("revision", revision); put("updated_by", JsonNull); put("data", data)
+        put("updated_at", at.toString()); put("revision", revision); put("updated_by", by); put("data", data)
     }
 
     /** The server repairs a link: emptied, a new revision, the same updated_at. */
@@ -129,9 +143,14 @@ class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("
 
     private fun wins(old: Rec?, base: Long, at: Instant) = old == null || base == old.revision || at.isAfter(old.updatedAt)
 
+    /** Whether [write] asks for what it was made from, and that isn't what is there ([current]). */
+    private fun held(write: JsonObject, current: Long) =
+        write["if_unchanged"]?.jsonPrimitive?.boolean == true && write.getValue("base_revision").jsonPrimitive.long != current
+
     private fun sync(body: JsonObject): HttpResponse {
         syncs += body
         if (list(body, "tasks").isNotEmpty() && "task" !in kinds) return HttpResponse(400, """{"error":{"code":"invalid_input","message":"tasks"}}""")
+        if (!ifUnchanged && "if_unchanged" in body.toString()) return HttpResponse(400, """{"error":{"code":"invalid_input","message":"if_unchanged"}}""")
         val since = body.getValue("since").jsonPrimitive.long
         val outcomes = mutableListOf<JsonObject>()
         list(body, "spaces").forEach { s -> if (spaces[s.str("id")!!] == null) revision++; spaces[s.str("id")!!] = s }
@@ -156,9 +175,12 @@ class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("
             val textAt = text?.str("updated_at")?.let(Instant::parse)
             val seen = text != null && old != null && text.getValue("base_revision").jsonPrimitive.long == old.textRevision
             val newText = text != null && words(text) != words(oldText)
-            val textWins = newText && (old == null || seen || textAt!!.isAfter(old.textAt))
-            val headerWins = wins(old, n.getValue("base_revision").jsonPrimitive.long, at)
-            if (newText && old != null && !seen) versions.getOrPut(id) { mutableListOf() } += (if (textWins) oldText else text)!!.str("body")!!
+            val textHeld = newText && old != null && held(text!!, old.textRevision)
+            val textWins = newText && !textHeld && (old == null || seen || textAt!!.isAfter(old.textAt))
+            val sameHeader = old != null && listOf("space_id", "project_id", "data").all { n[it] == old.body[it] }
+            val headerHeld = old != null && !sameHeader && held(n, old.revision)
+            val headerWins = !headerHeld && wins(old, n.getValue("base_revision").jsonPrimitive.long, at)
+            if (newText && old != null && !seen && !textHeld) versions.getOrPut(id) { mutableListOf() } += (if (textWins) oldText else text)!!.str("body")!!
             if (headerWins || textWins) {
                 val r = old ?: Rec(n, 0, at).also { notes[id] = it }
                 r.revision = ++revision
@@ -179,7 +201,7 @@ class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("
             val missing = (text?.get("blobs") as? JsonArray).orEmpty().map { it.jsonObject.str("file")!!.substringBefore('.') }
                 .filter { it !in uploaded[n.str("space_id")].orEmpty() }
             outcomes += buildJsonObject {
-                put("kind", "note"); put("id", id); put("code", "settled"); put("note", if (newText && !textWins) notes.getValue(id).body else JsonObject(notes.getValue(id).body - "text"))
+                put("kind", "note"); put("id", id); put("code", if (headerHeld || textHeld) "conflict" else "settled"); put("note", if (newText && !textWins) notes.getValue(id).body else JsonObject(notes.getValue(id).body - "text"))
                 if (missing.isNotEmpty()) put("missing_blobs", JsonArray(missing.map(::JsonPrimitive)))
             }
         }
@@ -197,6 +219,15 @@ class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("
             }
             val at = Instant.parse(t.str("updated_at"))
             val old = tasks[id]
+            val same = old != null && listOf("space_id", "project_id", "note_id", "parent_id", "data").all { t[it] == old.body[it] }
+            val deleted = gone.lastOrNull { it.kind == "task" && it.id == id }?.takeIf { old == null }
+            if (!same && (old != null || deleted != null) && held(t, old?.revision ?: deleted!!.revision)) {
+                outcomes += buildJsonObject {
+                    put("kind", "task"); put("id", id); put("code", "conflict")
+                    if (old != null) put("task", old.body) else put("deleted", goneOut(deleted!!))
+                }
+                return@forEach
+            }
             if (wins(old, t.getValue("base_revision").jsonPrimitive.long, at)) {
                 val space = t.str("space_id")!!
                 val note = t.str("note_id")?.takeIf { notes[it]?.body?.str("space_id") == space }
@@ -213,6 +244,10 @@ class ContentServer(private val clock: Clock, var kinds: List<String> = listOf("
             val kind = d.str("kind") ?: "project"
             val id = d.str("id")!!
             val store = when (kind) { "note" -> notes; "task" -> tasks; else -> projects }
+            store[id]?.takeIf { kind == "task" && held(d, it.revision) }?.let {
+                outcomes += buildJsonObject { put("kind", kind); put("id", id); put("code", "conflict"); put(kind, it.body) }
+                return@forEach
+            }
             val old = store.remove(id)
             if (old == null) {
                 outcomes += buildJsonObject { put("kind", kind); put("id", id); put("code", "settled") }

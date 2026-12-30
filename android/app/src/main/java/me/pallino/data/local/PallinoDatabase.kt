@@ -32,8 +32,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     // 14: the tasks on the account (task_sync) and when a task last changed (tasks.updated_at); 15: the pictures of the
     // notes in the spaces on the account (blob_sync); 16: the icon of a project (projects.icon); 17: the notes of the
     // types that went, lists and bookmarks, are notes (notes.type, the same column: NotesOfOldTypes); 18: the text a
-    // note's was changed from, while it waits to go to the account (note_sync.text_base)
-    version = 18,
+    // note's was changed from, while it waits to go to the account (note_sync.text_base); 19: where the account had a note or a task
+    // at the revision known here (note_sync.base_links, task_sync.base_links: LinksOnTheAccount)
+    version = 19,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
@@ -43,6 +44,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15),
         AutoMigration(from = 15, to = 16, spec = PallinoDatabase.SuggestProjectIcons::class),
         AutoMigration(from = 16, to = 17, spec = PallinoDatabase.NotesOfOldTypes::class), AutoMigration(from = 17, to = 18),
+        AutoMigration(from = 18, to = 19, spec = PallinoDatabase.LinksOnTheAccount::class),
     ],
 )
 abstract class PallinoDatabase : RoomDatabase() {
@@ -63,6 +65,26 @@ abstract class PallinoDatabase : RoomDatabase() {
                 buildList { while (c.moveToNext()) ProjectIconKeys.suggest(c.getString(1))?.let { add(c.getString(0) to it) } }
             }
             icons.forEach { (id, icon) -> db.execSQL("UPDATE projects SET icon = ? WHERE id = ?", arrayOf<Any>(icon, id)) }
+        }
+    }
+
+    /**
+     * 18 → 19: where the account has each note and task that waits for nothing is where it is here. One that waits was
+     * moved, perhaps: from where isn't known.
+     */
+    class LinksOnTheAccount : AutoMigrationSpec {
+        override fun onPostMigrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "UPDATE note_sync SET base_links = (SELECT s.remote_id || ' ' || COALESCE(p.remote_id, '') FROM notes n " +
+                    "JOIN space_sync s ON s.space_id = n.space_id LEFT JOIN project_sync p ON p.project_id = n.project_id " +
+                    "WHERE n.id = note_sync.note_id) WHERE pending = 0 AND deleted_at IS NULL AND base_revision > 0",
+            )
+            db.execSQL(
+                "UPDATE task_sync SET base_links = (SELECT s.remote_id || ' ' || COALESCE(p.remote_id, '') || ' ' || " +
+                    "COALESCE(t.note_id, '') || ' ' || COALESCE(t.parent_id, '') FROM tasks t " +
+                    "JOIN space_sync s ON s.space_id = t.space_id LEFT JOIN project_sync p ON p.project_id = t.project_id " +
+                    "WHERE t.id = task_sync.task_id) WHERE pending = 0 AND deleted_at IS NULL AND base_revision > 0",
+            )
         }
     }
 

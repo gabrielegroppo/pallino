@@ -27,7 +27,9 @@ internal data class NoteBlob(val file: String, val width: Int = 0, val height: I
  * A note's text as it goes: title and body, when they last changed here, the text revision they were changed from, and
  * the pictures it shows.
  */
-internal data class NoteText(val title: String, val body: String, val updatedAt: String, val baseRevision: Long, val blobs: List<NoteBlob> = emptyList())
+internal data class NoteText(val title: String, val body: String, val updatedAt: String, val baseRevision: Long, val blobs: List<NoteBlob> = emptyList(),
+    /** See [TaskWrite.ifUnchanged]: of the text alone. */
+    val ifUnchanged: Boolean = false)
 
 /**
  * A note here, created or changed since the account last had it: its envelope (ids on the account), its header
@@ -37,6 +39,8 @@ internal data class NoteText(val title: String, val body: String, val updatedAt:
 internal data class NoteWrite(
     val id: String, val spaceId: String, val projectId: String?, val updatedAt: String, val baseRevision: Long,
     val data: kotlinx.serialization.json.JsonObject, val text: NoteText?,
+    /** See [TaskWrite.ifUnchanged]: of the header alone. */
+    val ifUnchanged: Boolean = false,
 )
 
 /** A note deleted here that the account has. */
@@ -56,20 +60,26 @@ internal data class NoteDeletion(val id: String, val spaceId: String?, val delet
 /**
  * A task here, created or changed since the account last had it: its envelope (ids on the account: space, project,
  * note, parent task) and its [data] (DATA.md, `who` as it travels), with when it changed and the revision it was
- * changed from. A task is one unit on the account: the latest change of it wins whole.
+ * changed from. A task is one unit on the account.
+ *
+ * [ifUnchanged]: only on what it was made from. When somebody else changed the record since, the account keeps theirs and
+ * answers `conflict` with it, and the two are joined here; without it the latest change wins whole. Only to a server with
+ * [ServerCapabilities.ifUnchanged], which rejects the field otherwise.
  */
 internal data class TaskWrite(
     val id: String, val spaceId: String, val projectId: String?, val noteId: String?, val parentId: String?,
     val updatedAt: String, val baseRevision: Long, val data: kotlinx.serialization.json.JsonObject,
+    val ifUnchanged: Boolean = false,
 )
 
-/** A task deleted here that the account has. */
-internal data class TaskRemoval(val id: String, val deletedAt: String, val baseRevision: Long)
+/** A task deleted here that the account has. [ifUnchanged]: see [TaskWrite]. */
+internal data class TaskRemoval(val id: String, val deletedAt: String, val baseRevision: Long, val ifUnchanged: Boolean = false)
 
-/** A task as the account has it. */
+/** A task as the account has it. [updatedBy]: the membership, in its space, of who last changed it; null when not known. */
 internal data class RemoteTask(
     val id: String, val spaceId: String, val projectId: String?, val noteId: String?, val parentId: String?,
     val updatedAt: String, val revision: Long, val data: kotlinx.serialization.json.JsonObject,
+    val updatedBy: String? = null,
 )
 
 /** A task the account has as deleted; [spaceId] the space it was in (null for deletions from before protocol 2). */
