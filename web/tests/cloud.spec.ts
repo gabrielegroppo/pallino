@@ -352,3 +352,28 @@ test('an API key made in Connections does what it was allowed, is renamed, chang
 	await expect(keys.getByText('No keys yet.')).toBeVisible();
 	expect(await agent('/v1/agent/spaces')).toBe(401);
 });
+
+test('the ring around the initials: in step, without a network, with a server that does not answer', async ({ browser }) => {
+	const page = await computer(browser);
+	await startEmpty(page, 'Ada');
+	const face = page.getByRole('navigation', { name: 'Main' }).locator('.face');
+	const you = page.getByRole('navigation', { name: 'Main' }).locator('.who');
+	await expect(face).toHaveAttribute('data-cloud', 'off');
+	await register(page, unique('ring'), 'Ada');
+	await expect(face).toHaveAttribute('data-cloud', 'online');
+	await expect(you).toContainText('Synced');
+
+	await page.context().setOffline(true);
+	await expect(face).toHaveAttribute('data-cloud', 'offline');
+	await expect(you).toContainText('Offline: will sync');
+	await page.context().setOffline(false);
+	await expect(face).toHaveAttribute('data-cloud', 'online');
+
+	// there is a network, and the server is down: a change that can't go says so, and goes once it is back
+	await page.route('**/v1/**', (r) => r.abort());
+	await addTask(page, 'Waits for the server');
+	await expect(face).toHaveAttribute('data-cloud', 'trouble');
+	await expect(you).toContainText('Server unreachable');
+	await page.unroute('**/v1/**');
+	await expect(face).toHaveAttribute('data-cloud', 'online');
+});

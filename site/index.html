@@ -3,287 +3,374 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f4ed">
-  <meta name="description" content="Tasks and notes for busy lives. Pallino is made for students and workers who juggle classes, a job, a club and a home: it keeps each part in its own space and helps you find the next thing to do. Open source, offline first, on the web and on Android.">
+  <meta name="theme-color" content="#fbf8f2">
+  <meta name="description" content="Say what you have to do and Pallino turns it into tasks, each in its own space for study, work or home, with your notes next to them. Open source, works offline, on Android and the web.">
   <link rel="canonical" href="https://pallino.me/">
   <link rel="alternate" hreflang="en" href="https://pallino.me/">
   <link rel="alternate" hreflang="it" href="https://pallino.me/it/">
   <link rel="alternate" hreflang="x-default" href="https://pallino.me/">
-  <meta property="og:title" content="Pallino — Less on your mind. More room for you.">
-  <meta property="og:description" content="Tasks, notes and ideas. A small place to put everything else in order.">
+  <meta property="og:title" content="Pallino — Tasks and notes for busy days">
+  <meta property="og:description" content="Say what you have to do and Pallino turns it into tasks, each in its own space for study, work or home, with your notes next to them. Open source, works offline, on Android and the web.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://pallino.me/">
   <meta property="og:site_name" content="Pallino">
-  <title>Pallino — Less on your mind. More room for you.</title>
+  <title>Pallino — Tasks and notes for busy days</title>
   <link rel="icon" href="assets/favicon.ico" sizes="any">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tour.css">
+  <script src="header.js" defer></script>
   <script src="strings.js" defer></script>
-  <script src="script.js" defer></script>
+  <script src="home.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></symbol>
-  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8m-8 4h6"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
-  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
-  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
-  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
-  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 19h20"/></symbol>
-  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
-  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
-  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="16" r="4.5"/><path d="m11.2 12.8 8.3-8.3m-3 3 3 3m-6 0 2 2"/></symbol>
-  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="m5 3 14 9-14 9Z"/></symbol>
+  <symbol id="i-android" viewBox="0 0 24 24">
+    <path d="M7.1 8.3 5.2 5m11.7 3.3L18.8 5" stroke-width="1.25"/>
+    <path fill="currentColor" fill-rule="evenodd" stroke="none" d="M1 17.8C1.4 11.7 6.1 7.6 12 7.6s10.6 4.1 11 10.2H1ZM7 13a1 1 0 1 0 0 2 1 1 0 1 0 0-2Zm10 0a1 1 0 1 0 0 2 1 1 0 1 0 0-2Z"/>
+  </symbol>
+  <symbol id="i-github" viewBox="0 0 24 24">
+    <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.52-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.19 1.78 1.19 1.04 1.77 2.71 1.26 3.37.97.1-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.26.45-2.3 1.19-3.11-.12-.29-.51-1.47.12-3.07 0 0 .98-.31 3.19 1.19a10.96 10.96 0 0 1 5.81 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.07.74.81 1.19 1.85 1.19 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+  </symbol>
+  <symbol id="i-status" viewBox="0 0 45 14">
+    <path fill="currentColor" stroke="none" d="M0 4Q6.5-1 13 4l-6.5 8ZM15 12 25 2v10ZM33 2h2V1h4v1h2v10h-8Z"/>
+  </symbol>
 </defs></svg>
-<header class="site-header"><div class="header">
-  <a class="brand" href="#" aria-label="Pallino, back to top">
-    <img class="brand-app-icon" src="assets/app-icon.svg" alt="" width="40" height="40">
-    <img class="brand-wordmark" src="assets/wordmark.svg" alt="pallino" width="90" height="32">
-  </a>
-  <nav aria-label="Main navigation"><a href="#features">How it works</a><a href="#app">Inside the app</a><a href="#web">Every screen</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a href="docs/">Docs</a><a href="https://github.com/GabrieleGroppo/pallino">GitHub</a></nav>
-  <div class="header-actions"><a class="lang-pill" href="it/" hreflang="it" lang="it" aria-label="Italiano">IT</a><a class="button small dark" href="https://cloud.pallino.me/">Open Pallino <svg><use href="#i-share"/></svg></a></div>
-</div></header>
-<main id="main">
-<section class="hero wrap">
-  <div class="hero-copy">
-    <p class="eyebrow"><span class="status-dot"></span> FOR STUDENTS, WORKERS AND BUSY LIVES</p>
-    <h1>Less on<br>your mind.<br>More room<br>for <span class="serif">you.</span><span class="heading-dot"></span></h1>
-    <p class="lead">That passing thought. Tomorrow’s to-do.<br class="desktop-break"> The idea you can’t lose. Put it all in Pallino,<br class="desktop-break"> and get back to what matters.</p>
-    <div class="hero-actions"><a class="button dark store-link" href="https://cloud.pallino.me/"><svg><use href="#i-globe"/></svg><span><small>DESKTOP &amp; MOBILE</small>Open the web app</span><svg class="store-arrow"><use href="#i-share"/></svg></a><a class="button ghost store-link" href="https://github.com/GabrieleGroppo/pallino/releases/latest"><svg><use href="#i-download"/></svg><span><small>ANDROID · APK</small>Download</span><svg class="store-arrow"><use href="#i-share"/></svg></a><a class="text-link" href="#app">Take a look <span>↘</span></a></div>
-    <p class="hero-footnote"><span class="tiny-android">✳</span> On the web, on your computer, on Android. Works offline too. Open source.</p>
-  </div>
-  <div class="hero-stage" aria-label="Preview of the Pallino app">
-    <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-disc"></div>
-    <span class="decor star-decor">✳</span><span class="decor little-dot"></span>
-    <div class="floating-label label-top"><span class="label-tick">✓</span> One thought less.</div>
-    <div class="phone hero-phone">
-      <div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/add.webp" data-caption="New task · day, time, priority, project and duration read as you type" aria-label="Enlarge the new task screen"><img src="assets/screenshots/add.webp" alt="Pallino: a new task with day, time, priority, project and duration read as you type" width="1080" height="2424" fetchpriority="high"></button></div>
-    </div>
-    <div class="floating-label label-bottom"><svg><use href="#i-star"/></svg><span>Ideas make room.<br><b>The rest can wait.</b></span></div>
-    <span class="stage-note">A preview, many small beginnings.</span>
-  </div>
-  <a class="scroll-hint" href="#features"><span>SCROLL, THERE’S ROOM</span> ↓</a>
-</section>
-<div class="ticker" aria-hidden="true"><div class="ticker-track"><span>Ideas in their place</span><i>✳</i><span>Stress-free tasks</span><i>✳</i><span>Notes you can find</span><i>✳</i><span>A little more focus</span><i>✳</i><span>Ideas in their place</span><i>✳</i><span>Stress-free tasks</span><i>✳</i><span>Notes you can find</span><i>✳</i><span>A little more focus</span><i>✳</i></div></div>
-<section id="features" class="section wrap">
-  <div class="section-heading reveal">
-    <div>
-      <p class="eyebrow">FROM YOUR HEAD TO THE RIGHT PLACE</p>
-      <h2>Life is already full.<br>Organising it can be <span class="serif">simple.</span></h2>
-      <p>Write the way you think. Collect what you need.<br>Pallino keeps the pieces together, lightly.</p>
-    </div>
-    <div class="color-picker" aria-label="Choose the space colour">
-      <span class="picker-label">SPACE: <b class="space-name-label">University</b></span>
-      <div class="swatch-group" role="group" aria-label="Space colours">
-        <button type="button" class="swatch blue active" data-space="blue" aria-label="University space (Blue)" aria-pressed="true"></button>
-        <button type="button" class="swatch orange" data-space="orange" aria-label="Personal space (Orange)" aria-pressed="false"></button>
-        <button type="button" class="swatch pink" data-space="pink" aria-label="Rotaract space (Magenta)" aria-pressed="false"></button>
-        <button type="button" class="swatch green" data-space="green" aria-label="Projects space (Green)" aria-pressed="false"></button>
-        <button type="button" class="swatch purple" data-space="purple" aria-label="Ideas space (Purple)" aria-pressed="false"></button>
-      </div>
-    </div>
-  </div>
-  <div class="feature-grid">
-    <article class="feature-card capture-card reveal">
-      <div class="card-meta"><span>01 / CAPTURE</span><svg><use href="#i-arrow"/></svg></div>
-      <h3>You write.<br>It understands.</h3>
-      <p>Days, times, deadlines, priorities and projects: one sentence is enough, in English or Italian.</p>
-      <div class="app-block capture-block">
-        <div class="capture-block-bar">
-          <span class="space-selector-pill"><span class="space-name-label">University</span><svg><use href="#i-chevron"/></svg></span>
 
-        </div>
-        <div class="sentence-demo">
-          <span><span class="space-task-label">Send the draft</span> <em>tomorrow</em><br><em>at 10:00</em> <strong>!!</strong> <b class="space-proj-label">#Thesis</b></span>
-        </div>
-        <div class="demo-chips">
-          <span><svg><use href="#i-check"/></svg>Tomorrow · 10:00</span>
-          <span><svg><use href="#i-check"/></svg>!! High</span>
-          <span><svg><use href="#i-check"/></svg><i class="space-proj-chip">#Thesis</i></span>
-        </div>
-      </div>
-      <span class="card-caption">Tap a colour above to switch space.</span>
-    </article>
-    <article class="feature-card notes-card reveal">
-      <div class="card-meta"><span>02 / COLLECT</span><svg><use href="#i-note"/></svg></div>
-      <h3>Every idea<br>deserves a place.</h3>
-      <p>Markdown notes, checklists and projects. From a stray thought to the next step, in the colours of your spaces.</p>
-      <div class="app-block note-card-demo">
-        <div class="note-card-head">
-          <b>Thesis ideas</b>
-        </div>
-        <ul class="note-card-list">
-          <li>Federated learning on edge devices</li>
-          <li>Privacy budget <strong>trade-offs</strong></li>
-        </ul>
-        <div class="note-card-todo"><span class="todo-box"></span> Ask Prof. Rossi about datasets</div>
-        <div class="note-card-tags"><span class="space-proj-label">#Thesis</span></div>
-        <div class="note-card-space"><i class="space-dot"></i> <span class="space-name-label">University</span></div>
-      </div>
-      <span class="card-caption">Plain Markdown, written where you read it.</span>
-    </article>
-    <article class="feature-card focus-card reveal">
-      <div class="card-meta"><span>03 / BREATHE</span><svg><use href="#i-star"/></svg></div>
-      <h3>One thing<br>at a time.</h3>
-      <p>Pull the list down, and only what is urgent, late or for today is left.</p>
-      <div class="app-block focus-surface">
-        <span class="focus-label"><b>Focus</b> Only what can’t wait</span>
-        <button type="button" class="demo-task" aria-pressed="false">
-          <span class="task-rank">1</span>
-          <span class="check-circle"><svg><use href="#i-check"/></svg></span>
-          <span class="demo-task-body">
-            <span class="demo-task-title">Submit Machine Learning assignment</span>
-            <span class="reason-pills">
-              <em class="reason-space"><i class="space-dot"></i> <span class="space-name-label">University</span></em>
-              <span>!!! Urgent</span>
-              <span>Today 9:00 PM</span>
-            </span>
-          </span>
-        </button>
-        <div class="focus-later"><b>5 more</b> <span>can wait.</span></div>
-      </div>
-      <span class="card-caption">Tap the task to complete it ↑</span>
-    </article>
-  </div>
-</section>
-<section id="app" class="app-section">
-  <div class="wrap">
-    <div class="app-section-top reveal"><div><p class="eyebrow">BEAUTIFUL TO LOOK AT. EASY TO LIVE WITH.</p><h2>Step into your<br>little <span class="serif">world.</span></h2></div><p>Everything has its space.<br>And every space has your colour.</p></div>
-    <div class="showcase-tabs" role="tablist" aria-label="Explore the app’s features">
-      <button id="tab-capture" role="tab" aria-selected="true" aria-controls="showcase-panel" data-screen="capture" tabindex="0">01 <span>Write</span></button>
-      <button id="tab-tasks" role="tab" aria-selected="false" aria-controls="showcase-panel" data-screen="tasks" tabindex="-1">02 <span>Tasks</span></button>
-      <button id="tab-notes" role="tab" aria-selected="false" aria-controls="showcase-panel" data-screen="notes" tabindex="-1">03 <span>Notes</span></button>
-      <button id="tab-focus" role="tab" aria-selected="false" aria-controls="showcase-panel" data-screen="focus" tabindex="-1">04 <span>Focus</span></button>
+<header class="site-header">
+  <div class="header wrap">
+    <a class="brand" href="#" aria-label="Pallino, back to top">
+      <img class="brand-app-icon" src="assets/app-icon.svg" alt="" width="40" height="40">
+      <img class="brand-wordmark" src="assets/wordmark.svg" alt="pallino" width="90" height="32">
+    </a>
+    <button class="menu-toggle" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menu">
+      <span></span><span></span>
+    </button>
+    <nav id="nav" aria-label="Main navigation">
+      <a href="#rambler">Rambler</a>
+      <a href="#spaces">Spaces</a>
+      <a href="#assistant">AI assistants</a>
+      <a href="skills/">Skills</a>
+      <a href="docs/">Guide <svg aria-hidden="true"><use href="#i-share"/></svg></a>
+      <a href="#faq">FAQ</a>
+      <a class="mobile-github" href="https://github.com/GabrieleGroppo/pallino">GitHub <svg aria-hidden="true"><use href="#i-share"/></svg></a>
+    </nav>
+    <div class="header-actions">
+      <a class="github" href="https://github.com/GabrieleGroppo/pallino" aria-label="Pallino on GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+      <a class="language" href="it/" hreflang="it" lang="it" aria-label="Italiano"><svg aria-hidden="true"><use href="#i-globe"/></svg> IT</a>
+      <a class="button small dark" href="https://cloud.pallino.me/">Open Pallino <svg aria-hidden="true"><use href="#i-share"/></svg></a>
     </div>
-    <div id="showcase-panel" class="showcase" role="tabpanel" aria-labelledby="tab-capture" tabindex="0">
-      <div class="showcase-copy">
-        <span class="showcase-number" aria-hidden="true">01 / Write</span>
-        <h3 id="showcase-title">A thought?<br>Catch it on the fly.</h3>
-        <p id="showcase-description">Press + and write it, or tap the chips: date, time, priority, project, person, reminder. The sheet stays open for the next one.</p>
-        <ul id="showcase-points">
-          <li>Reads days, times, deadlines and duration as you write</li>
-          <li>Projects (#), people (@) and reminders (;) in a single sentence</li>
-          <li>No symbol to learn: every chip writes it for you</li>
-        </ul>
-        <div class="color-picker" aria-label="Choose the space colour">
-          <span class="picker-label">SPACE COLOUR · <b class="space-name-label">University</b></span>
-          <div class="swatch-group" role="group" aria-label="Space colours">
-            <button type="button" class="swatch blue active" data-space="blue" aria-label="University space (Blue)" aria-pressed="true"></button>
-            <button type="button" class="swatch orange" data-space="orange" aria-label="Personal space (Orange)" aria-pressed="false"></button>
-            <button type="button" class="swatch pink" data-space="pink" aria-label="Rotaract space (Magenta)" aria-pressed="false"></button>
-            <button type="button" class="swatch green" data-space="green" aria-label="Projects space (Green)" aria-pressed="false"></button>
-            <button type="button" class="swatch purple" data-space="purple" aria-label="Ideas space (Purple)" aria-pressed="false"></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="headline">
+    <div class="hero-intro">
+      <img class="study" src="assets/study.svg" alt="" width="270" height="245">
+      <img class="paper-plane" src="assets/paper-plane.svg" alt="" width="300" height="235">
+      <h1 id="headline">Tasks and notes<br>for <em><span>busy days.</span></em></h1>
+      <p>Study, work, home and everything else each get a space of their own. You open one list and see what there is to do today.</p>
+      <div class="app-actions">
+        <a class="button dark" href="https://cloud.pallino.me/">Open the web app <svg aria-hidden="true"><use href="#i-share"/></svg></a>
+        <a class="button ghost" href="https://github.com/GabrieleGroppo/pallino/releases/latest"><svg aria-hidden="true"><use href="#i-android"/></svg> Download for Android</a>
+      </div>
+    </div>
+    <div class="hero-preview">
+      <div class="desktop">
+        <div class="desktop-bar" aria-hidden="true">
+          <span class="lights"></span>
+          <svg aria-hidden="true"><use href="#i-lock"/></svg> cloud.pallino.me
+        </div>
+        <button class="screenshot-open" type="button" data-image="assets/screenshots/web-tasks-en.webp" data-caption="Pallino on the web, with a task open next to the list" aria-label="Enlarge · Pallino on the web, with a task open next to the list">
+          <img src="assets/screenshots/web-tasks-en.webp" alt="Pallino on the web, with a task open next to the list" width="2200" height="1375" fetchpriority="high">
+        </button>
+      </div>
+      <div class="pixel">
+        <div class="pixel-display">
+          <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
+          <button class="screenshot-open" type="button" data-image="assets/screenshots/android-tasks-en.webp" data-caption="On Android, tasks from every space grouped by day" aria-label="Enlarge · On Android, tasks from every space grouped by day">
+            <img src="assets/screenshots/android-tasks-en.webp" alt="On Android, tasks from every space grouped by day" width="1080" height="2400" fetchpriority="high">
+          </button>
+          <span class="pixel-home" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tinted" id="rambler" aria-labelledby="rambler-heading">
+    <div class="feature wrap">
+      <div class="feature-text">
+        <h2 id="rambler-heading">Say it<br><em>as it comes.</em></h2>
+        <p>Rambler listens while you think out loud. Each thing to do becomes a card, with the day, the person and the right space. Say “Thursday, no wait, Friday” and the card corrects itself.</p>
+        <p>When you’re done, you look them over and add them all at once.</p>
+        <p class="feature-note">On Android, with your own Google AI Studio or Mistral key. Without a key Rambler works in a simpler way, with one task for each sentence.</p>
+      </div>
+      <div class="feature-phone rambler-screen">
+        <div class="pixel">
+          <div class="pixel-display">
+            <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
+            <video width="648" height="1532" poster="assets/screenshots/rambler-en.webp" preload="none" muted playsinline controls aria-label="Rambler at work: four cards appear while someone speaks, from the chapter to send to the advisor to the gym on Mondays. The deadline of the gas bill moves from Thursday to Friday.">
+              <source src="assets/screenshots/rambler-en.mp4" type="video/mp4">
+            </video>
+            <span class="pixel-home" aria-hidden="true"></span>
+          </div>
+        </div>
+        <button class="video-toggle" type="button" data-play="Watch" data-pause="Pause" data-again="Watch again" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M8 5v14l11-7Z"/><path class="pause" d="M8 5v14M16 5v14"/></svg><span>Watch</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="day-tour wrap" id="spaces" aria-labelledby="day-heading">
+    <div class="day-intro">
+      <h2 id="day-heading">One day,<br><em>three spaces.</em></h2>
+      <p>The thesis, the plumber and the club dinner all land on the same Wednesday. In Pallino every part of your life has its own space, with a colour, its projects and its notes. Today’s list brings it all together.</p>
+      <p>You can share a space, too. The other members are in Rotaract, where you split the work between you, while only you can see the thesis.</p>
+      <p class="day-hint">Pick a space and check off a task.
+        <svg viewBox="0 0 68 28" aria-hidden="true"><path d="M2 5Q30 34 64 6M49 5l16 0-5 15"/></svg>
+      </p>
+    </div>
+    <div class="day-sheet">
+      <svg class="svg-library" aria-hidden="true"><defs>
+        <path id="space-0" d="M9.66 2.07A3.48 3.48 0 0 1 14.34 2.07A3.48 3.48 0 0 0 16.81 2.97A3.48 3.48 0 0 1 20.39 5.97A3.48 3.48 0 0 0 21.71 8.25A3.48 3.48 0 0 1 22.52 12.86A3.48 3.48 0 0 0 22.06 15.45A3.48 3.48 0 0 1 19.72 19.49A3.48 3.48 0 0 0 17.71 21.19A3.48 3.48 0 0 1 13.32 22.78A3.48 3.48 0 0 0 10.68 22.78A3.48 3.48 0 0 1 6.29 21.19A3.48 3.48 0 0 0 4.28 19.49A3.48 3.48 0 0 1 1.94 15.45A3.48 3.48 0 0 0 1.48 12.86A3.48 3.48 0 0 1 2.29 8.25A3.48 3.48 0 0 0 3.61 5.97A3.48 3.48 0 0 1 7.19 2.97A3.48 3.48 0 0 0 9.66 2.07Z"/>
+        <path id="space-1" d="M7.09 4.26A5.33 5.33 0 0 1 16.91 4.26A5.33 5.33 0 0 0 19.74 7.09A5.33 5.33 0 0 1 19.74 16.91A5.33 5.33 0 0 0 16.91 19.74A5.33 5.33 0 0 1 7.09 19.74A5.33 5.33 0 0 0 4.26 16.91A5.33 5.33 0 0 1 4.26 7.09A5.33 5.33 0 0 0 7.09 4.26Z"/>
+        <path id="space-2" d="M21.88 10.44L23.83 10.76L23.83 13.24L21.88 13.56L21.34 15.58L22.87 16.84L21.63 18.99L19.77 18.29L18.29 19.77L18.99 21.63L16.84 22.87L15.58 21.34L13.56 21.88L13.24 23.83L10.76 23.83L10.44 21.88L8.42 21.34L7.16 22.87L5.01 21.63L5.71 19.77L4.23 18.29L2.37 18.99L1.13 16.84L2.66 15.58L2.12 13.56L0.17 13.24L0.17 10.76L2.12 10.44L2.66 8.42L1.13 7.16L2.37 5.01L4.23 5.71L5.71 4.23L5.01 2.37L7.16 1.13L8.42 2.66L10.44 2.12L10.76 0.17L13.24 0.17L13.56 2.12L15.58 2.66L16.84 1.13L18.99 2.37L18.29 4.23L19.77 5.71L21.63 5.01L22.87 7.16L21.34 8.42L21.88 10.44Z"/>
+      </defs></svg>
+      <div class="day-header">
+        <h3>Today</h3>
+        <output class="day-count" aria-live="polite">1 of 5 done</output>
+      </div>
+      <div class="space-filter" role="group" aria-label="Filter by space">
+        <button data-space="all" aria-pressed="true">All</button>
+        <button data-space="0" aria-pressed="false"><svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-0"/></svg>University</button>
+        <button data-space="1" aria-pressed="false"><svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-1"/></svg>Personal</button>
+        <button data-space="2" aria-pressed="false"><svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-2"/></svg>Rotaract</button>
+      </div>
+      <div class="day-list">
+        <button class="day-task" data-space="0" aria-pressed="false" aria-label="University · Send chapter three · 09:00">
+          <svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-0"/><path d="M7 12l3.5 3.5L17 9"/></svg>
+          <span>Send chapter three</span><time>09:00</time>
+        </button>
+        <button class="day-task" data-space="1" aria-pressed="true" aria-label="Personal · Call the plumber · 11:30">
+          <svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-1"/><path d="M7 12l3.5 3.5L17 9"/></svg>
+          <span>Call the plumber</span><time>11:30</time>
+        </button>
+        <button class="day-task" data-space="2" aria-pressed="false" aria-label="Rotaract · Book the room for dinner · 15:00">
+          <svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-2"/><path d="M7 12l3.5 3.5L17 9"/></svg>
+          <span>Book the room for dinner</span><time>15:00</time>
+        </button>
+        <button class="day-task" data-space="0" aria-pressed="false" aria-label="University · Return the library books · 16:30">
+          <svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-0"/><path d="M7 12l3.5 3.5L17 9"/></svg>
+          <span>Return the library books</span><time>16:30</time>
+        </button>
+        <button class="day-task" data-space="1" aria-pressed="false" aria-label="Personal · Pick up a parcel · 18:00">
+          <svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-1"/><path d="M7 12l3.5 3.5L17 9"/></svg>
+          <span>Pick up a parcel</span><time>18:00</time>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature feature-reversed wrap" id="timeline" aria-labelledby="timeline-heading">
+    <div class="feature-text">
+      <h2 id="timeline-heading">The same day,<br><em>hour by hour.</em></h2>
+      <p>One tap turns the list into Timeline. Each task sits at its time, as long as it takes, next to what’s on your calendar. In between, you see how much time you have left.</p>
+      <p>If something slips, hold the task and drag it to another time. Where two things overlap the line is striped, so you notice before it’s too late.</p>
+      <p class="feature-note">On Android. You choose which of the phone’s calendars to show, in your Profile.</p>
+    </div>
+    <div class="feature-phone timeline-screen">
+      <div class="pixel">
+        <div class="pixel-display">
+          <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
+          <button class="screenshot-open" type="button" data-image="assets/screenshots/android-timeline-en.webp" data-caption="Timeline on Android, with Wednesday’s tasks and events at their times" aria-label="Enlarge · Timeline on Android, with Wednesday’s tasks and events at their times">
+            <img src="assets/screenshots/android-timeline-en.webp" alt="Timeline on Android, with Wednesday’s tasks and events at their times" width="1080" height="2400" loading="lazy">
+          </button>
+          <span class="pixel-home" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature wrap" id="focus" aria-labelledby="focus-heading">
+    <div class="feature-text">
+      <h2 id="focus-heading">So, where<br><em>do I start?</em></h2>
+      <p>Pull the list down and you’re in Focus. Only what can’t wait is left, with the most important thing on top.</p>
+      <p>You’re the one who says what’s important. In each space, write a line or two about these weeks, in your own words, and Focus takes it into account.</p>
+      <div class="space-words">
+        <figure data-space="0">
+          <figcaption><svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-0"/></svg>University</figcaption>
+          <blockquote>The thesis comes first. The reading group can wait.</blockquote>
+        </figure>
+        <figure data-space="2">
+          <figcaption><svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-2"/></svg>Rotaract</figcaption>
+          <blockquote>This month the charity dinner matters most.</blockquote>
+        </figure>
+      </div>
+    </div>
+    <div class="feature-phone focus-screen">
+      <div class="pixel">
+        <div class="pixel-display">
+          <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
+          <button class="screenshot-open" type="button" data-image="assets/screenshots/android-focus-en.webp" data-caption="Focus on Android, with the four things that can’t wait" aria-label="Enlarge · Focus on Android, with the four things that can’t wait">
+            <img src="assets/screenshots/android-focus-en.webp" alt="Focus on Android, with the four things that can’t wait" width="1080" height="2400" loading="lazy">
+          </button>
+          <span class="pixel-home" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tinted notes-tour" id="notes" aria-labelledby="notes-heading">
+    <div class="wrap">
+      <h2 id="notes-heading">Your notes, <em>right beside.</em></h2>
+      <p>The outline of chapter 3 sits in the same project as the task to finish it, and each one opens the other. Write in Markdown and see it take shape as you type. With Pallino Cloud you can start on your phone and carry on at your desk.</p>
+      <div class="web-pair">
+        <div class="web-window">
+          <div class="web-bar" aria-hidden="true">
+            <i></i><i></i><i></i><span><svg><use href="#i-lock"/></svg>cloud.pallino.me</span>
+          </div>
+          <button class="screenshot-open" type="button" data-image="assets/screenshots/web-note-en.webp" data-caption="On the web, the note about chapter 3 with what’s left to fix" aria-label="Enlarge · On the web, the note about chapter 3 with what’s left to fix">
+            <img src="assets/screenshots/web-note-en.webp" alt="On the web, the note about chapter 3 with what’s left to fix" width="2200" height="1375" loading="lazy">
+          </button>
+        </div>
+        <div class="pixel notes-screen">
+          <div class="pixel-display">
+            <div class="pixel-status" aria-hidden="true">9:41<svg><use href="#i-status"/></svg></div>
+            <button class="screenshot-open" type="button" data-image="assets/screenshots/android-notes-en.webp" data-caption="On Android, the thesis notes in the University space" aria-label="Enlarge · On Android, the thesis notes in the University space">
+              <img src="assets/screenshots/android-notes-en.webp" alt="On Android, the thesis notes in the University space" width="1080" height="2400" loading="lazy">
+            </button>
+            <span class="pixel-home" aria-hidden="true"></span>
           </div>
         </div>
       </div>
-      <div class="showcase-device"><div class="showcase-ring"></div><span class="showcase-spark" aria-hidden="true">✳</span><div class="phone showcase-phone"><div class="phone-screen"><div id="dynamic-screen"><button class="screenshot-open" data-image="assets/screenshots/add.webp" data-caption="New task · day, time, priority, project and duration read as you type" aria-label="Enlarge: New task · day, time, priority, project and duration read as you type"><img src="assets/screenshots/add.webp" alt="New task · day, time, priority, project and duration read as you type. Screenshot of the Pallino app." width="1080" height="2424"></button></div></div></div><span class="device-annotation">small things, done well. <span>↗</span></span></div>
     </div>
-    <p class="preview-note">Screens of Pallino 0.31 for Android, Pallino theme, with demo data. Tap an image to enlarge it.</p>
-  </div>
-</section>
-<section id="web" class="web-section wrap section">
-  <div class="gallery-heading reveal"><div><p class="eyebrow">ON EVERY SCREEN.</p><h2>Same little world.<br>A bigger <span class="serif">window.</span></h2></div><p>Pallino is a web app too.<br>Open it, install it, and it works offline.</p></div>
-  <div class="showcase-tabs web-tabs" role="tablist" aria-label="Explore the web app">
-      <button id="web-tab-tasks" role="tab" aria-selected="true" aria-controls="web-panel" data-web-screen="tasks" tabindex="0"><span>Tasks</span></button>
-      <button id="web-tab-board" role="tab" aria-selected="false" aria-controls="web-panel" data-web-screen="board" tabindex="-1"><span>Board</span></button>
-      <button id="web-tab-add" role="tab" aria-selected="false" aria-controls="web-panel" data-web-screen="add" tabindex="-1"><span>Add</span></button>
-      <button id="web-tab-notes" role="tab" aria-selected="false" aria-controls="web-panel" data-web-screen="notes" tabindex="-1"><span>Notes</span></button>
-      <button id="web-tab-note" role="tab" aria-selected="false" aria-controls="web-panel" data-web-screen="note" tabindex="-1"><span>Note</span></button>
-      <button id="web-tab-spaces" role="tab" aria-selected="false" aria-controls="web-panel" data-web-screen="spaces" tabindex="-1"><span>Spaces</span></button>
-      <button id="web-tab-dark" role="tab" aria-selected="false" aria-controls="web-panel" data-web-screen="dark" tabindex="-1"><span>Dark</span></button>
-  </div>
-  <div id="web-panel" class="web-panel reveal" role="tabpanel" aria-labelledby="web-tab-tasks" tabindex="0">
-    <div class="web-stage">
-      <div class="browser"><div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span><svg><use href="#i-lock"/></svg>cloud.pallino.me</span></div><div class="browser-screen" id="web-screen"></div></div>
-      <div class="phone web-phone"><div class="phone-screen"><div id="web-phone-screen"></div></div></div>
+  </section>
+
+  <section class="feature wrap" id="assistant" aria-labelledby="assistant-heading">
+    <div class="feature-text">
+      <h2 id="assistant-heading">Let your assistant<br><em>lend a hand.</em></h2>
+      <p>Claude, or another AI assistant that uses MCP, can work with your tasks and notes. Ask what’s on this week, or have it move a task or write up a note.</p>
+      <p>You decide how far it goes. Make a key and choose, space by space, what it can read and what it can change. If you leave a space out, it never sees it.</p>
+      <p>It can work while you’re away, too. Every morning it reads your mail and leaves you the tasks, or it reminds you of this week’s free game.</p>
+      <a class="guide" href="skills/">Skills ready to use <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <p class="feature-note">You need an account on Pallino Cloud or on a server of your own.</p>
     </div>
-    <p class="web-caption" id="web-caption"></p>
-  </div>
-  <noscript><p class="web-caption"><a class="text-link" href="https://cloud.pallino.me/">Open the web app</a></p></noscript>
-  <div class="platform-grid">
-    <article class="platform-card reveal"><span class="extra-icon"><svg><use href="#i-laptop"/></svg></span><h3>On your computer</h3><p>Spaces in the sidebar, List and Board views, notes beside their list and keyboard shortcuts. Install it from the browser’s address bar.</p><a class="button dark small" href="https://cloud.pallino.me/">Open the web app <svg><use href="#i-share"/></svg></a></article>
-    <article class="platform-card reveal"><span class="extra-icon"><svg><use href="#i-phone"/></svg></span><h3>In your phone’s browser</h3><p>The same web app, made for your thumb. Choose “Add to Home screen” and it opens like any other app.</p><a class="button dark small" href="https://cloud.pallino.me/">Open the web app <svg><use href="#i-share"/></svg></a></article>
-    <article class="platform-card reveal"><span class="extra-icon"><svg><use href="#i-play"/></svg></span><h3>The Android app</h3><p>One list and one line, with Focus and its daily review, speaking your tasks, reminders with the app closed, QR invitations and on-device AI.</p><a class="button dark small" href="https://github.com/GabrieleGroppo/pallino/releases/latest">Download the APK <svg><use href="#i-download"/></svg></a></article>
-  </div>
-</section>
-<section class="screen-gallery-section wrap section">
-  <div class="gallery-heading reveal"><div><p class="eyebrow">UP CLOSE, IT’S EVEN BETTER.</p><h2>Every detail,<br>in its <span class="serif">place.</span></h2></div><p>Pallino for Android. Tap a screen to explore it.</p></div>
-  <div class="screen-gallery">
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/projects.webp" data-caption="Divide it your way · The list of tasks divided by project" aria-label="Enlarge: Divide it your way"><img src="assets/screenshots/projects.webp" alt="Divide it your way: The list of tasks divided by project, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Divide it your way</h3><p>By day, project, priority or person: the tasks are all there, only the headings change.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/spaces.webp" data-caption="Spaces, a thumb away · The spaces open beside the line at the bottom" aria-label="Enlarge: Spaces, a thumb away"><img src="assets/screenshots/spaces.webp" alt="Spaces, a thumb away: The spaces open beside the line at the bottom, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Spaces, a thumb away</h3><p>Hold the button beside the line, slide to a space and let go. The list shows only its tasks.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/timeline.webp" data-caption="Your week, at a glance · The week and the timed tasks of today" aria-label="Enlarge: Your week, at a glance"><img src="assets/screenshots/timeline.webp" alt="Your week, at a glance: The week and the timed tasks of today, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Your week, at a glance</h3><p>A swipe to the right: the day and the week, with your tasks and the events from the phone’s calendars.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/speak.webp" data-caption="Say it all at once · Three tasks found in what was said" aria-label="Enlarge: Say it all at once"><img src="assets/screenshots/speak.webp" alt="Say it all at once: Three tasks found in what was said, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Say it all at once</h3><p>Speak your tasks in one go. Pallino finds each one and shows them to you before adding them.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/note.webp" data-caption="Written where you read it · A note with headings, lists and a checklist" aria-label="Enlarge: Written where you read it"><img src="assets/screenshots/note.webp" alt="Written where you read it: A note with headings, lists and a checklist, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Written where you read it</h3><p>Plain Markdown, drawn as you write: headings, lists, checklists and quotes. A lock keeps it from being changed.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/note-tasks.webp" data-caption="Tasks beside the note · The tasks linked to a note" aria-label="Enlarge: Tasks beside the note"><img src="assets/screenshots/note-tasks.webp" alt="Tasks beside the note: The tasks linked to a note, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Tasks beside the note</h3><p>Link tasks to a note without touching its text: tick them, add one, or open the note again from the list.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/themes.webp" data-caption="Make it yours · Theme choice in Profile and settings" aria-label="Enlarge: Make it yours"><img src="assets/screenshots/themes.webp" alt="Make it yours: Theme choice in Profile and settings, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Make it yours</h3><p>Pallino, Typewriter, Material You and Dracula, each light and dark.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/task-detail.webp" data-caption="Every task, explained · The details of a task with its subtasks" aria-label="Enlarge: Every task, explained"><img src="assets/screenshots/task-detail.webp" alt="Every task, explained: The details of a task with its subtasks, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Every task, explained</h3><p>When, reminders, project, who it is for, and why it ranks where it does.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/review.webp" data-caption="Today, in review · The review of today’s tasks" aria-label="Enlarge: Today, in review"><img src="assets/screenshots/review.webp" alt="Today, in review: The review of today’s tasks, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Today, in review</h3><p>Done, tomorrow, skip or let go: decide with a single swipe.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/filters.webp" data-caption="Keep the filters you use · The sheet of filters" aria-label="Enlarge: Keep the filters you use"><img src="assets/screenshots/filters.webp" alt="Keep the filters you use: The sheet of filters, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Keep the filters you use</h3><p>When, priority, status and person. Name the choices you use often and have them a tap away.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/search.webp" data-caption="The same line finds · Tasks found while writing on the line" aria-label="Enlarge: The same line finds"><img src="assets/screenshots/search.webp" alt="The same line finds: Tasks found while writing on the line, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>The same line finds</h3><p>What you write is looked for among tasks and notes, while you write it.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/space-invite.webp" data-caption="Better together · Invitation to a shared space, with a QR code and a link" aria-label="Enlarge: Better together"><img src="assets/screenshots/space-invite.webp" alt="Better together: Invitation to a shared space, with a QR code and a link, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Better together</h3><p>Invite someone to a space with a QR code or a link, good for one person.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/space-people.webp" data-caption="People and sharing · The projects and people of a space" aria-label="Enlarge: People and sharing"><img src="assets/screenshots/space-people.webp" alt="People and sharing: The projects and people of a space, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>People and sharing</h3><p>People to assign tasks to, and an invitation for whoever should share the space with you.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/space-prompt.webp" data-caption="A prompt for each space · A space with its colour, shape and prompt" aria-label="Enlarge: A prompt for each space"><img src="assets/screenshots/space-prompt.webp" alt="A prompt for each space: A space with its colour, shape and prompt, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>A prompt for each space</h3><p>Say what matters in a space, and Focus ranks its tasks with it. Each space has its own colour and shape.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/api-keys.webp" data-caption="Keys for your tools · A new API key with what it may do in each space" aria-label="Enlarge: Keys for your tools"><img src="assets/screenshots/api-keys.webp" alt="Keys for your tools: A new API key with what it may do in each space, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Keys for your tools</h3><p>Let a program or an MCP server act for you, only where you allow it.</p></figcaption></figure>
-    <figure class="gallery-item reveal"><div class="phone"><div class="phone-screen"><button class="screenshot-open" data-image="assets/screenshots/profile.webp" data-caption="Behind your initials · Task counts and progress for each space" aria-label="Enlarge: Behind your initials"><img src="assets/screenshots/profile.webp" alt="Behind your initials: Task counts and progress for each space, in Pallino." width="1080" height="2424" loading="lazy"><span class="image-zoom" aria-hidden="true">↗</span></button></div></div><figcaption><h3>Behind your initials</h3><p>Your tasks in numbers, how much is done in each space, and the way to settings and connections.</p></figcaption></figure>
-  </div>
-</section>
-<section class="extras-section wrap section">
-  <div class="section-heading reveal"><p class="eyebrow">THERE’S MORE, QUIETLY.</p><h2>Small details.<br>A big <span class="serif">difference.</span></h2></div>
-  <div class="extras-grid">
-    <article class="reveal"><span class="extra-icon"><svg><use href="#i-share"/></svg></span><h3>From notes to tasks</h3><p>Find the to-dos in a note, with rules or with optional AI. Choose which to create: they stay linked to it.</p></article>
-    <article class="reveal"><span class="extra-icon"><svg><use href="#i-refresh"/></svg></span><h3>Habits stick</h3><p>“Read every day.” Write it once and let recurring tasks keep the rhythm with you.</p></article>
-    <article class="reveal"><span class="extra-icon"><svg><use href="#i-search"/></svg></span><h3>Find that thought again</h3><p>Write on the line at the bottom: it looks among tasks and in the whole text of your notes.</p></article>
-    <article class="reveal"><span class="extra-icon"><svg><use href="#i-moon"/></svg></span><h3>Your way to see it</h3><p>Pallino, Typewriter, Material You or Dracula, light or dark, with the font you like for notes.</p></article>
-    <article class="reveal"><span class="extra-icon"><svg><use href="#i-people"/></svg></span><h3>Spaces to share</h3><p>Invite someone into a space: its tasks, notes and projects stay in step for everyone in it.</p></article>
-    <article class="reveal"><span class="extra-icon"><svg><use href="#i-note"/></svg></span><h3>A page for each day</h3><p>Today opens the note of the day, like a diary. Narrow the notes to it, to what is still to do, or to a project.</p></article>
-    <article class="reveal"><span class="extra-icon"><svg><use href="#i-image"/></svg></span><h3>A picture, a past</h3><p>Add photos to a note on Android, size them, and go back to its earlier texts with History.</p></article>
-    <article class="reveal"><span class="extra-icon"><svg><use href="#i-key"/></svg></span><h3>Open to your tools</h3><p>API keys for programs that act for you, such as an MCP server, with a say on each space. <a class="inline-link" href="docs/api/">Read the API docs</a>.</p></article>
-  </div>
-</section>
-<section id="privacy" class="privacy-section wrap reveal">
-  <div class="privacy-art" aria-hidden="true">
-    <div class="privacy-orbit"></div>
-    <img class="privacy-mascot" src="assets/app-icon.svg" alt="" width="148" height="148">
-    <span class="privacy-star">✳</span>
-    <span class="lock-badge"><svg><use href="#i-lock"/></svg></span>
-  </div>
-  <div>
-    <p class="eyebrow">YOUR IDEAS, CLOSE TO YOU.</p>
-    <h2>Your space.<br>Truly <span class="serif">yours.</span></h2>
-    <p>Tasks and notes live in a local database, on your phone or in your browser. Use Pallino with just a local profile, or sign in to Pallino Cloud to keep tasks, notes and spaces in step across your devices.</p>
-    <p>On Android, AI is a choice: extract tasks on your device with local models (Gemma 4 E2B or Qwen3), or use Google or Mistral in the cloud with your own key. In the cloud, the words you ask it to read go to that service. You decide.</p>
-    <div class="privacy-tags"><span>✓ Works offline</span><span>✓ On-device AI</span><span>✓ Export notes and backups</span><span>✓ Open source, AGPL v3</span></div>
-  </div>
-</section>
-<section id="faq" class="faq-section wrap section"><div class="reveal"><p class="eyebrow">JUST A FEW QUESTIONS.</p><h2>Before you <span class="serif">start.</span></h2></div><div class="faq-list reveal"><details><summary>Who is Pallino for?<span>+</span></summary><p>For anyone whose life is more than one thing: students who also work, people with a job and a volunteer role, anyone with many commitments at once. Each part of your life gets its own space. Pallino was born for its author’s own days: university, personal life and a Rotaract club, where tasks are shared with the other members.</p></details>
-<details><summary>Do I need an account to use Pallino?<span>+</span></summary><p>No. You can start with a local profile, on Android and on the web, and everything stays on that device. Pallino Cloud is optional: with an account, your tasks, notes, projects and spaces stay in step across phone and computer, and you can share a space with other people.</p></details><details><summary>Where can I use Pallino?<span>+</span></summary><p>In any modern browser at <a class="inline-link" href="https://cloud.pallino.me/">cloud.pallino.me</a>, on a computer or on a phone, and in the Android app: download the APK from <a class="inline-link" href="https://github.com/GabrieleGroppo/pallino/releases/latest">GitHub</a>, Google Play is coming soon.</p></details><details><summary>How do I install the web app?<span>+</span></summary><p>Open <a class="inline-link" href="https://cloud.pallino.me/">cloud.pallino.me</a>. In Chrome or Edge on a computer, use the install icon in the address bar. On Android, open the Chrome menu and choose “Add to Home screen”. On iPhone, tap Share in Safari and then “Add to Home Screen”.</p></details><details><summary>Is the web app the same as the Android app?<span>+</span></summary><p>They work on the same tasks, notes, projects and spaces, with Pallino Cloud. The layouts differ: Android has one list and one line, the web app has Home and folders. Focus, speaking your tasks, AI, adding pictures and reminders with the app closed are on Android. Tables, formulas and diagrams in notes are drawn by the web app; Android keeps their text as written.</p></details><details><summary>Can I write tasks in English or Italian?<span>+</span></summary><p>Yes, both. Pallino recognises expressions like “tomorrow”, “Friday at 6 pm”, “by Friday”, “every Monday” and “~1h30”, in English and in Italian. The interface is in English.</p></details><details><summary>Is AI required?<span>+</span></summary><p>No. You can manage tasks and notes, speak your tasks and extract them by rules (on Android) without any AI. For AI, on Android, you can download a local model to your phone (LiteRT-LM) or use Google or Mistral with your own key.</p></details><details><summary>I used an earlier version. What changed in 0.31?<span>+</span></summary><p>The Android app opens on one list with every task, with Timeline and notes a swipe away, in place of Home, Tasks, Search and Add. <b>#</b> now names a project (<b>&amp;</b> still works) and tags are no longer shown. Notes are simpler: tables, formulas and diagrams stay as text, and the web app still draws them. The Pomodoro is gone. What you saved, your backups and sync stay as they are. See the <a class="inline-link" href="https://github.com/GabrieleGroppo/pallino/blob/main/CHANGELOG.md">changelog</a>.</p></details><details><summary>Can I take my notes with me?<span>+</span></summary><p>Of course. You can export all notes as Markdown (`.md`) or in the `.pallino` format, and export or re-import a full `.json` backup from the Profile settings. Any note can also be printed or saved as PDF.</p></details>
-<details><summary>Is Pallino open source?<span>+</span></summary><p>Yes. The Android app, the web app and the Pallino Cloud server are free software under the GNU AGPL v3 or later: the code, the documentation and every release are on <a class="inline-link" href="https://github.com/GabrieleGroppo/pallino">GitHub</a>, where you can read it, build it, report a bug or contribute. The server is there too, ready to run on a machine of your own.</p></details></div></section>
-<section class="download-section"><div class="wrap download-inner reveal"><span class="download-flower" aria-hidden="true">✳</span><p class="eyebrow">IT ALL STARTS WITH A SMALL DOT.</p><h2>Make room<br>for good <span class="serif">things.</span><span class="download-dot"></span></h2><p>Your next idea already has a place to go.</p><div class="download-actions"><a class="button dark store-link" href="https://cloud.pallino.me/"><svg><use href="#i-globe"/></svg><span><small>DESKTOP &amp; MOBILE</small>Open the web app</span><svg class="store-arrow"><use href="#i-share"/></svg></a><a class="button ghost store-link" href="https://github.com/GabrieleGroppo/pallino/releases/latest"><svg><use href="#i-download"/></svg><span><small>ANDROID · APK</small>Download</span><svg class="store-arrow"><use href="#i-share"/></svg></a></div><span class="download-platform">On the web and on Android. Open source, made for your everyday. Google Play is coming soon.</span></div></section>
+    <div class="assistant-example" role="group" aria-label="An example of a question and its answer, and what a key allows">
+      <p class="ask">What’s left for my thesis before Christmas?</p>
+      <p class="answer">Finishing chapter 3, today at 3 pm. The opening is already rewritten, so you only have the figures to check.</p>
+      <div class="key-card">
+        <h3>What your assistant can do</h3>
+        <ul>
+          <li data-space="0"><svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-0"/></svg><b>University</b><span><i>Read</i><i>Create</i><i>Complete</i></span></li>
+          <li data-space="2"><svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-2"/></svg><b>Rotaract</b><span><i>Read</i></span></li>
+          <li data-space="1"><svg viewBox="-1 -1 26 26" aria-hidden="true"><use href="#space-1"/></svg><b>Personal</b><span><em>No access</em></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="data-section" id="privacy">
+    <div class="data-inner wrap">
+      <div>
+        <h2>Where do my<br> <em>notes go?</em></h2>
+        <a class="source" href="https://github.com/GabrieleGroppo/pallino"><svg aria-hidden="true"><use href="#i-github"/></svg> Open source on GitHub <svg aria-hidden="true"><use href="#i-share"/></svg></a>
+      </div>
+      <div class="data-text">
+        <p>On your phone, or in your browser. Pallino works without an account and without a connection.</p>
+        <p>If you want them on another device, or want to share a space, there’s Pallino Cloud. The server is open source as well, so you can <a href="https://github.com/GabrieleGroppo/pallino/tree/main/cloud">run your own</a>.</p>
+        <p>AI is off until you turn it on, with a key of yours. The service you choose gets what you ask it to read: the words you dictate, a note or a photo. The names that help it understand your words go with them, which means spaces, projects and people.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq-section wrap" id="faq">
+    <div>
+      <h2>Questions<br> <em>and answers.</em></h2>
+      <a class="guide" href="docs/">Read the guide <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="faq-list">
+      <details>
+        <summary>Do I need an account?<span aria-hidden="true"></span></summary>
+        <p>No. Type your name and start, on your phone or in your browser. An account is for having everything on more than one device, sharing a space and connecting an AI assistant.</p>
+      </details>
+      <details>
+        <summary>Do I have to use AI?<span aria-hidden="true"></span></summary>
+        <p>No, it’s off to begin with. As you type, Pallino recognises dates, times, priorities and projects by itself. Rambler uses AI to follow a whole speech, and it can also find the tasks inside a note.</p>
+      </details>
+      <details>
+        <summary>Can I share just one space?<span aria-hidden="true"></span></summary>
+        <p>Yes, you always share one space at a time. Send a link or show a QR code, and whoever joins sees the tasks and notes in that space. Your other spaces stay yours alone.</p>
+      </details>
+      <details>
+        <summary>What’s different between Android and the web app?<span aria-hidden="true"></span></summary>
+        <p>Tasks, notes and spaces are the same. Rambler, Focus, the Timeline and reminders with the app closed are on Android. On a computer you have more room, and a task opens next to the list.</p>
+      </details>
+      <details>
+        <summary>How do I install Pallino?<span aria-hidden="true"></span></summary>
+        <p>On Android, download the APK from <a href="https://github.com/GabrieleGroppo/pallino/releases/latest">the latest release on GitHub</a>. On a computer, open <a href="https://cloud.pallino.me/">cloud.pallino.me</a> in Chrome or Edge and use the install icon in the address bar. On an iPhone, open the site in Safari and choose Share, then Add to Home Screen.</p>
+      </details>
+      <details>
+        <summary>Which languages does Pallino understand?<span aria-hidden="true"></span></summary>
+        <p>English and Italian. “Tomorrow at 6 pm” and “domani alle 18” both work. The menus are in English. <a href="docs/writing/">See more examples</a>.</p>
+      </details>
+      <details>
+        <summary>How do I take my notes with me?<span aria-hidden="true"></span></summary>
+        <p>Export them all as Markdown, from your phone or the web. Your profile settings also have a complete JSON backup, which you can import again whenever you like.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="outro">
+    <div class="wrap">
+      <h2>What’s on <em>tomorrow?</em></h2>
+      <p>I made Pallino for my own days, between university, personal life and the Rotaract club I’m part of. It’s still in beta: if something doesn’t work for you, <a href="https://github.com/GabrieleGroppo/pallino/issues">tell me on GitHub</a>.</p>
+      <p class="signature">Gabriele</p>
+      <div class="app-actions">
+        <a class="button dark" href="https://cloud.pallino.me/">Open the web app <svg aria-hidden="true"><use href="#i-share"/></svg></a>
+        <a class="button ghost" href="https://github.com/GabrieleGroppo/pallino/releases/latest"><svg aria-hidden="true"><use href="#i-android"/></svg> Download for Android</a>
+      </div>
+    </div>
+  </section>
 </main>
+
 <footer class="footer wrap">
   <a class="brand" href="#" aria-label="Pallino, back to top">
-    <img class="brand-app-icon" src="assets/app-icon.svg" alt="" width="34" height="34">
-    <img class="brand-wordmark" src="assets/wordmark.svg" alt="pallino" width="77" height="27">
-  </a>
-  <span>A little order. A little breathing room.</span>
-  <a href="docs/">Docs</a>
-  <a href="https://github.com/GabrieleGroppo/pallino">GitHub</a>
-  <a href="https://cloud.pallino.me/">Web app</a>
-  <a href="it/" hreflang="it" lang="it">Italiano</a>
-  <a href="#main">Back to top ↑</a>
-  <small>© <span id="year">2026</span> Pallino</small>
+      <img class="brand-app-icon" src="assets/app-icon.svg" alt="" width="40" height="40">
+      <img class="brand-wordmark" src="assets/wordmark.svg" alt="pallino" width="90" height="32">
+    </a>
+  <nav aria-label="Footer">
+    <a href="docs/">Guide</a>
+    <a href="skills/">Skills</a>
+    <a href="#privacy">Privacy</a>
+    <a href="https://github.com/GabrieleGroppo/pallino">GitHub</a>
+    <a href="it/" hreflang="it" lang="it">Italiano</a>
+  </nav>
+  <small>© <span id="year">2026</span> <a href="https://github.com/GabrieleGroppo">Gabriele Groppo</a></small>
 </footer>
-<button class="motion-toggle" aria-pressed="false" aria-label="Pause animations" title="Pause animations">Ⅱ</button>
-<dialog class="screenshot-dialog" id="screenshot-viewer" aria-label="Enlarged Pallino screenshot"><button class="viewer-close" aria-label="Close the enlarged screenshot">×</button><img class="viewer-image" alt=""><p class="viewer-caption"></p></dialog>
-</body></html>
+
+<dialog class="screenshot-dialog" id="screenshot-viewer" aria-label="Enlarged Pallino screenshot">
+  <button class="viewer-close" type="button" aria-label="Close">×</button>
+  <div class="viewer-stage">
+    <img class="viewer-image" alt="">
+  </div>
+  <div class="viewer-tools">
+    <button class="viewer-prev" type="button" aria-label="Previous image"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    <p class="viewer-caption" aria-live="polite"></p>
+    <button class="viewer-next" type="button" aria-label="Next image"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    <button class="viewer-zoom" type="button" aria-pressed="false" aria-label="Zoom image">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="zoom-plus" d="M10 7v6"/></svg>
+    </button>
+  </div>
+</dialog>
+</body>
+</html>

@@ -11,7 +11,6 @@ import me.pallino.logic.dateLabel
 import me.pallino.logic.firstDay
 import me.pallino.logic.pool.PoolGroup
 import me.pallino.logic.pool.PoolSection
-import me.pallino.logic.pool.PoolStats
 import me.pallino.logic.pool.PoolTarget
 import me.pallino.logic.pool.PoolTime
 import me.pallino.logic.pool.slug
@@ -30,6 +29,7 @@ private val WEEK_DAY = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
 private val MONTH_DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 private val SHORT_MONTH_YEAR = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
 private val YEAR_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
+private val WHOLE_DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)
 
 /** What a section is called: "Today", "#Thesis", "!!! Urgent", "Luca". */
 internal fun PoolSection.label(today: LocalDate): String = when (val g = group) {
@@ -47,6 +47,7 @@ private fun PoolGroup.When.label(today: LocalDate): String = when (time) {
     PoolTime.ThisWeek -> "This week"
     PoolTime.NextWeek -> "Next week"
     PoolTime.Month -> month?.label(today).orEmpty()
+    PoolTime.Later -> "Later"
     PoolTime.NoDate -> "No date"
     PoolTime.Done -> "Done"
 }
@@ -75,9 +76,8 @@ internal fun TaskGrouping.label(): String = when (this) {
     TaskGrouping.Person -> "Person"
 }
 
-/** The day in few words: "1 overdue, 2 today", "Nothing for today". */
-internal fun PoolStats.said(): String =
-    listOfNotNull("$overdue overdue".takeIf { overdue > 0 }, "$today today".takeIf { today > 0 }).joinToString(", ").ifEmpty { "Nothing for today" }
+/** A [day] in full, as the top of the tasks says today: "Wednesday 23 December". */
+internal fun daySaid(day: LocalDate): String = day.format(WHOLE_DAY)
 
 /** "1 task", "3 tasks". */
 internal fun tasksSaid(count: Int) = if (count == 1) "1 task" else "$count tasks"

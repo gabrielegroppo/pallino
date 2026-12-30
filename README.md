@@ -15,21 +15,21 @@ Designed and built by [**Gabriele Groppo**](https://github.com/GabrieleGroppo): 
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Svelte](https://img.shields.io/badge/Svelte%205-PWA-FF3E00?logo=svelte&logoColor=white)
 ![Go](https://img.shields.io/badge/Go-net%2Fhttp-00ADD8?logo=go&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-DNS%20%26%20HTTPS-F38020?logo=cloudflare&logoColor=white)
 
 [**Open the web app**](https://cloud.pallino.me) · [**Download the APK**](https://github.com/GabrieleGroppo/pallino/releases/latest) · [Website](https://pallino.me) · [User docs](https://pallino.me/docs)
 
 </div>
 
-![Pallino on the web: the tasks of every space by day, and one open beside them](site/assets/screenshots/web-tasks.webp)
+![Pallino on the web: the tasks of every space by day, and one open beside them](site/assets/screenshots/web-tasks-en.webp)
 
 <p align="center">
   <img src="docs/preview/1_tasks.png" width="19%" alt="Tasks from every space, by day">
   <img src="docs/preview/2_new_task.png" width="19%" alt="The sheet to write a task: its words become a day, a priority and a duration">
   <img src="docs/preview/3_rambler.png" width="19%" alt="Four tasks said in one go, as cards to check before adding them">
   <img src="docs/preview/4_timeline.png" width="19%" alt="The week, and the day's tasks at their hours">
-  <img src="docs/preview/5_notes.png" width="19%" alt="Notes with their checklists, each in its project">
+  <img src="docs/preview/5_notes.png" width="19%" alt="The notes of one space, with its colour at the top">
   <br><sub>On Android: tasks, writing one with the +, saying them to Rambler, Timeline, notes</sub>
 </p>
 
@@ -59,15 +59,17 @@ flowchart LR
   cf{{"Cloudflare<br/>DNS · HTTPS"}}
   subgraph host["Docker host, deployed by doco-cd"]
     api["<b>cloud/</b><br/>Go: API, sync, MCP<br/>and the web app"]
+    db[("PostgreSQL")]
   end
-  neon[("Neon<br/>PostgreSQL")]
+  r2[("Cloudflare R2<br/>encrypted backups")]
   resend["Resend<br/>email"]
   core -. JVM .-> android
   core -. JavaScript .-> web
   android <--> cf
   web <--> cf
   cf <--> api
-  api --> neon
+  api --> db
+  db --> r2
   api --> resend
 ```
 
@@ -84,7 +86,7 @@ flowchart LR
 | What | Where |
 |---|---|
 | [cloud.pallino.me](https://cloud.pallino.me): the API and the web app, from one origin | A Docker server behind **Cloudflare**, which carries DNS and HTTPS |
-| Database | PostgreSQL on **[Neon](https://neon.tech)**: pooled connections for the API, a direct one for migrations and `LISTEN/NOTIFY` |
+| Database | PostgreSQL on the same server, backed up by **[Databasus](https://databasus.com)** to its disk and, encrypted, to **Cloudflare R2**; [the runbook](cloud/docs/RUNBOOK.md) goes back to any instant or rebuilds it all |
 | Email, to reset a password | **[Resend](https://resend.com)**, over plain SMTP, so any other provider works |
 | Images | GitHub Container Registry: server and web app of a release, built from the same commit |
 | [pallino.me](https://pallino.me) | GitHub Pages, behind Cloudflare |

@@ -24,6 +24,7 @@ import me.pallino.data.notes.NoteVersionRepository
 import me.pallino.data.sync.SyncScheduler
 import me.pallino.data.push.PushRegistrar
 import me.pallino.logic.sync.KeepInSync
+import me.pallino.logic.sync.ObserveCloudLink
 import me.pallino.data.spaces.SpaceConflictRepository
 import me.pallino.data.spaces.local.RoomSpaceConflictRepository
 import me.pallino.data.spaces.local.RoomSpaceRepository
@@ -63,6 +64,8 @@ class AppContainer(
     scheduler: SyncScheduler? = null,
     push: PushRegistrar? = null,
     network: kotlinx.coroutines.flow.Flow<Unit>? = null,
+    /** Whether the phone has internet, while someone asks. */
+    online: kotlinx.coroutines.flow.Flow<Boolean> = kotlinx.coroutines.flow.flowOf(true),
     /** What was left on Add by a version that had it; none in tests that don't need it. */
     val drafts: CaptureDraftRepository? = null,
     /** Where the cursor was left in each note, on this phone; none in tests that don't need it. */
@@ -78,6 +81,8 @@ class AppContainer(
     val keys: me.pallino.data.keys.ApiKeyRepository? = null,
     /** The phone's calendars, whose events Timeline shows; none in tests that don't need them. */
     val calendars: me.pallino.data.calendar.CalendarRepository? = null,
+    /** What each version brings, and what was read of it; none in tests that don't need it. */
+    val news: me.pallino.data.news.NewsRepository? = null,
 ) {
     /** For work that must finish even when the screen that started it is gone (a deletion, then Back). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -126,6 +131,9 @@ class AppContainer(
 
     /** When this phone and the Pallino Cloud account are brought in step. */
     val keepInSync: KeepInSync? = contentSync?.let { KeepInSync(account, it, appScope, scheduler, push, network) }
+
+    /** How Pallino Cloud is doing, for the ring around the user's picture; none without it. */
+    val observeCloudLink: ObserveCloudLink? = keepInSync?.let { ObserveCloudLink(account, online, it.trouble) }
 
     /** When the pictures of the notes go to the account and come from it. */
     val keepPictures: me.pallino.logic.sync.KeepPicturesInStep? =

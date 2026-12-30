@@ -1,19 +1,29 @@
 # Il pool
 
-Pallino con meno da imparare: **una lista e una riga**. È l'app dalla 0.31: tre pagine affiancate (Timeline, le task,
-le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding things faster* in
+Pallino con meno da imparare: **una lista e una riga**. È l'app dalla 0.31: due posti affiancati (le task, da vedere in
+lista o in Timeline, e le note) sulla stessa barra in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding things faster* in
 [BACKLOG.md](BACKLOG.md).
 
 ## Com'è
 
-- **Una pagina sola**, senza titolo: in alto la sua icona, la data (o lo spazio scelto), che cosa c'è oggi in due parole e
-  le iniziali; sotto, le task.
-- **Dove si è**: mentre si passa da una pagina all'altra, sopra la riga compaiono le tre icone, con quella della pagina
-  accesa; un secondo dopo non ci sono più. Con la tastiera aperta il dito non cambia pagina.
+- **La testa è la stessa** ovunque (`PageHead`): il nome della pagina e, sotto, la data nelle task, il mese in
+  Timeline, quante sono nelle note. Con uno spazio scelto la testa resta com'è e dietro ha il suo colore, più forte in
+  cima e sfumato fino alla lista: il nome sembrava un tasto e toglieva il posto alla data, e la forma è già in basso e su
+  ogni riga. A destra le task, in lista e in Timeline, hanno il bottone della Timeline e le iniziali; le note niente.
+- **La barra in basso** (`PoolNavBar`) galleggia sulla pagina, che sotto sfuma. Ha il tondo degli spazi, i due posti, *Tasks* e
+  *Notes*, e la lente. Il segno sul posto aperto segue il dito da una pagina all'altra ed è sempre del colore del tema: lo
+  spazio scelto lo dicono già il suo tondo e la testa. Un tocco sul posto già aperto torna al suo inizio: dalla Timeline alla
+  lista, dalla lista alla cima.
+- **La Timeline non è un posto**: sono le stesse task, viste per giorno. La accende il bottone in alto, che resta pieno finché
+  è accesa; un altro tocco, o Back, torna alla lista. Andando alle note e tornando si ritrova com'era; al riavvio c'è la lista.
+- **Neanche la ricerca lo è**: vale per le task e per le note, perciò la lente è un tondo a parte. Un tocco mette la riga al posto
+  della barra, con il cursore dentro; la × (o Back) la chiude e toglie quello che c'era scritto. Con la tastiera aperta il dito
+  non cambia pagina.
 - **La lista** ha le task di tutti gli spazi, divise come si vuole: *Day*, *Project*, *Priority* e, se si condivide uno
   spazio, *Person*. Se ne sceglie una alla volta e resta anche al riavvio. Cambiano solo i titoli: le task ci sono sempre
   tutte, e dentro ogni gruppo vanno per data. Done è in fondo, chiuso.
-  - *Day*: Overdue, Today, Tomorrow, This week, Next week, i mesi, No date;
+  - *Day*: Overdue, Today, Tomorrow, This week, Next week, il mese, No date, Later. *Later* è quello che è a più di un
+    mese da oggi: è chiuso come Done e un tocco sul titolo lo apre; si apre da solo se si aggiunge una task che va lì;
   - *Project*: per primi quelli con più da fare, in fondo le task senza progetto. Il titolo di un progetto mostra solo le
     sue task, per data; il suo nome in alto, con la ×, torna a tutte. Quello che si scrive intanto va sotto di lui.
 - **I filtri** si aprono dal basso, dal tondo a destra dei gruppi (e dei filtri delle note), sotto le iniziali: *When*,
@@ -23,8 +33,9 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
   finché un filtro è acceso. Al riavvio si riparte senza filtri accesi; quelli tenuti restano, anche nei backup. Una task
   appena scritta che i filtri nascondono lo dice.
 - Ogni riga ha la casella nella forma e nel colore del suo spazio. Lo swipe su una task è spento, perché il dito
-  verso sinistra porta alle note; si riaccende dal Profilo, e allora alle note si va da fuori dalle righe. Se la lista è lunga, il bordo destro si trascina dall'inizio alla fine.
-- **La riga in basso** scrive, trova e apre:
+  verso sinistra porta alle note; si riaccende dal Profilo, e allora alle note si va da fuori dalle righe. Se la lista è lunga,
+  mentre scorre compare a destra una pillola: trascinandola si va dall'inizio alla fine, e da ferma non c'è niente.
+- **La riga**, dietro la lente, trova, apre e scrive:
   - `Buy candles tomorrow at 18 !! #dinner` è una task, e sopra la riga si legge che cosa sarà e dove andrà;
   - intanto la lista mostra quello che c'è già di simile: task, progetti e spazi;
   - `#dinner` da solo mostra le sue task; un elenco incollato diventa una task per riga;
@@ -41,12 +52,22 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
 - **A voce, con Rambler**, dal riquadro del +: finché non c'è scritto niente, al posto della freccia c'è il pallino che
   parla (`AppIcons.Rambler`). Un tocco e Rambler prende il posto della scrittura, a tutto schermo (`RamblerPage`), con un campo di
   pallini attraversato da un'onda alta quanto la voce (`VoiceDots`: i pallini stanno fermi e crescono, niente salta).
+  - **Dietro c'è il colore del tema** (`VoiceGlow`, `Ink.Glow`): tre nuvole di una tinta sola, che si passano attraverso piano e
+    si allargano con la voce. Caramello in Pallino, grigio in Typewriter, viola in Dracula, quello dello sfondo del telefono in
+    Material You. Non è quello degli spazi: le task vanno in più di uno, e il loro colore è già sulle schede. Finita la voce si
+    fermano, e con le animazioni del telefono spente non si spostano. Quanto sono forti lo decide `VoiceGlowTest`: ciò che c'è
+    scritto sopra resta ad almeno 4,5:1 in ogni tema. Movimento e pallini hanno lo stesso orologio (`VoicePulse`).
+  - Prima della prima parola c'è un esempio di cosa dire, uno ogni 5 secondi. Come sta andando (*Listening · 2 tasks*) si
+    legge sotto i pallini finché si parla, in alto dopo e quando lo schermo è basso.
   - Si dice tutto di seguito e le task arrivano mentre si parla, una scheda ciascuna (`RamblerCard`): titolo, dettagli, giorno,
     scadenza, priorità, ripetizione, promemoria, persona e luogo nei colori che hanno quando si scrivono, e in fondo lo
     spazio e il progetto. Le ultime parole restano sotto le schede finché non sono lette anche loro.
   - A ogni pausa si rilegge tutto da capo, non solo il nuovo: così un ripensamento ("anzi, venerdì") corregge la scheda di
     prima (`Rambler`). In cloud ogni lettura è una richiesta con la propria chiave: una alla volta, e non più di una ogni 4
     secondi. Alla fine, se l'ultima lettura aveva già tutto, non se ne fa un'altra.
+  - **Quanto dura** si dice come viene: "studiare due ore dalle 16", "dalle 16 alle 18", "un'oretta", "for half an hour". L'AI ha
+    un campo apposta (`duration`), e senza AI lo legge `durationFromSpeech`, che lo scrive come si scriverebbe (`~2h`) e fa
+    di "dalle 16" l'ora d'inizio. "Tra due ore", "due ore prima" e "ogni due ore" dicono quando, non quanto.
   - *Done* (o "indietro") finisce di ascoltare. Poi una × lascia fuori una task, un tocco sullo spazio lo cambia, *Say more* ne
     dice altre e *Add N tasks* le salva, con Undo.
   - **Un tocco su una scheda la apre per modificarla** (`RamblerCardSheet`), come si scrive una task: la riga in cui si sarebbe
@@ -69,19 +90,19 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
     vocale resta quello di Android.
   - C'è dove si creano task, cioè nella loro pagina e nella Timeline; nelle note no. Sulla riga in basso non c'è: la riga
     arriva fino al bordo.
-- **Gli spazi stanno in basso**, dietro il tondo accanto alla riga, che dice in quale si è. Tenendolo premuto escono in
+- **Gli spazi stanno in basso**, dietro il tondo a sinistra della barra, che dice in quale si è. Tenendolo premuto escono in
   colonna: il dito sale su uno e lo lascia, e si è là, anche da uno spazio a un altro. Un tocco li lascia aperti, due
   tocchi veloci tornano a tutti gli spazi. Sopra la riga non ci sono, neanche con il cursore dentro. Mentre si scrive il
   tondo cambia solo se lo spazio lo dicono le parole (`#progetto`, `@persona`) o lo si sceglie lì; dove andrà la task è scritto sopra la riga.
 - **Uno spazio è una vista, non una pagina**: resta tutto fermo, e la lista ha solo le sue task. Back torna a tutte.
-- **A sinistra della lista** (il dito verso destra) c'è la Timeline, con la stessa riga in basso, che non si muove passando
-  dall'una all'altra. Quello che si sceglie vale in tutte e due: nella Timeline le task degli altri spazi, o degli altri
+- **La lista e la Timeline** hanno la stessa barra in basso, che non si muove passando dall'una all'altra. Quello che si
+  sceglie vale in tutte e due: nella Timeline le task degli altri spazi, o degli altri
   progetti, restano alla loro ora ma sbiadite, perché quel tempo non è libero. Le righe parlano come nella lista: casella
   nella forma dello spazio, `#progetto`, ore nel formato del telefono.
 - **A destra** (il dito verso sinistra) ci sono le note, a schede su due colonne (di più dove c'è posto), l'ultima scritta
   per prima. Una scheda ha come si chiama la nota, i suoi primi blocchi e, in fondo, la forma dello spazio con il
   `#progetto` (o il nome dello spazio) e il giorno, corto: *Today*, *Tue*, *18 Dec*. Si chiama con il nome che le è stato
-  dato o, senza, con la sua prima riga; se comincia con una lista, la lista basta. In alto c'è *Notes*, o lo spazio scelto, senza le iniziali (stanno sulle task).
+  dato o, senza, con la sua prima riga; se comincia con una lista, la lista basta. In alto non ci sono le iniziali (stanno sulle task).
   Lì la riga in basso cerca soltanto, nel testo intero delle note, e quello che trova è a righe, con le parole evidenziate;
   lo spazio e il progetto scelti sono gli stessi. Il + ne apre una vuota a
   tutto schermo, e se resta vuota non si tiene. Quello che si cerca si cerca anche fra le task (e al contrario): un bottone
@@ -104,7 +125,7 @@ le note) sulla stessa riga in basso. Viene dai punti 1, 2, 3, 6 e 7 di *Finding 
   incorporate restano leggibili e funzionanti. Dalla lista delle task, *Open note* riapre la nota collegata.
 - **Dalle iniziali** si apre la pagina di chi la usa: le task in numeri, quanto è fatto in ogni
   spazio, gli spazi e le persone, il Profilo, *Connections* (le chiavi API, per altri programmi) e *About*, con la
-  versione. Non ci si arriva con il dito.
+  versione e *What's new*. Non ci si arriva con il dito.
 - **Focus è un modo, non una pagina**: tirando giù a lungo la lista, con una vibrazione, resta solo quello che non può
   aspettare (urgente, scaduto o di oggi), con la revisione di oggi; × o Back ne escono.
 - **`#` richiama un progetto**, e solo quello. Il progetto resta quello di prima (nello spazio, sincronizzato, con le sue
@@ -144,9 +165,9 @@ un'altra (`savedTaskFilters`): le altre versioni le ignorano.
 ## Dove sta il codice
 
 `logic/pool/`: che cosa vuol dire una riga (`PoolLine`), che cosa c'è e dove va (`Pool`), come si divide (`PoolSection`), i
-numeri (`PoolStats`). `ui/pool/`: la lista (`PoolScreen`), la riga (`PoolLineBar`), il
+numeri (`PoolStats`). `ui/pool/`: la lista (`PoolScreen`), la barra (`PoolNavBar`) e la riga dietro la sua lente (`PoolLineBar`), il
 riquadro del + (`NewTaskSheet`), la voce (`Rambler`, con `RamblerPage`, `RamblerCard` e `RamblerCardSheet`), gli spazi in basso (`SpaceSwitch`), la pagina dietro le iniziali (`PoolProfilePage`), quello che la Timeline riceve dalla lista (`PoolBeside`), le
-note a destra (`PoolNotesPage`, con le schede di `PoolNoteCard` e il suo `PoolNotesViewModel`), le icone delle pagine (`PageMarks`) e la testa delle
+note a destra (`PoolNotesPage`, con le schede di `PoolNoteCard` e il suo `PoolNotesViewModel`), la testa delle pagine (`PageHead`) e quella delle
 altre (`PageTitle`). `ui/notes/NotePage.kt`: una nota. `ui/focus/FocusMode.kt`: Focus. `ui/App.kt` apre il pool per primo.
 
 Le pagine di prima (Home, Tasks, Search, Add, l'elenco delle note a schede) non sono più nel codice: sono nella storia di

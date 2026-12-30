@@ -1,15 +1,28 @@
+import { online } from 'svelte/reactivity/window';
 import type { AppContainer } from '$lib/app/AppContainer';
+import type { CloudAccount } from '$lib/data/account/CloudAccount';
 import type { SpaceId } from '$lib/data/ids';
 import type { NoteCount } from '$lib/data/notes/Note';
 import type { Project } from '$lib/data/projects/Project';
 import { DEFAULT_SETTINGS, initialsOf, settingsFromRows, type AppSettings } from '$lib/data/settings/AppSettings';
 import type { Space } from '$lib/data/spaces/Space';
 import type { Task } from '$lib/data/tasks/Task';
-import { loadTaskCore } from '$lib/logic/core/sharedCore';
+import { loadTaskCore, taskCore } from '$lib/logic/core/sharedCore';
+import type { CloudLink } from '$lib/logic/core/TaskCore';
 import { EVERYWHERE, openIn, Pool, type PoolPlace, type PoolTag } from '$lib/logic/pool/Pool';
 import { statsIn, type PoolStats } from '$lib/logic/pool/sections';
+import { OFF, type SyncStatus } from '$lib/logic/sync/KeepInSync';
 import { dayOfMoment, type LocalDateTime } from '$lib/logic/time';
 import type { Section } from '$lib/ui/navigation';
+
+function wordOf(link: CloudLink, account: CloudAccount['kind'], sync: SyncStatus): string | null {
+	if (link === 'off') return null;
+	if (account === 'expired') return 'Sign in again';
+	if (link === 'offline') return 'Offline: will sync';
+	if (sync.phase === 'syncing') return 'Syncing…';
+	if (link === 'online') return 'Synced';
+	return sync.error?.kind === 'unreachable' ? 'Server unreachable' : 'Not synced';
+}
 
 /** What every screen is drawn from: the pool, who the user is, the time it is. One for the app's life. */
 export class ShellViewModel {
@@ -23,8 +36,12 @@ export class ShellViewModel {
 	pool = $state.raw(new Pool());
 	/** What of it is shown, from the page's address; it stays as it was on a page that says nothing of it. */
 	place = $state.raw<PoolPlace>(EVERYWHERE);
-	/** Pallino Cloud, in a word: null when signed out. */
-	cloud = $state<string | null>(null);
+	private account = $state<CloudAccount['kind']>('signedOut');
+	private sync = $state.raw<SyncStatus>(OFF);
+	/** How Pallino Cloud is doing: the ring around the initials. */
+	link: CloudLink = $derived(this.loaded ? taskCore().cloudLink(this.account !== 'signedOut', this.account === 'expired', online.current !== false, this.sync.error != null) : 'off');
+	/** The same in a word: null when signed out. */
+	cloud = $derived(wordOf(this.link, this.account, this.sync));
 	now = $state<LocalDateTime>(0);
 
 	settings: AppSettings = $derived(this.loaded ? settingsFromRows(this.values) : DEFAULT_SETTINGS);
@@ -53,19 +70,10 @@ export class ShellViewModel {
 		);
 		this.now = app.clock.now();
 		const timer = setInterval(() => (this.now = app.clock.now()), 20_000);
-		let signedIn: 'in' | 'out' | 'expired' = 'out';
-		let word = 'Synced';
-		const say = () => (this.cloud = signedIn === 'out' ? null : signedIn === 'expired' ? 'Sign in again' : word);
 		this.stops.push(
 			() => clearInterval(timer),
-			app.cloud.observeAccount().subscribe((a) => {
-				signedIn = a.kind === 'signedIn' ? 'in' : a.kind === 'expired' ? 'expired' : 'out';
-				say();
-			}),
-			app.cloud.observeStatus().subscribe((st) => {
-				word = st.phase === 'syncing' ? 'Syncing…' : st.phase !== 'failed' ? 'Synced' : st.error?.kind === 'unreachable' ? 'Offline: will sync' : 'Not synced';
-				say();
-			}),
+			app.cloud.observeAccount().subscribe((a) => (this.account = a.kind)),
+			app.cloud.observeStatus().subscribe((st) => (this.sync = st)),
 			app.settings.observeValues().subscribe((v) => {
 				this.values = v;
 				this.got('settings');

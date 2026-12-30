@@ -118,7 +118,7 @@ jobs:
         if: always()
         run: docker compose --env-file .env.example down --volumes
       # The host's stack, deploy/compose.yaml, on this build tagged as the image it names: it is the one doco-cd runs.
-      # Its database is outside the host (Neon), so CI gives it a PostgreSQL of its own. In place of the web app's image
+      # Its database is another stack (cloud/deploy/db), so CI gives it a PostgreSQL of its own. In place of the web app's image
       # a stand-in does what it does (it puts a build in /web and exits): cloud-release.yml tries the two real ones.
       - name: Start the release stack
         env:

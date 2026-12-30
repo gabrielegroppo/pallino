@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f4ed">
+  <meta name="theme-color" content="#fbf8f2">
   <meta name="description" content="L’API di Pallino Cloud: chiavi API, permessi, endpoint, record, errori e limiti.">
   <title>API · Documentazione · Pallino</title>
   <link rel="canonical" href="https://pallino.me/it/docs/api/">
@@ -12,47 +12,13 @@
   <link rel="icon" href="../../../assets/favicon.ico" sizes="any">
   <link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../../assets/apple-touch-icon.png">
-  <style>
-    :root{--cream:#f7f4ed;--ink:#33291f;--muted:#71685e;--line:#ddd7cc}
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
-    header,main,footer{width:min(720px,calc(100% - 40px));margin-inline:auto}
-    header{display:flex;justify-content:space-between;align-items:center;padding:26px 0}
-    header img{display:block;height:30px;width:auto}
-    .brand{display:flex;align-items:center;gap:9px}
-    .brand img.icon{height:34px;width:34px}
-    nav{display:flex;gap:18px;align-items:center;font-size:15px}
-    .brand{display:flex;align-items:center;gap:9px}
-    .brand img.icon{height:34px;width:34px}
-    nav{display:flex;gap:18px;align-items:center;font-size:15px}
-    a{color:inherit;text-underline-offset:3px}
-    a:focus-visible{outline:3px solid #2f5fd0;outline-offset:4px}
-    h1{font-size:44px;line-height:1.1;letter-spacing:-1.8px;font-weight:500;margin:34px 0 12px}
-    h2{font-size:23px;letter-spacing:-.6px;font-weight:500;margin:44px 0 10px}
-    p,ul{margin:0 0 14px}
-    li{margin-bottom:5px}
-    .muted{color:var(--muted)}
-    .table{overflow-x:auto}
-    table{width:100%;border-collapse:collapse;font-size:15px}
-    th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
-    code,kbd{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:#ece5d8;border-radius:6px;padding:2px 6px}
-    td code,kbd{white-space:nowrap}
-    td code{display:inline-block}
-    footer{margin-top:60px;padding:24px 0 40px;border-top:1px solid var(--line);font-size:14px;display:flex;gap:22px;flex-wrap:wrap}
-      .tabs{width:min(720px,calc(100% - 40px));margin:0 auto 8px;display:flex;gap:6px;border-bottom:1px solid var(--line)}
-    .tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}
-    .tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink);font-weight:600}
-    h3{font-size:18px;font-weight:600;margin:28px 0 8px}
-    pre{background:#ece5d8;border-radius:10px;padding:14px 16px;overflow-x:auto;margin:0 0 16px}
-    pre code{background:none;padding:0;font-size:13px;white-space:pre}
-    table.api td:first-child code{font-weight:700}
-    ol{margin:0 0 14px;padding-left:22px}
-  </style>
+  <link rel="stylesheet" href="../../../fonts.css">
+  <link rel="stylesheet" href="../../../docs.css">
 </head>
 <body>
 <header>
   <a class="brand" href="../../../it/" aria-label="Pallino, home"><img class="icon" src="../../../assets/app-icon.svg" alt="" width="34" height="34"><img src="../../../assets/wordmark.svg" alt="pallino" width="85" height="30"></a>
-  <nav><a href="../../../docs/api/" hreflang="en" lang="en">English</a><a href="https://cloud.pallino.me/">Apri Pallino ↗</a></nav>
+  <nav><a href="../../../docs/api/" hreflang="en" lang="en">English</a><a href="https://cloud.pallino.me/">Apri Pallino <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 18 6m-10 0h10v10"/></svg></a></nav>
 </header>
 <nav class="tabs" aria-label="Docs"><a href="../">Guida</a><a href="../writing/">Scrivere</a><a href="../api/" aria-current=page>API</a></nav>
 <main>
@@ -61,16 +27,22 @@
 
   <h2 id="start">Per iniziare</h2>
   <ol>
-    <li>Accedi a Pallino Cloud dall’app Android.</li>
-    <li>Vai in <b>Profilo → Pallino Cloud → API keys → New</b>. Dai alla chiave un nome, una scadenza e, per ogni spazio, le azioni che può fare.</li>
+    <li>Accedi a Pallino Cloud, dall’app Android o dalla web app.</li>
+    <li>Tocca le tue iniziali e apri <b>Connections</b>, poi crea una chiave con <b>New</b>. Dai alla chiave un nome, una scadenza e, per ogni spazio, le azioni che può fare.</li>
     <li>Copia il segreto, <code>pallino_…</code>: viene mostrato <b>una sola volta</b>. Il server ne conserva solo l’impronta SHA-256.</li>
     <li>Mandalo come <code>Authorization: Bearer pallino_…</code> alle route sotto <code>/v1/agent/</code>.</li>
   </ol>
   <p>L’indirizzo di base è <code>https://cloud.pallino.me</code>, o il tuo server. Una chiave non raggiunge mai più del suo account: perdere l’accesso a uno spazio lo toglie da ogni chiave, ed eliminare l’account le revoca tutte. Cambiare la password no. Un account ha al massimo 20 chiavi; si revocano dalla stessa schermata.</p>
 
+  <h2 id="mcp">Collegare un assistente AI</h2>
+  <p>Pallino Cloud ha un server <a href="https://modelcontextprotocol.io">MCP</a> all’indirizzo <code>https://cloud.pallino.me/mcp</code>. Un assistente che usa MCP ci entra con una chiave, e può fare solo quello che la chiave permette. In Claude Code:</p>
+  <pre tabindex="0"><code>claude mcp add --transport http pallino https://cloud.pallino.me/mcp --header "Authorization: Bearer pallino_…"</code></pre>
+  <p>Su claude.ai aggiungi un connettore personalizzato con lo stesso indirizzo, scegli <i>API key</i> come modo di accedere e incolla la chiave. Poi prova a chiedere “Cosa ho da fare questa settimana?”. La <a href="../../skills/#connect">pagina delle skill</a> spiega come si fa anche con Mistral, Google e Ollama, e ha dei prompt già pronti.</p>
+  <p class="muted">Quello che l’assistente legge arriva a chi lo gestisce. Dai alla chiave solo gli spazi che ti servono, e in uno spazio condiviso pensa anche agli altri.</p>
+
   <h2 id="permissions">Permessi</h2>
   <p>Ogni chiave ha, per ogni spazio, un elenco di azioni per tipo di record. Ogni azione diversa da <code>read</code> e <code>create</code> chiede anche <code>read</code>. Una modifica chiede tutte le azioni dei campi che tocca: <code>{"done": true, "due": "…"}</code> chiede sia <code>complete</code> sia <code>reschedule</code>, altrimenti non cambia nulla.</p>
-  <div class="table"><table>
+  <div class="table" tabindex="0"><table>
     <thead><tr><th>Tipo</th><th>Azioni</th></tr></thead>
     <tbody>
       <tr><td><code>project</code></td><td><code>read, create, rename, delete</code></td></tr>
@@ -80,7 +52,7 @@
   </table></div>
 
   <h2 id="endpoints">Endpoint</h2>
-  <div class="table"><table class="api">
+  <div class="table" tabindex="0"><table class="api">
     <thead><tr><th></th><th>Percorso</th><th>Azione</th><th>Cosa fa</th></tr></thead>
     <tbody>
       <tr><td><code>GET</code></td><td><code>/v1/agent/spaces</code></td><td></td><td>Gli spazi che la chiave raggiunge</td></tr>
@@ -145,7 +117,7 @@ curl -X PATCH -H &quot;Authorization: Bearer $KEY&quot; -H &quot;Content-Type: a
 
   <h2 id="errors">Errori</h2>
   <p>Gli errori sono <code>{"error": {"code": "…", "message": "…"}}</code>; si decide sul <code>code</code>, <code>message</code> è per i log.</p>
-  <div class="table"><table>
+  <div class="table" tabindex="0"><table>
     <thead><tr><th>Stato</th><th>Codice</th><th>Quando</th></tr></thead>
     <tbody>
       <tr><td><code>400</code></td><td><code>invalid_json</code></td><td>Non è un oggetto JSON con i campi previsti, o un campo sconosciuto</td></tr>
@@ -168,7 +140,7 @@ curl -X PATCH -H &quot;Authorization: Bearer $KEY&quot; -H &quot;Content-Type: a
   </ul>
 
   <h2 id="clients">Il resto dell’API</h2>
-  <p>L’app Android e la web app usano lo stesso server con una sessione, non con una chiave: account (<code>/v1/auth/…</code>, <code>/v1/users/me</code>), spazi, inviti e membri, sincronizzazione di task, note e progetti (<code>POST /v1/sync</code>), versioni delle note, immagini, avvisi di modifica (<code>GET /v1/events</code>, server-sent events) e registrazione per le push. Sono tutti descritti nel documento OpenAPI; il loro contratto completo sarà pubblicato con il codice del server.</p>
+  <p>L’app Android e la web app usano lo stesso server con una sessione, non con una chiave: account (<code>/v1/auth/…</code>, <code>/v1/users/me</code>), spazi, inviti e membri, sincronizzazione di task, note e progetti (<code>POST /v1/sync</code>), versioni delle note, immagini, avvisi di modifica (<code>GET /v1/events</code>, server-sent events) e registrazione per le push. Sono tutti descritti nel documento OpenAPI, e per intero in <a href="https://github.com/GabrieleGroppo/pallino/blob/main/cloud/docs/API.md">API.md</a>.</p>
 </main>
 <footer>
   <a href="../../../it/">pallino.me</a>

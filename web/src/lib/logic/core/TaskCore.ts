@@ -7,7 +7,7 @@ import type { LocalDate, LocalDateTime } from '$lib/logic/time';
 /*
  * What the shared Kotlin/JS core (the `:core` module of this repository, imported as $core) does for the web: it reads
  * what is written on Add, it has the rules of repeats, streaks, reminders and deadlines, those on a note's text (two
- * versions joined, numbered lists) and the QR codes. Only plain
+ * versions joined, numbered lists), how Pallino Cloud is doing and the QR codes. Only plain
  * values cross this boundary: no Kotlin object reaches Svelte state, the SQLite worker or a sync message.
  */
 
@@ -128,10 +128,18 @@ export interface QrCore {
 	code(text: string, mask: number | null): QrCode;
 }
 
+/**
+ * How Pallino Cloud is doing, which the ring around the user's initials says: no account here; no network; a network, yet
+ * the server doesn't answer or refuses, or the session has ended; in step.
+ */
+export type CloudLink = 'off' | 'offline' | 'trouble' | 'online';
+
 export interface TaskCore {
 	readonly recurrence: RecurrenceCore;
 	readonly reminders: ReminderCore;
 	readonly notes: NoteTextCore;
 	readonly qr: QrCore;
 	parse(text: string, now: LocalDateTime, dayParts?: DayParts): ParsedTask;
+	/** [signedIn]: also with a session that has [ended]; [failed]: the last sync did. */
+	cloudLink(signedIn: boolean, ended: boolean, network: boolean, failed: boolean): CloudLink;
 }

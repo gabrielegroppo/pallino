@@ -3,9 +3,9 @@
 La guida completa delle funzioni dell'app Android, schermata per schermata. Il [README](../README.md) ne è il riassunto;
 cosa manca è in [BACKLOG.md](BACKLOG.md) e [BETA.md](BETA.md).
 
-> Dalla 0.31 l'app si apre su **una lista e una riga**, al posto di Home, Tasks, Search e Add, con la Timeline a sinistra e
-> le note a destra: è descritta in [POOL.md](POOL.md), che vale dove dice altro da qui sotto. Home, Tasks, Search, Add, i
-> quick toggles, i pallini degli spazi, il percorso e la barra in basso non ci sono più, neanche nel codice: quello che se
+> Dalla 0.31 l'app si apre su **una lista e una riga**, al posto di Home, Tasks, Search e Add, con le note a destra e la
+> Timeline come altro modo di vedere le task: è descritta in [POOL.md](POOL.md), che vale dove dice altro da qui sotto. Home, Tasks, Search, Add, i
+> quick toggles, i pallini degli spazi, il percorso e la barra in basso di allora non ci sono più, neanche nel codice: quello che se
 > ne legge qui racconta com'erano fino alla 0.30.
 
 **Primo avvio e guida interattiva**
@@ -14,14 +14,21 @@ Dopo il benvenuto, sia offline sia con Pallino Cloud, *Start tour* avvia una pro
 uscire con *Skip* in ogni momento. Chi ha già un profilo può aprirla dalle iniziali → *Profile and settings* →
 *Quick tour*. Alla riapertura dell'app si va direttamente alla propria lista.
 
-Si modifica l'esempio nella riga e con **+** si prova ad aggiungere una task con giorno e ora. Si scorre verso
-destra per ritrovarla nella Timeline e verso sinistra per tornare alle task. Tirando a lungo la lista verso il
-basso si entra in **Focus**. Si può spuntare una task e tornare alla lista con × o Indietro. Un altro scorrimento
+Si modifica l'esempio nella riga e con **+** si prova ad aggiungere una task con giorno e ora. Il bottone in alto
+la fa ritrovare nella Timeline, e lo stesso bottone torna alla lista. Tirando a lungo la lista verso il
+basso si entra in **Focus**. Si può spuntare una task e tornare alla lista con × o Indietro. Uno scorrimento
 verso sinistra porta alle note, dove si sceglie uno spazio per vedere come cambia la lista. Per i gesti si può
 anche toccare il suggerimento. Fuori dalla guida il selettore compare quando ci sono almeno due spazi.
 
 I dati della prova restano nella guida. Non si aggiunge nulla ai propri spazi, non si impostano promemoria e
 non serve una connessione.
+
+**What's new**: dopo un aggiornamento l'app si apre su che cosa c'è di nuovo, una volta sola, raggruppato per parte
+dell'app (Timeline, Rambler, Tasks…), ognuna con la sua icona. Sotto, *Before* ha le versioni prima, chiuse: un tocco le apre.
+*Got it* o Indietro la chiudono. Si riapre dal pulsante *What's new* accanto alla versione, in *About* e in fondo a *Profile and
+settings*. Non compare a chi ha appena installato l'app o la ripristina su un altro telefono, né quando la si apre da una
+notifica o da *New task*: aspetta l'avvio dopo. Quello che dice è in `android/app/src/main/assets/whats-new.md`, più corto
+del CHANGELOG e scritto per chi usa l'app; un aggiornamento che lì non ha righe non la apre.
 
 **Capture**
 - Campo task con riconoscimento del linguaggio naturale (in inglese e in italiano):
@@ -228,22 +235,36 @@ come prima); in uno spazio che un altro account condivide con te restano fuori c
 sempre, con i loro filtri.
 
 **Timeline** (sperimentale) mostra la giornata di tutti gli spazi, qualunque cartella sia aperta in Tasks e Notes.
-In alto **Anytime** parte chiuso, con il conteggio delle task aperte. Un tocco sull’intestazione mostra o nasconde
+In alto **Anytime** parte chiuso, con accanto quante task sono ancora aperte: su un pallino rosso quelle rimaste indietro
+(solo oggi), su uno grigio le altre del giorno. Un pallino a zero non c'è. Un tocco sull’intestazione mostra o nasconde
 le task del giorno senza ora e, oggi, quelle rimaste indietro (*Overdue*, con il loro giorno) e quelle
 senza giorno la cui scadenza è oggi o è passata; prima le rimaste indietro, poi le scadenze, poi le altre per priorità,
 le fatte in fondo. Sotto, la **timeline**: le task con un'ora, dalla prima, ognuna una pillola del colore del suo spazio
 (con l'iniziale dello spazio) lunga quanto la sua durata (`~1h30`); senza durata è un momento, una pillola tonda. A
 sinistra l'ora d'inizio e, se il blocco è abbastanza lungo, quella di fine. Tra due task il **tempo libero** (da un quarto
 d'ora in su), oggi la linea rossa di **Now**; una task in corso si riempie man mano e dice quanto manca ("Now · 50 min
-left"); una che comincia prima che finisca quella sopra dice *Overlaps*. Un tocco apre la task, il cerchio la spunta (con
-Undo): le fatte restano al loro posto, barrate. In cima il riepilogo ("4 h 15 min planned") e la
+left"); una che comincia prima che finisca quella sopra dice *Overlaps*, e **le due pillole si
+compenetrano** (`LineShape`): quella che comincia prima prosegue dietro l'altra fino a dove finisce davvero, dentro la sua pillola
+o più sotto, con la sua ora. Ognuna tiene la sua riga, quindi lì il tempo si allunga quanto serve a tutte e due. Il tratto in
+comune è **a righe oblique** (`sharedTime`), nel colore di quella davanti e nel tono chiaro dell'altra. Vale anche per tre insieme,
+con gli eventi dei calendari e mentre se ne trascina una. Un tocco apre la task sopra la giornata, come nella
+lista (la sua pagina è dietro *Details*), il cerchio la spunta (con Undo): le fatte restano al loro posto, barrate.
+**Tenuta premuta, una task è scelta** (`LineDrag`): viene davanti alle altre, che si attenuano, con un bordo attorno a tutta la
+pillola e il trattino in fondo. Se il dito non si ferma **si trascina** su e giù a un'altra ora; finché resta scelta si sposta
+anche solo prendendo la pillola, e **tirandone il fondo** dura di più o di meno (una senza durata ne prende una). Senza sceglierla
+non si ridimensiona niente. La lasciano un tocco altrove e Indietro. **Dove due pillole sono insieme**, tenendo premuto si prende
+quella che si vede lì, e un tocco ne sceglie una: quella davanti, poi a ogni tocco quella dietro. Il cerchio, finché non ce n'è
+una scelta, spunta come sempre. Mentre si trascina dice già l'orario che avrà; lasciata, Undo la rimette com'era. L'ora è quella del punto in cui la si lascia, tra le task e il tempo libero che ha intorno (`DayScale`): di
+cinque minuti in cinque, o di un quarto d'ora dove il tempo libero è ripiegato in poco spazio, e subito dopo la fine di
+un'altra se la si lascia lì. Vicino ai bordi la pagina scorre. Non si spostano le fatte, quelle fuori dallo spazio scelto e gli
+eventi dei calendari. Con un lettore di schermo ci sono le azioni *15 minutes earlier*, *later*, *longer* e *shorter*. Accanto agli orari il riepilogo ("4 h 15 min planned"); in cima la
 **settimana** del giorno mostrato, da lunedì a domenica, con un punto dove c'è qualcosa da fare e oggi cerchiato:
 toccando un giorno si vede il suo piano, anche di un giorno passato (ciò che c'era quel giorno, le fatte barrate); uno
 swipe la porta alla settimana prima o dopo. Sotto, una **maniglia**: tirata giù (o toccata) apre il **mese**, con le frecce
 per i mesi prima e dopo (anche con uno swipe) e gli stessi punti; un giorno toccato si apre e il mese resta aperto,
 per guardarne un altro: la maniglia, spinta su o toccata, lo richiude. A oggi si torna
-toccandolo, cerchiato; da un'altra settimana o un altro mese, dove non si vede, toccando di nuovo **Timeline** nella barra in
-basso (se la pagina è scorsa, il primo tocco la riporta in cima). Un nuovo giorno riparte da oggi. Gli
+toccandolo, cerchiato, o con **Today**, in basso al centro all'altezza del +: c'è solo quando si guarda un altro giorno o
+oggi non è tra quelli in vista, e la sua freccia dice da che parte è. Un nuovo giorno riparte da oggi. Gli
 eventi dei calendari si leggono una settimana alla volta. Le ripetizioni compaiono
 solo al loro prossimo giorno. Nella barra in basso va dopo Focus; chi aveva già scelto l'ordine delle schede la trova in
 fondo e la sposta o la nasconde da Profilo → *Navigation*.
@@ -735,6 +756,12 @@ dots), e in fondo la versione installata
 **Offline**, con il solo profilo locale. Le due schede mostrano la mascotte: online i pallini salgono nella nuvola,
 offline restano con Pallino. L'accesso prende il nome dall'account e propone la guida interattiva al primo avvio.
 Offline puoi collegarti in seguito dalle impostazioni. Il ripristino di un backup resta disponibile.
+
+**L'anello intorno alla foto** (o alle iniziali), in alto nelle task e sul web, dice come va Pallino Cloud: nessun anello
+senza account, **blu** collegato, **grigio** senza rete, **rosso** se la rete c'è ma non si sincronizza (il server non
+risponde o rifiuta, o la sessione è finita). La regola è `CloudLink` nel core. L'esito è quello dell'ultimo sync: se il
+collegamento in diretta cade due volte di fila se ne fa uno, così il rosso arriva in pochi secondi anche senza toccare
+nulla. Un Wi-Fi che per Android non porta a internet vale come nessuna rete.
 
 **Pallino Cloud**: il pulsante nel benvenuto e l'interruttore nelle impostazioni (icona della nuvola) aprono
 l'accesso o la creazione di un account

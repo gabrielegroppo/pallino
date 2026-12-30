@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
@@ -23,11 +24,11 @@ class RamblerProtocolTest {
 
     /** A task with [fields] in place of what a task that says nothing more has. */
     private fun task(evidence: String, vararg fields: Pair<String, Any>) = JSONObject().apply {
-        listOf("description", "day", "time", "deadline", "deadlineTime", "priority", "assignee", "location", "recurrence", "parent", "space", "project").forEach { put(it, JSONObject.NULL) }
+        listOf("description", "day", "time", "duration", "deadline", "deadlineTime", "priority", "assignee", "location", "recurrence", "parent", "space", "project").forEach { put(it, JSONObject.NULL) }
         put("title", "Una cosa").put("evidence", evidence).put("reminders", JSONArray())
         fields.forEach { (k, v) -> put(k, v) }
     }
-    private fun answer(vararg tasks: JSONObject) = JSONObject().put("version", 1).put("tasks", JSONArray(tasks.toList())).toString()
+    private fun answer(vararg tasks: JSONObject) = JSONObject().put("version", 2).put("tasks", JSONArray(tasks.toList())).toString()
     private fun read(text: String, vararg fields: Pair<String, Any>) = RamblerProtocol.parse(answer(task(text, *fields)), said(text)).single()
 
     @Test fun theSpacesAreToldAsDataAndTheTranscriptComesLast() {
@@ -47,6 +48,13 @@ class RamblerProtocolTest {
         val task = read("domani il capitolo", "day" to "2026-01-05", "space" to "s2", "project" to "Tesi", "priority" to 1)
         assertEquals(listOf(1, "Tesi", LocalDate.of(2026, 1, 5), 1), listOf(task.space, task.project, task.day, task.priority))
         assertEquals(emptyList<String>(), task.tags)
+    }
+
+    @Test fun aTaskSaysHowLongItTakes() {
+        assertEquals(120, read("studiare due ore dalle 16", "time" to "16:00", "duration" to 120).duration)
+        assertNull(read("studiare").duration)
+        // one no task can have doesn't lose the task
+        listOf(0, 5000, "2h").forEach { assertNull(read("studiare", "duration" to it).duration) }
     }
 
     @Test fun aSpaceOrAProjectThereIsntIsNone() {
@@ -87,7 +95,7 @@ class RamblerProtocolTest {
     @Test fun anAnswerThatIsntOneIsRefused() {
         val fine = answer(task("latte"))
         listOf(
-            fine.replace("\"version\":1", "\"version\":2"), "```json\n$fine\n```", answer(task("latte", "day" to "domani")), answer(task("latte", "parent" to 0)),
+            fine.replace("\"version\":2", "\"version\":1"), "```json\n$fine\n```", answer(task("latte", "day" to "domani")), answer(task("latte", "parent" to 0)),
             answer(task("latte", "tags" to JSONArray())), answer(task("latte").apply { remove("space") }),
         ).forEach { raw -> assertTrue(raw, runCatching { RamblerProtocol.parse(raw, said("latte")) }.isFailure) }
         assertEquals(emptyList<AiTask>(), RamblerProtocol.parse(answer(), said("ehm")))
@@ -98,7 +106,8 @@ class RamblerProtocolTest {
         val lines = RamblerProtocol.SYSTEM.lines()
         val text = lines.single { it.startsWith("Example (") }.substringAfter("currentSpace: none): ")
         val tasks = RamblerProtocol.parse(lines.single { it.startsWith("Example output: ") }.removePrefix("Example output: "), said(text))
-        assertEquals(listOf(1 to "Tesi", 0 to "Bollette", 2 to null, null to null), tasks.map { it.space to it.project })
+        assertEquals(listOf(1 to "Tesi", 0 to "Bollette", 2 to null, null to null, 1 to "Analisi 2"), tasks.map { it.space to it.project })
+        assertEquals(LocalTime.of(16, 0) to 120, tasks.last().run { time to duration })
         tasks.forEach { assertTrue(it.title, it.evidence.isNotEmpty()) }
     }
 }

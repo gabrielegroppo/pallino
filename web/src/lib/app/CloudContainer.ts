@@ -206,11 +206,12 @@ export function cloudContainer(db: Database, settings: SettingsRepository, serve
 			},
 			onLocalChange: (listener) => db.onChange((tables) => listener(tables)),
 			onWake: (listener) => {
-				const visible = () => document.visibilityState === 'visible' && listener();
-				window.addEventListener('online', listener);
+				const visible = () => document.visibilityState === 'visible' && listener(false);
+				const online = () => listener(true);
+				window.addEventListener('online', online);
 				document.addEventListener('visibilitychange', visible);
 				return () => {
-					window.removeEventListener('online', listener);
+					window.removeEventListener('online', online);
 					document.removeEventListener('visibilitychange', visible);
 				};
 			}

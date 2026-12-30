@@ -1,13 +1,13 @@
 # The released server on the host that runs it, deployed by doco-cd (docs/DEPLOY.md) each time main gets a release.
-# Unlike ../compose.yaml it builds nothing: it runs the image CI published for the version below, on a PostgreSQL that
-# lives outside the host (Neon). The values that stay out of git come from /etc/pallino/pallino.env on the host
+# Unlike ../compose.yaml it builds nothing: it runs the image CI published for the version below, on the PostgreSQL of
+# deploy/db, a stack of its own on the same host (docs/RUNBOOK.md). The values that stay out of git come from /etc/pallino/pallino.env on the host
 # (deploy/pallino.env.example).
 name: pallino-cloud-release
 
 # The version this stack runs: the server, and the web app it serves, built from the same commit (docs/DEPLOY.md,
 # «App web»). scripts/release.sh writes both along with internal/version, and CI checks they agree.
-x-image: &image ghcr.io/gabrielegroppo/pallino/cloud:0.28.0
-x-web-image: &web-image ghcr.io/gabrielegroppo/pallino/web:0.28.0
+x-image: &image ghcr.io/gabrielegroppo/pallino/cloud:0.29.0
+x-web-image: &web-image ghcr.io/gabrielegroppo/pallino/web:0.29.0
 
 services:
   # Before every new API: the API starts only once the migrations have succeeded.
@@ -18,7 +18,7 @@ services:
       cd.doco.deployment.one_shot: "true" # doco-cd waits for it to exit, and a failure fails the deploy
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in /etc/pallino/pallino.env}
-      DIRECT_DATABASE_URL: ${DIRECT_DATABASE_URL:-} # migrate uses it when set: on Neon, the direct (non-pooler) one
+      DIRECT_DATABASE_URL: ${DIRECT_DATABASE_URL:-} # migrate uses it when set: behind a pooler, the direct one
   # Before every new API, too: puts the web app's build in web_app, which the API serves. A build already there is
   # replaced file by file while the API keeps serving it, and the hashed files of earlier builds stay for open tabs.
   web:
