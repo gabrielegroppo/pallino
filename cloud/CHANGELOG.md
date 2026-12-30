@@ -22,6 +22,8 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-31
+
 ### Added
 
 - Two people changing the same task or note no longer undo each other's work. A write in `POST /v1/sync` may ask to be saved

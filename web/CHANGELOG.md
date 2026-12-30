@@ -5,6 +5,8 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-31
+
 ### Added
 
 - **Due persone sulla stessa task**: restano le modifiche di entrambi. Se avete cambiato tutti e due il titolo, il giorno, la
