@@ -12,10 +12,10 @@ TEST_DATABASE_URL='postgres://utente:password@localhost:5432/database?sslmode=di
 
 - Senza `TEST_DATABASE_URL` i test di `internal/httpapi` si saltano: **non** è un esito valido per consegnare una
   fase. Serve un PostgreSQL vero (16 o successivo); ogni test crea uno schema temporaneo e lo elimina.
-- Stato a oggi: 207 test passano (160 in `internal/httpapi`, 18 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
+- Stato a oggi: 209 test passano (162 in `internal/httpapi`, 18 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
   `internal/recovery`, 3 in `internal/webapp`, 14 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
-  il server MCP, l'icona dei progetti, quella di ciascuno per uno space, il loro stile e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 143 dei
-  160 di `internal/httpapi`: restano quelli che non aprono il database.
+  il server MCP, l'icona dei progetti, quella di ciascuno per uno space, il loro stile e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 144 dei
+  162 di `internal/httpapi`: restano quelli che non aprono il database.
 - La CI esegue anche staticcheck (`go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`).
 - `TestNewDir` prova una directory che non si può scrivere solo se i test non girano come root: i permessi non
   fermano root.
@@ -234,6 +234,7 @@ cambiamento lì va riportato qui.
 | `TestKeyKeepsTheTextItReplaces` | Il testo che una chiave sostituisce resta come versione, anche entro i 10 minuti |
 | `TestKeyGrantGoesWithTheMembership` | Il permesso se ne va con la membership, e rientrare non lo riporta |
 | `TestKeyExpires` | Una chiave scaduta è `401` ed è elencata come scaduta |
+| `TestKeysDontShareTheLimit` | Dallo stesso IP una chiave oltre le 300 richieste è `429` su `/v1/agent/…` e `/mcp`, un'altra e la sessione no; una revocata è subito `401`; quelle inventate si dividono il limite dell'IP |
 | `TestKeyLinksStayInTheirSpace` | Collegamenti nello stesso space e su due livelli; progetti creati, omonimi, rinominati, eliminati |
 | `TestKeyListsFilterAndPage` | Filtri, ordine e pagine degli elenchi; parametri sconosciuti o sbagliati |
 
@@ -309,6 +310,7 @@ Non aprono il database.
 | Test | Che cosa prova |
 | --- | --- |
 | `TestClientIP` | Di chi è una richiesta: l'indirizzo da cui arriva, o quello che dice il proxy; quando l'intestazione non è creduta; IPv6 per `/64` |
+| `TestEachKeyHasItsOwnLimit` | Ogni chiave ha il suo limite da qualunque IP; senza chiave, o con una inventata, vale quello dell'IP; la chiave è cercata una volta al minuto |
 | `TestLimitsCountEachClientBehindTheProxy` | Un client che chiede troppo è fermato, un altro dietro lo stesso proxy no |
 | `config.TestClientIPHeader` | I nomi accettati, e quelli rifiutati perché cominciano da ciò che dice il client |
 | `TestSpaceStyles` | `/v1/theme/spaces`: una per ogni `palette`, diverse fra loro; l'SVG; `404`; cache e origini. Che siano quelle dell'app web lo prova `themeApi.test.ts`, in `web/` |

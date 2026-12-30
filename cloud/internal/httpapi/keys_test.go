@@ -2,7 +2,9 @@ package httpapi_test
 
 import (
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -562,6 +564,52 @@ func TestKeyExpires(t *testing.T) {
 	if list := parse[[]keyJSON](t, f.call("GET", "/v1/keys", nil, owner.AccessToken, 200)); len(list) != 1 || !list[0].Expired {
 		t.Fatalf("listed: %+v", list)
 	}
+}
+
+// A program with the keys of several accounts asks from one address: a key that asks too much is stopped on every
+// route of a key, and the others, and the account's session, are not.
+func TestKeysDontShareTheLimit(t *testing.T) {
+	f := newFixture(t)
+	_, owner := f.account("owner")
+	space := f.space(owner.AccessToken, "Home").ID
+	busy, quiet := f.key(owner.AccessToken, grant(space, "task:read")), f.key(owner.AccessToken, grant(space, "task:read"))
+	const ping = `{"jsonrpc":"2.0","id":1,"method":"ping"}`
+	for range 300 {
+		f.call("GET", "/v1/agent/spaces", nil, busy.Secret, 200)
+	}
+	f.denied("GET", "/v1/agent/spaces", nil, busy.Secret, 429, "rate_limited", "")
+	f.denied("GET", "/v1/agent/spaces/"+space+"/tasks", nil, busy.Secret, 429, "rate_limited", "")
+	f.denied("POST", "/mcp", json.RawMessage(ping), busy.Secret, 429, "rate_limited", "")
+
+	f.call("GET", "/v1/agent/spaces", nil, quiet.Secret, 200)
+	f.mcp(quiet.Secret, ping, nil, 200)
+	f.call("GET", "/v1/keys", nil, owner.AccessToken, 200)
+	// Revoked in the middle of its minute, it is refused at once.
+	f.call("DELETE", "/v1/keys/"+quiet.ID, nil, owner.AccessToken, 204)
+	f.denied("GET", "/v1/agent/spaces", nil, quiet.Secret, 401, "unauthorized", "")
+
+	// Keys nobody made have no limit of their own: with what comes without a key, they share the address's.
+	stopped := false
+	for i := 0; i < 300 && !stopped; i++ {
+		madeUp := sha256.Sum256([]byte{byte(i), byte(i >> 8)})
+		req, err := http.NewRequest("GET", f.server.URL+"/v1/agent/spaces", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer pallino_"+base64.RawURLEncoding.EncodeToString(madeUp[:]))
+		res, err := f.server.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if stopped = res.StatusCode == 429; !stopped && res.StatusCode != 401 {
+			t.Fatalf("a key nobody made: %d", res.StatusCode)
+		}
+	}
+	if !stopped {
+		t.Fatal("keys nobody made are never stopped")
+	}
+	f.denied("GET", "/v1/agent/spaces", nil, "", 429, "rate_limited", "")
 }
 
 // Links a key sets stay in the record's space and keep two levels of tasks.

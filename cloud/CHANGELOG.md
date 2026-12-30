@@ -36,6 +36,8 @@ Tests, docs, refactors and CI get no line.
 ### Changed
 
 - The rate limits count an IPv6 address by its `/64` network, not one by one.
+- The routes of an API key (`/v1/agent/…` and `/mcp`) allow 300 requests a minute to each key, not to all those that ask from
+  one address: a server with the keys of many accounts doesn't make them wait for each other. Without a key nothing changes.
 
 ## [0.28.0] - 2026-12-26
 

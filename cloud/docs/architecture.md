@@ -128,7 +128,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `store.go` | Che cosa ogni area nuova chiede allo store: `SharingStore`, `ContentStore`, `VersionStore`, `BlobIndex` | fatto (interfacce) |
 | `respond.go` | Leggere un body JSON entro un limite; scrivere JSON ed errori; `refusals`: come ogni rifiuto del dominio diventa stato e codice | fatto |
 | `auth.go` | Bearer token, `authenticated`, forma di UUID e segreti | fatto |
-| `limit.go` | Limiti per IP e per route; `clientIP`, di chi è una richiesta anche dietro un proxy; posti per l'hashing delle password | fatto |
+| `limit.go` | Limiti per IP, per route e, con una chiave API, per chiave (`limitedByKey`); `clientIP`, di chi è una richiesta anche dietro un proxy; posti per l'hashing delle password | fatto |
 | `account.go` | Registrazione, login, logout, refresh, password dimenticata, profilo, password, eliminazione dell'account | fatto |
 | `spaces.go` | REST degli space e `POST /v1/spaces/sync` | fatto |
 | `members.go` | Inviti e membri | fatto |
@@ -211,7 +211,7 @@ Anche `Execute` passa da lì: un comando di sola lettura (`readOnlyOps`) da `rea
 
 `POST /v1/sync` di un membro che ha modificato una nota:
 
-1. `httpapi/api.go`: intestazioni comuni e scadenza; `limit.go`: limite per IP.
+1. `httpapi/api.go`: intestazioni comuni e scadenza; `limit.go`: limite per IP (con una chiave API, per chiave).
 2. `httpapi/sync.go`: token dall'intestazione; body JSON entro `Limits.BodyBytes` in `roundRequest`; errori di
    protocollo (ID che non sono UUID o ripetuti, troppe scritture, `kind` sconosciuto) → `400` per l'intera
    richiesta; conversione in `cloud.SyncRequest`.
@@ -370,4 +370,4 @@ Il contratto è in [API.md](API.md#chiavi-api); qui le responsabilità. Su di es
   dispositivo.
 - Nessuna potatura delle tombstone, nessuna compressione, nessuna cifratura end-to-end.
 - L'indirizzo email non è verificato: chi si registra con uno sbagliato non recupera la password. Prima di
-  più repliche esposte configurare limiti condivisi all'edge: quelli applicativi sono per processo e IP remoto.
+  più repliche esposte configurare limiti condivisi all'edge: quelli applicativi sono per processo, e per IP remoto o chiave API.

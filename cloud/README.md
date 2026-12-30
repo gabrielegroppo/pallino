@@ -238,7 +238,7 @@ su HTTPS. Il bootstrap non configura CORS o autenticazione tramite cookie.
 
 ## Dietro un proxy
 
-I limiti di frequenza contano per IP. Dietro un proxy o un tunnel ogni richiesta arriva dallo stesso indirizzo, il suo: senza
+I limiti di frequenza contano per IP (quelli delle route di una chiave API per chiave). Dietro un proxy o un tunnel ogni richiesta arriva dallo stesso indirizzo, il suo: senza
 altro, **tutti i client si dividono un limite solo**. `CLIENT_IP_HEADER` nomina l'intestazione in cui il proxy scrive l'IP
 del client:
 

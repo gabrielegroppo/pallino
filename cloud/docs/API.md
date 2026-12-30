@@ -1081,9 +1081,13 @@ non è una garanzia temporale.
 
 ## Limiti e operatività
 
-- Refresh: 20 richieste/minuto per IP. Route con Bearer: 300 richieste/minuto per IP, condivise. Registrazione,
+- Refresh: 20 richieste/minuto per IP. Route con il token di una sessione: 300 richieste/minuto per IP, condivise. Registrazione,
   login, cambio password e scelta di una nuova da un link hanno il proprio limite; `POST /v1/auth/password/forgot` ne
   ha uno suo, di 20 richieste/minuto per IP. Tutti i limiti sono per processo; `429` include `Retry-After: 60`.
+- Route di una chiave API (`/v1/agent/…` e `/mcp`): **300 richieste/minuto per chiave**, da qualunque IP arrivino. Un
+  programma che tiene le chiavi di più account su un server solo ha quindi un limite per ciascuna. La prima richiesta di
+  una chiave in un minuto conta anche per l'IP, prima che la chiave sia cercata; quelle senza chiave, o con una che non
+  esiste, è scaduta o è stata revocata, contano solo per l'IP.
 - L'IP è quello da cui arriva la richiesta. Dietro un proxy è quello che il proxy scrive nell'intestazione nominata da
   `CLIENT_IP_HEADER` (README, «Dietro un proxy»); senza, tutti i client contano come uno. Un indirizzo IPv6 vale per la
   sua rete `/64`.

@@ -35,9 +35,8 @@ confine HTTP. Il lato app è nel `docs/BACKLOG.md` di pallino.
      «Password dimenticata»; DEPLOY.md, «Email»): implementato e provato.
    - Restano la verifica dell'indirizzo alla registrazione e il cambio email verificato. Prima del deploy pubblico.
 6. **Protezione accessi distribuita.** Prima di esporre più repliche configurare limiti all'edge. Il limite attuale è per
-   processo e per IP del client, che dietro un proxy dice `CLIENT_IP_HEADER` (README, «Dietro un proxy»). Un programma che
-   usa le chiavi di molti account da un server solo ha ancora un IP solo per tutti: per `/v1/agent/…` e `/mcp` servirebbe
-   un limite per chiave, con un tetto più alto per IP.
+   processo e per IP del client, che dietro un proxy dice `CLIENT_IP_HEADER` (README, «Dietro un proxy»), o per chiave API. Un account
+   ha fino a 20 chiavi, ciascuna con il suo: se qualcuno ne approfitta, il passo dopo è un limite per account.
 7. **Persone e ordine degli space** nel record dello space (`/v1/spaces/sync`); **luoghi** come lista per account.
    Poco critici: l'app ricrea le persone dalle task.
 8. **Oltre la prima condivisione.** Gli space condivisi con membri con account sono al punto 2. Restano: il
