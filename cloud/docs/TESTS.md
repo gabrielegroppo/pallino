@@ -12,10 +12,10 @@ TEST_DATABASE_URL='postgres://utente:password@localhost:5432/database?sslmode=di
 
 - Senza `TEST_DATABASE_URL` i test di `internal/httpapi` si saltano: **non** è un esito valido per consegnare una
   fase. Serve un PostgreSQL vero (16 o successivo); ogni test crea uno schema temporaneo e lo elimina.
-- Stato a oggi: 209 test passano (162 in `internal/httpapi`, 18 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
-  `internal/recovery`, 3 in `internal/webapp`, 14 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
-  il server MCP, l'icona dei progetti, quella di ciascuno per uno space, il loro stile e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 144 dei
-  162 di `internal/httpapi`: restano quelli che non aprono il database.
+- Stato a oggi: 216 test passano (167 in `internal/httpapi`, 19 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
+  `internal/recovery`, 3 in `internal/webapp`, 15 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
+  il server MCP, l'icona dei progetti, quella di ciascuno per uno space, il loro stile e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 149 dei
+  167 di `internal/httpapi`: restano quelli che non aprono il database.
 - La CI esegue anche staticcheck (`go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`).
 - `TestNewDir` prova una directory che non si può scrivere solo se i test non girano come root: i permessi non
   fermano root.
