@@ -50,7 +50,7 @@ In un gestore di password. Senza la prima riga, i backup su R2 **non si possono 
 | Versione di Databasus | `deploy/db/compose.yaml`: oggi `v3.87.0` | il recupero vuole proprio quella, patch compresa |
 | Accesso all'account Cloudflare | | niente R2, niente dominio |
 | Login di Databasus | `/opt/pallino-db/admin/databasus_login` | si rifà con `--new-password` di Databasus |
-| Copia di `/etc/pallino/pallino.env` | sul server | si riscrive: SMTP, `PUBLIC_URL`, registrazione |
+| Copia di `/etc/pallino/pallino.env` | sul server | si riscrive: SMTP, `PUBLIC_URL`, `CLIENT_IP_HEADER`, registrazione |
 | Token GitHub di doco-cd | `/opt/doco-cd/git-access-token` | se ne crea un altro |
 
 Il token di GitHub scade: segnarsi la data. Da scaduto, le release smettono di arrivare **senza avvisi**.
@@ -153,7 +153,8 @@ vecchio deve restare spento**: due Databasus insieme scriverebbero sugli stessi 
    ```
 
 5. **La configurazione della release.** Rimetti `/etc/pallino/pallino.env` dalla copia, o da
-   [`pallino.env.example`](../deploy/pallino.env.example), poi scrivi la password nuova del database senza mostrarla:
+   [`pallino.env.example`](../deploy/pallino.env.example) (con `CLIENT_IP_HEADER=CF-Connecting-IP`, perché davanti c'è il
+   tunnel di Cloudflare), poi scrivi la password nuova del database senza mostrarla:
 
    ```bash
    sudo install -d -m 700 /etc/pallino /etc/pallino/secrets

@@ -33,6 +33,7 @@ type keyJSON struct {
 type agentSpaceJSON struct {
 	ID           string              `json:"id"`
 	Name         string              `json:"name"`
+	Palette      *int                `json:"palette"`
 	Role         string              `json:"role"`
 	MembershipID string              `json:"membership_id"`
 	Members      []map[string]string `json:"members"`
@@ -286,6 +287,31 @@ func TestKeyReachesOnlyItsGrants(t *testing.T) {
 	}
 	f.denied("GET", "/v1/agent/spaces/"+a+"/notes", nil, inbox.Secret, 403, "forbidden", "")
 	f.denied("GET", "/v1/agent/notes/"+made.ID, nil, inbox.Secret, 404, "not_found", "")
+}
+
+// A key sees a space with the icon and colour its account sees.
+//
+// A space of the owner's with palette 1, and Anna in it, each with a key.
+//   - Both keys say 1. Anna chooses 5: hers says 5, the owner's still 1.
+func TestKeySeesTheLookOfItsAccount(t *testing.T) {
+	f := newFixture(t)
+	space, tokens := f.shared("owner", "anna")
+	owner, anna := tokens[0], tokens[1]
+	ownerKey, annaKey := f.key(owner, grant(space, "task:read")), f.key(anna, grant(space, "task:read"))
+	palette := func(k keyJSON) int {
+		spaces := parse[map[string][]agentSpaceJSON](t, f.call("GET", "/v1/agent/spaces", nil, k.Secret, 200))["spaces"]
+		if len(spaces) != 1 || spaces[0].Palette == nil {
+			t.Fatalf("spaces: %+v", spaces)
+		}
+		return *spaces[0].Palette
+	}
+	if o, a := palette(ownerKey), palette(annaKey); o != 1 || a != 1 {
+		t.Fatalf("before: the owner's key says %d and anna's %d, want 1", o, a)
+	}
+	f.choose(anna, f.seen(anna), aLook(5))
+	if o, a := palette(ownerKey), palette(annaKey); o != 1 || a != 5 {
+		t.Fatalf("after: the owner's key says %d and anna's %d, want 1 and 5", o, a)
+	}
 }
 
 // Each field of a change needs its action, and a change that needs one the key lacks changes nothing.

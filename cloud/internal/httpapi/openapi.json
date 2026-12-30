@@ -3,7 +3,7 @@
   "info": {
     "title": "Pallino Cloud",
     "version": "{{version}}",
-    "description": "L'API con cui le app Pallino tengono allineati space, progetti, note e task, e con cui un programma li legge e li scrive per un account.\n\n## Entrare\n\n- **Una persona** usa una sessione: `POST /v1/auth/login` dà un `access_token` (15 minuti) e un `refresh_token` (90 giorni). Vale per ogni route tranne `/v1/agent/…`.\n- **Un programma** usa una chiave API (`pallino_…`), creata con `POST /v1/keys`. Vale **solo** per `/v1/agent/…` e `/mcp`.\n\nTutte e due vanno nell'intestazione `Authorization: Bearer …`, mai in un URL.\n\n## Convenzioni\n\n- JSON in UTF-8, con `Content-Type: application/json`: un solo oggetto, e un campo sconosciuto è `400 invalid_json`. Body fino a 16 KiB, tranne dove detto.\n- ID in UUID, accettati in maiuscolo o minuscolo e restituiti in minuscolo. Istanti RFC 3339 in UTC. Un collegamento che non c'è è `null`.\n- Un client ignora i campi di una risposta che non conosce: ne possono arrivare di nuovi.\n- Ogni errore è `{\"error\":{\"code\":\"…\",\"message\":\"…\"}}`: il client decide sul `code`. Ciò che chi chiama non può vedere risponde `404`, come ciò che non esiste.\n- `429` porta `Retry-After`. Un `500 internal_error` è un guasto del server, possibile ovunque.\n- Le risposte hanno `Cache-Control: no-store`, tranne le immagini."
+    "description": "L'API con cui le app Pallino tengono allineati space, progetti, note e task, e con cui un programma li legge e li scrive per un account.\n\n## Entrare\n\n- **Una persona** usa una sessione: `POST /v1/auth/login` dà un `access_token` (15 minuti) e un `refresh_token` (90 giorni). Vale per ogni route tranne `/v1/agent/…`.\n- **Un programma** usa una chiave API (`pallino_…`), creata con `POST /v1/keys`. Vale **solo** per `/v1/agent/…` e `/mcp`.\n\nTutte e due vanno nell'intestazione `Authorization: Bearer …`, mai in un URL.\n\n## Convenzioni\n\n- JSON in UTF-8, con `Content-Type: application/json`: un solo oggetto, e un campo sconosciuto è `400 invalid_json`. Body fino a 16 KiB, tranne dove detto.\n- ID in UUID, accettati in maiuscolo o minuscolo e restituiti in minuscolo. Istanti RFC 3339 in UTC. Un collegamento che non c'è è `null`.\n- Un client ignora i campi di una risposta che non conosce: ne possono arrivare di nuovi.\n- Ogni errore è `{\"error\":{\"code\":\"…\",\"message\":\"…\"}}`: il client decide sul `code`. Ciò che chi chiama non può vedere risponde `404`, come ciò che non esiste.\n- `429` porta `Retry-After`. Un `500 internal_error` è un guasto del server, possibile ovunque.\n- Le risposte hanno `Cache-Control: no-store`, tranne le immagini e lo stile degli space."
   },
   "servers": [{"url": "/", "description": "Questo server"}],
   "security": [{"sessione": []}],
@@ -21,6 +21,10 @@
       "description": "I testi che una nota aveva e non ha più: vince l'ultima modifica, e niente va perso."
     },
     {"name": "Immagini", "description": "I file delle note, per space, nominati dal loro SHA-256."},
+    {
+      "name": "Stile",
+      "description": "Come Pallino disegna i suoi space, per chi li mostra altrove. Senza autenticazione, da qualsiasi origine."
+    },
     {"name": "Avvisi", "description": "SSE e push: dicono solo che qualcosa è cambiato."},
     {"name": "Chiavi API", "description": "Le chiavi dell'account, gestite con una sessione."},
     {
@@ -85,6 +89,48 @@
           "200": {
             "description": "Il documento. `info.version` è la versione del server che lo dà.",
             "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/theme/spaces": {
+      "get": {
+        "tags": ["Stile"],
+        "operationId": "spaceStyles",
+        "summary": "L'icona e il colore di ogni `palette`",
+        "description": "Uno space dice il numero della sua `palette`; qui c'è come si disegna. Si può tenere in cache per un giorno.",
+        "responses": {
+          "200": {
+            "description": "Tutte, in ordine di `palette`.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SpaceStyles"}}}
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/theme/spaces/{palette}": {
+      "get": {
+        "tags": ["Stile"],
+        "operationId": "spaceStyle",
+        "summary": "L'icona e il colore di una `palette`",
+        "parameters": [
+          {
+            "name": "palette",
+            "in": "path",
+            "required": true,
+            "description": "Il numero che ha lo space.",
+            "schema": {"type": "integer", "minimum": 0, "maximum": 7}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quella sola.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SpaceStyle"}}}
+          },
+          "404": {
+            "description": "`not_found`: nessuna `palette` ha quel numero.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
           }
         },
         "security": []
@@ -3160,11 +3206,39 @@
         },
         "required": ["id", "name", "role"]
       },
+      "SpaceStyle": {
+        "type": "object",
+        "properties": {
+          "palette": {"type": "integer", "minimum": 0, "maximum": 7, "example": 7},
+          "name": {"type": "string", "description": "Il nome del colore, in inglese.", "example": "Slate"},
+          "color": {"type": "string", "description": "`#RRGGBB`, lo stesso nel tema chiaro e in quello scuro.", "example": "#505866"},
+          "path": {
+            "type": "string",
+            "description": "La forma, come `d` di un `<path>` SVG in un riquadro 24 × 24, da riempire con la regola `evenodd`: per chi la disegna da sé."
+          },
+          "svg": {"type": "string", "description": "L'icona pronta: la stessa forma, nel suo colore, come documento SVG."}
+        },
+        "required": ["palette", "name", "color", "path", "svg"]
+      },
+      "SpaceStyles": {
+        "type": "object",
+        "properties": {
+          "spaces": {"type": "array", "items": {"$ref": "#/components/schemas/SpaceStyle"}}
+        },
+        "required": ["spaces"]
+      },
       "AgentSpace": {
         "type": "object",
         "properties": {
           "id": {"type": "string", "format": "uuid"},
           "name": {"type": "string", "example": "Casa"},
+          "palette": {
+            "type": "integer",
+            "description": "L'icona e il colore, 0–7, come li vede l'account. `GET /v1/theme/spaces` dice come si disegnano.",
+            "minimum": 0,
+            "maximum": 7,
+            "example": 2
+          },
           "role": {"type": "string", "enum": ["owner", "member"]},
           "membership_id": {
             "type": "string",
@@ -3185,7 +3259,7 @@
             "example": {"project": ["read"], "note": ["read", "create"], "task": ["read", "complete"]}
           }
         },
-        "required": ["id", "name", "role", "membership_id", "members", "actions"]
+        "required": ["id", "name", "palette", "role", "membership_id", "members", "actions"]
       },
       "AgentProject": {
         "type": "object",

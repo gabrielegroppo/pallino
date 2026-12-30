@@ -151,7 +151,7 @@ func mcpTools() []mcpTool {
 
 	return []mcpTool{
 		{name: "pallino_list_spaces", title: "List spaces", route: "GET /v1/agent/spaces",
-			description: "The spaces this API key reaches, with their members and the actions granted per type. Start here."},
+			description: "The spaces this API key reaches, with their members and the actions granted per type; palette is the number of its icon and colour. Start here."},
 
 		{name: "pallino_list_projects", title: "List projects", route: "GET /v1/agent/spaces/{space}/projects", params: space,
 			description: "The projects of a space, by name."},

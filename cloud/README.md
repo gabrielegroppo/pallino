@@ -64,6 +64,7 @@ da migrazioni e listener `LISTEN/NOTIFY`.
 Senza questa variabile viene usata `DATABASE_URL` anche per queste operazioni.
 
 `SMTP_HOST` accende le email (vedi «Email»); senza, il server non ne manda.
+`CLIENT_IP_HEADER` dice in quale intestazione il proxy davanti al server scrive l'IP del client (vedi «Dietro un proxy»).
 
 Per un server con registrazione disabilitata, dopo le migrazioni creare il primo
 account con il comando amministrativo; la password va letta da un file protetto
@@ -231,10 +232,28 @@ serve un nuovo login su tutti i dispositivi.
 
 Registrazione, login, cambio password, scelta di una nuova da un link ed eliminazione dell'account condividono un limite di 20 richieste al
 minuto per IP remoto e quattro operazioni contemporanee per processo (`429`,
-`Retry-After: 60`). Non vengono fidati gli header `X-Forwarded-For`: dietro proxy
-il limite si applica al proxy. Prima di scalare servono limiti condivisi/all'edge.
+`Retry-After: 60`). Prima di scalare servono limiti condivisi/all'edge.
 Il client Android dovrà conservare il token in storage protetto e inviarlo solo
 su HTTPS. Il bootstrap non configura CORS o autenticazione tramite cookie.
+
+## Dietro un proxy
+
+I limiti di frequenza contano per IP. Dietro un proxy o un tunnel ogni richiesta arriva dallo stesso indirizzo, il suo: senza
+altro, **tutti i client si dividono un limite solo**. `CLIENT_IP_HEADER` nomina l'intestazione in cui il proxy scrive l'IP
+del client:
+
+| Davanti al server | `CLIENT_IP_HEADER` |
+| --- | --- |
+| Cloudflare, tunnel compreso | `CF-Connecting-IP` |
+| Un altro proxy | Quella che riempie lui con un solo indirizzo, spesso `X-Real-IP` |
+| Niente | Vuota: vale l'indirizzo da cui arriva la richiesta |
+
+- L'intestazione deve scriverla il proxy a ogni richiesta, **sostituendo** quella che il client avesse mandato: altrimenti
+  un client si sceglie l'IP, e nessun limite lo ferma. Per questo `X-Forwarded-For` e `Forwarded`, che cominciano da ciò che
+  dice il client, sono rifiutate all'avvio.
+- È letta solo se la richiesta arriva da un indirizzo di loopback o privato, dove sta il proxy (con Docker è quello del
+  bridge). Una richiesta che arriva da internet conta per l'indirizzo che ha.
+- Manca, è ripetuta o non è un indirizzo: la richiesta conta per il proxy.
 
 ## Verifica e pipeline dev
 

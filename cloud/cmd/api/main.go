@@ -58,7 +58,7 @@ func run(logger *slog.Logger) error {
 		go func() { defer close(done); sender.Run(ctx, store, logger) }()
 		defer func() { stop(); <-done }()
 	}
-	options := httpapi.Options{RegistrationDisabled: cfg.RegistrationDisabled, PushProjectID: pushProject, PublicURL: cfg.PublicURL}
+	options := httpapi.Options{RegistrationDisabled: cfg.RegistrationDisabled, PushProjectID: pushProject, PublicURL: cfg.PublicURL, ClientIPHeader: cfg.ClientIPHeader}
 	if cfg.Mail.Host != "" {
 		mailer, err := mail.NewSMTP(cfg.Mail)
 		if err != nil {

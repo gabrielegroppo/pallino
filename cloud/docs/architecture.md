@@ -128,7 +128,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `store.go` | Che cosa ogni area nuova chiede allo store: `SharingStore`, `ContentStore`, `VersionStore`, `BlobIndex` | fatto (interfacce) |
 | `respond.go` | Leggere un body JSON entro un limite; scrivere JSON ed errori; `refusals`: come ogni rifiuto del dominio diventa stato e codice | fatto |
 | `auth.go` | Bearer token, `authenticated`, forma di UUID e segreti | fatto |
-| `limit.go` | Limiti per IP e per route, posti per l'hashing delle password | fatto |
+| `limit.go` | Limiti per IP e per route; `clientIP`, di chi è una richiesta anche dietro un proxy; posti per l'hashing delle password | fatto |
 | `account.go` | Registrazione, login, logout, refresh, password dimenticata, profilo, password, eliminazione dell'account | fatto |
 | `spaces.go` | REST degli space e `POST /v1/spaces/sync` | fatto |
 | `members.go` | Inviti e membri | fatto |
@@ -145,6 +145,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `mcp.go` | `POST /mcp`: il protocollo MCP (versioni, intestazioni, errori) e la chiamata di un tool, cioè del gestore di `agent.go` nello stesso processo | fatto |
 | `mcp_tools.go` | I tool: nome, descrizione, argomenti e route di ciascuno; le istruzioni per il modello | fatto |
 | `openapi.go`, `openapi.json` | `GET /v1/api`: il contratto come documento OpenAPI 3.0, incorporato nel binario, con la versione del server | fatto |
+| `theme.go`, `theme_spaces.json` | `GET /v1/theme/spaces`: nome, colore e forma di ogni `palette`, uguali a quelli dell'app web | fatto |
 | `dto_keys.go` | DTO delle chiavi e dei record come li vede una chiave; `optional`, il campo assente, nullo o valorizzato; conversione verso `cloud.NoteChange` e `cloud.TaskChange` | fatto |
 
 ### `internal/postgres` — lo stato

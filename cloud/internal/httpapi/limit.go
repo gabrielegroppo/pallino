@@ -3,6 +3,7 @@ package httpapi
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"sync"
 	"time"
 )
@@ -49,15 +50,41 @@ func (l *ipLimiter) allow(ip string, now time.Time) bool {
 	return true
 }
 
+// clientIP is who a request is counted for: the address it comes from or, behind a proxy, the one the proxy names in
+// Options.ClientIPHeader. The header counts only from a loopback or private address, where the proxy is: a request
+// that comes straight from the internet could carry any. One that is missing, repeated or not a single address is
+// ignored too, and the request counts for the proxy.
+//
+// An IPv6 address stands for its /64, which is what one connection is given: otherwise a client could change
+// address at every request and never be limited.
+func (a *API) clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	ip, err := netip.ParseAddr(host)
+	if err != nil {
+		return host
+	}
+	ip = ip.Unmap()
+	if a.options.ClientIPHeader != "" && (ip.IsLoopback() || ip.IsPrivate()) {
+		if values := r.Header.Values(a.options.ClientIPHeader); len(values) == 1 {
+			if named, err := netip.ParseAddr(values[0]); err == nil {
+				ip = named.Unmap()
+			}
+		}
+	}
+	if ip.Is6() {
+		if network, err := ip.Prefix(64); err == nil {
+			return network.String()
+		}
+	}
+	return ip.String()
+}
+
 func (a *API) expensive(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			ip = r.RemoteAddr
-		}
-		// Forwarded headers are untrusted. Deployments behind a proxy need an
-		// edge limiter or explicit trusted-proxy configuration before scaling.
-		if !a.limiter.allow(ip, time.Now()) {
+		if !a.limiter.allow(a.clientIP(r), time.Now()) {
 			rateLimited(w)
 			return
 		}
@@ -81,10 +108,7 @@ func rateLimited(w http.ResponseWriter) {
 // NAT can still reload snapshots after every event.
 func (a *API) limited(l *ipLimiter, perRoute bool, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		key, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			key = r.RemoteAddr
-		}
+		key := a.clientIP(r)
 		if perRoute {
 			key += ":" + r.Pattern
 		}

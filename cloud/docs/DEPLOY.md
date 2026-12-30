@@ -39,7 +39,7 @@ nessun segreto della macchina.
 | `.doco-cd.yml` (nella root del repository) | letto da doco-cd su `main` | Il deploy: nome del progetto, `cloud/deploy` come cartella, il file d'ambiente della macchina, il timeout |
 | `deploy/compose.yaml` | eseguito da doco-cd | Lo stack della release: `migrate` e l'API con l'immagine della versione, sul database che dice `pallino.env`, e `web` con quella di Pallino Web della stessa versione. Non compila niente |
 | `doco-cd/compose.yaml` | nel repository infra | doco-cd stesso: la voce di pallino nel `POLL_CONFIG`, il token, il login a ghcr.io, il file d'ambiente |
-| `deploy/pallino.env.example` | `/etc/pallino/pallino.env` sulla macchina | I valori fuori da git: le due stringhe del database, `PUBLIC_URL`, `REGISTRATION_MODE`, FCM, email |
+| `deploy/pallino.env.example` | `/etc/pallino/pallino.env` sulla macchina | I valori fuori da git: le due stringhe del database, `PUBLIC_URL`, `REGISTRATION_MODE`, `CLIENT_IP_HEADER`, FCM, email |
 | `deploy/db/` | `/opt/pallino-db` sulla macchina, copiata a mano | Il PostgreSQL della release e Databasus, che ne fa i backup; i comandi per ripristinarli ([runbook](RUNBOOK.md)) |
 | `.github/release-db.compose.yaml` (nella root) | solo in CI | Un PostgreSQL per provare `deploy/compose.yaml`. doco-cd non lo legge |
 
@@ -69,7 +69,8 @@ già sulla macchina, avviato una volta con il `bootstrap.sh` del repository infr
    stringa diretta: serve alle migrazioni e a `LISTEN/NOTIFY`, che il pooler non fa passare, e senza i telefoni non ricevono
    gli avvisi delle modifiche. Per FCM
    metti il JSON in `/etc/pallino/secrets` e imposta `FCM_CREDENTIALS_FILE=/run/secrets/<nome>.json`. Per le email
-   vedi «Email».
+   vedi «Email». Dietro il tunnel di Cloudflare serve `CLIENT_IP_HEADER=CF-Connecting-IP`: senza, tutti gli utenti si
+   dividono i limiti di frequenza di uno (README, «Dietro un proxy»).
 
    Il database della release non è quello del server di sviluppo: `dev` riceve le migrazioni prima di una release,
    gli account di prova finirebbero fra quelli veri, e le immagini delle note di un server non sono sul disco

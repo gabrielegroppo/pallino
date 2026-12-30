@@ -26,6 +26,16 @@ Tests, docs, refactors and CI get no line.
 
 - `deploy/db`: a PostgreSQL for the release on its own host, with encrypted backups to the disk and to a bucket (Databasus),
   and commands to go back to any instant or to rebuild the server. `docs/RUNBOOK.md` says how. A managed PostgreSQL still works.
+- `CLIENT_IP_HEADER`: the header in which a proxy in front of the server names the client. Without it, behind a proxy or a
+  tunnel all the clients share one rate limit, sign-in included. **Behind Cloudflare set it to `CF-Connecting-IP`** in the
+  server's environment (`/etc/pallino/pallino.env`); with nothing in front, leave it out.
+- `palette` in `GET /v1/agent/spaces`: the icon and colour of a space as the key's account sees it.
+- `GET /v1/theme/spaces` and `GET /v1/theme/spaces/{palette}`: what each `palette` looks like (its name, its colour, its icon as
+  SVG), for any program that shows Pallino's spaces. No sign-in, and any page may read them.
+
+### Changed
+
+- The rate limits count an IPv6 address by its `/64` network, not one by one.
 
 ## [0.28.0] - 2026-12-26
 
