@@ -12,6 +12,7 @@ export type WorkerSyncStore = SyncStorePort & {
 	state(): Promise<SyncState>;
 	sharing(): Promise<SharedSpace[]>;
 	forget(): Promise<void>;
+	settled(task: string, kind: string): Promise<void>;
 } & BlobStorePort;
 
 export function workerSyncStore(db: Database): WorkerSyncStore {

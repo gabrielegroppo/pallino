@@ -4,7 +4,6 @@ import {
 	RepeatSchedule,
 	TaskReminders,
 	cloudLink,
-	mergeNoteWords,
 	mergeText,
 	mostQrBytes,
 	numberedItems,
@@ -121,7 +120,6 @@ export const kotlinCore: TaskCore = {
 	cloudLink: (signedIn, ended, network, failed) => cloudLink(signedIn, ended, network, failed) as CloudLink,
 	notes: {
 		merge: mergeText,
-		mergeWords: mergeNoteWords,
 		changes: (current, next) => textChanges(current, next).map(({ from, to, insert }) => ({ from, to, insert })),
 		numberedItem(text) {
 			const it = numberedLine(text);

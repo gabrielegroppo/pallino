@@ -113,5 +113,12 @@ export const MIGRATIONS: Record<number, string[]> = {
 	// 17: a list is a note like the others; no note counts as changed for it, so nothing goes to the account
 	16: ["UPDATE `notes` SET `type` = 'note' WHERE `type` NOT IN ('note', 'template')"],
 	// 18: the text a note's was changed from, while it waits to go to the account
-	17: ['ALTER TABLE `note_sync` ADD COLUMN `text_base` TEXT']
+	17: ['ALTER TABLE `note_sync` ADD COLUMN `text_base` TEXT'],
+	// 19: where the account had a note or a task at the revision known here; for one that waits to go it isn't known
+	18: [
+		'ALTER TABLE `note_sync` ADD COLUMN `base_links` TEXT',
+		'ALTER TABLE `task_sync` ADD COLUMN `base_links` TEXT',
+		"UPDATE note_sync SET base_links = (SELECT s.remote_id || ' ' || COALESCE(p.remote_id, '') FROM notes n JOIN space_sync s ON s.space_id = n.space_id LEFT JOIN project_sync p ON p.project_id = n.project_id WHERE n.id = note_sync.note_id) WHERE pending = 0 AND deleted_at IS NULL AND base_revision > 0",
+		"UPDATE task_sync SET base_links = (SELECT s.remote_id || ' ' || COALESCE(p.remote_id, '') || ' ' || COALESCE(t.note_id, '') || ' ' || COALESCE(t.parent_id, '') FROM tasks t JOIN space_sync s ON s.space_id = t.space_id LEFT JOIN project_sync p ON p.project_id = t.project_id WHERE t.id = task_sync.task_id) WHERE pending = 0 AND deleted_at IS NULL AND base_revision > 0"
+	]
 };

@@ -7,7 +7,7 @@ import type { LocalDate, LocalDateTime } from '$lib/logic/time';
 /*
  * What the shared Kotlin/JS core (the `:core` module of this repository, imported as $core) does for the web: it reads
  * what is written on Add, it has the rules of repeats, streaks, reminders and deadlines, those on a note's text (two
- * versions joined, numbered lists), how Pallino Cloud is doing and the QR codes. Only plain
+ * versions joined, numbered lists) and on two changes of the same record, how Pallino Cloud is doing and the QR codes. Only plain
  * values cross this boundary: no Kotlin object reaches Svelte state, the SQLite worker or a sync message.
  */
 
@@ -106,8 +106,6 @@ export interface NumberChange extends TextPatch {
 
 export interface NoteTextCore {
 	merge(base: string, mine: string, theirs: string): string;
-	/** The same for a note's title and text in one, the title on the first line. */
-	mergeWords(base: string, mine: string, theirs: string): string;
 	changes(current: string, next: string): TextPatch[];
 	numberedItem(text: string): NumberedItem | null;
 	numberedList(line: (i: number) => string, count: number, at: number): number[] | null;
@@ -126,6 +124,63 @@ export interface QrCode {
 export interface QrCore {
 	maxBytes(): number;
 	code(text: string, mask: number | null): QrCode;
+}
+
+/**
+ * What of a task travels, the same way for each of the versions compared: "" and 0 for what isn't there, days as ISO
+ * dates, [repeat] without its [anchorDay], [who] as it is seen here. The links are the account's ids; an empty [space]
+ * says they aren't known (only of the version the two changes were made from).
+ */
+export interface TaskVersion {
+	space: string;
+	project: string;
+	note: string;
+	parent: string;
+	title: string;
+	desc: string;
+	due: string;
+	time: string;
+	deadline: string;
+	deadlineTime: string;
+	repeat: string;
+	anchorDay: number;
+	who: string;
+	prio: number;
+	minutes: number;
+	location: string;
+	tags: string[];
+	reminders: string[];
+	done: boolean;
+	started: boolean;
+	habit: string;
+	source: string;
+}
+
+/** What of a note isn't its text, as a [TaskVersion]. */
+export interface NoteVersion {
+	space: string;
+	project: string;
+	type: string;
+	pinned: boolean;
+	archived: boolean;
+	tags: string[];
+}
+
+/** What a person is asked about when two changed it: a day with its time, a deadline with its own. */
+export type AskedField = 'title' | 'due' | 'deadline' | 'recurrence' | 'who';
+
+/** The rules that join two changes of a record (mergeCore): only the sync uses them. */
+export interface MergeCore {
+	/** Two texts of a note as one, each its title on the first line and its body. */
+	words(base: string, mine: string, theirs: string): string;
+	/**
+	 * [mine] and [theirs], both from [base], as one: [later] when mine is the later of the two, [ask] when theirs is
+	 * another person's. [asked]: the fields where theirs stays until the person says; [differs]: the result isn't theirs.
+	 */
+	task(base: TaskVersion, mine: TaskVersion, theirs: TaskVersion, later: boolean, ask: boolean): { task: TaskVersion; asked: AskedField[]; differs: boolean };
+	/** Whether [theirs] says something [base] didn't, for who deleted [base]. */
+	changedSince(base: TaskVersion, theirs: TaskVersion): boolean;
+	note(base: NoteVersion, mine: NoteVersion, theirs: NoteVersion, later: boolean): { note: NoteVersion; differs: boolean };
 }
 
 /**
