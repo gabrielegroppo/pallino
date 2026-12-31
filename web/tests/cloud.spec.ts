@@ -47,6 +47,14 @@ async function register(page: Page, who: string, first: string) {
 	await expect(c.getByText(/In step with your account/)).toBeVisible();
 }
 
+/** A shared “Personal” joined beside one's own: they stay two, and what is one's own isn't moved among the others' unsaid. */
+async function keepBoth(page: Page, other: string) {
+	const twins = page.getByRole('dialog', { name: 'Two spaces called “Personal”' });
+	await expect(twins.getByText(`“Personal” is shared: ${other} would see everything you move there.`)).toBeVisible();
+	await twins.getByRole('button', { name: 'Keep both' }).click();
+	await expect(twins).toBeHidden();
+}
+
 async function addTask(page: Page, text: string) {
 	await page.goto(`/tasks?today=${TODAY}`);
 	await addTasks(page, text);
@@ -124,6 +132,7 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	await expect(m.getByRole('heading', { name: 'Personal' })).toBeVisible();
 	await m.getByRole('button', { name: /Join “Personal”/ }).click();
 	await expect(m.locator('[data-task]').filter({ hasText: 'Buy bread for everyone' })).toBeVisible();
+	await keepBoth(m, 'Olga Test');
 	const joined = m.getByRole('article', { name: /^Personal/ }).filter({ has: m.getByText(/Owned by @/) });
 	// Another space on this account may have the same name.
 	await m.goto('/spaces');
@@ -171,11 +180,7 @@ test('two people change the same deadline: the second is asked which stays, and 
 	await m.getByRole('button', { name: /Join “Personal”/ }).click();
 	const task = (page: Page, title: string) => page.locator('[data-task]').filter({ hasText: title });
 	await expect(task(m, 'Report')).toBeVisible();
-	// hers has the same name: they stay two, and what is hers alone isn't moved among the others' without saying so
-	const twins = m.getByRole('dialog', { name: 'Two spaces called “Personal”' });
-	await expect(twins.getByText('“Personal” is shared: Olga Test would see everything you move there.')).toBeVisible();
-	await twins.getByRole('button', { name: 'Keep both' }).click();
-	await expect(twins).toBeHidden();
+	await keepBoth(m, 'Olga Test');
 
 	const deadline = async (page: Page, title: string, day: string) => {
 		await task(page, title).getByText(title).click();
