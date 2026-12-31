@@ -1,6 +1,6 @@
 import type { SpaceConflict, SpaceConflictRepository } from '$lib/data/spaces/SpaceConflict';
 import type { SpaceRepository } from '$lib/data/spaces/SpaceRepository';
-import { first, type Flow } from '$lib/data/Flow';
+import { combine, type Flow } from '$lib/data/Flow';
 import type { SharedSpace } from '$lib/data/sync/local/SqliteSyncStore';
 
 export interface SpaceConflictUiState {
@@ -27,10 +27,10 @@ export class SpaceConflictViewModel {
 		private readonly toast: (message: string) => void
 	) {
 		let asked = 0;
-		this.stop = conflicts.observe().subscribe(async ([next]) => {
+		// who is in a space may be known, or change, after the question has come up
+		this.stop = combine(conflicts.observe(), sharing, ([next], all) => ({ next, shared: all.find((s) => s.spaceId === next?.kept) })).subscribe(async ({ next, shared }) => {
 			const mine = ++asked;
 			const moves = next ? await spaces.movePlan(next.renamed, next.kept) : [];
-			const shared = next && (await first(sharing)).find((s) => s.spaceId === next.kept);
 			const others = shared ? shared.members.filter((m) => m.id !== shared.membershipId).map((m) => m.name) : [];
 			if (mine === asked) this.next = next ? { conflict: next, moves, others } : null;
 		});
@@ -40,8 +40,9 @@ export class SpaceConflictViewModel {
 		this.stop();
 	}
 
+	/** The dialog says so however it closes: only with a question in it was it put off, and not once answered. */
 	putOff() {
-		this.later = true;
+		if (this.current) this.later = true;
 	}
 
 	/** Answers the one shown: [merge] them, or keep both as they are. */

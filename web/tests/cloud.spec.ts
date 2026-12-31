@@ -118,6 +118,8 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	// the link of the invitation opens the web app on Join; without an account, it waits for one
 	const m = await computer(browser);
 	await startEmpty(m, 'Marta');
+	// with nothing in it, hers would become the shared one unasked, if it joined before hers was on the account
+	await addTask(m, 'Of Marta alone');
 	await m.goto(link.replace(/^https?:\/\/[^/]+/, ''));
 	await expect(m.getByRole('heading', { name: 'Sign in first' })).toBeVisible();
 	await m.getByRole('link', { name: 'Go to Profile' }).click();
@@ -176,6 +178,8 @@ test('two people change the same deadline: the second is asked which stays, and 
 	const m = await computer(browser);
 	await startEmpty(m, 'Marta');
 	await register(m, unique('mem'), 'Marta');
+	// as above: hers stays a space of its own
+	await addTask(m, 'Of Marta alone');
 	await m.goto(link.replace(/^https?:\/\/[^/]+/, ''));
 	await m.getByRole('button', { name: /Join “Personal”/ }).click();
 	const task = (page: Page, title: string) => page.locator('[data-task]').filter({ hasText: title });
