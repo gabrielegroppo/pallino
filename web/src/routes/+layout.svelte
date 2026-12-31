@@ -10,6 +10,7 @@
 	import Toasts, { type Toast } from '$lib/ui/components/Toasts.svelte';
 	import { provideShell } from '$lib/ui/context';
 	import { noteHref, placeFrom, placeHref, sectionOf, taskHref } from '$lib/ui/navigation';
+	import { NewsViewModel } from '$lib/ui/news/NewsViewModel.svelte';
 	import { NotesViewModel } from '$lib/ui/notes/NotesViewModel.svelte';
 	import { recoverNoteDrafts } from '$lib/ui/notes/recoverDrafts';
 	import { onReminderOpened, startReminders } from '$lib/ui/notify/reminders';
@@ -69,6 +70,7 @@
 	const tasks = new TaskActions(container, vm, toast);
 	const conflicts = new TaskConflictViewModel(container.conflicts);
 	const twins = new SpaceConflictViewModel(container.spaceConflicts, container.spaces, container.cloud.observeSharing(), toast);
+	const news = new NewsViewModel();
 	let tasksList: TasksViewModel | null = null;
 	let notesList: NotesViewModel | null = null;
 	/**
@@ -149,8 +151,10 @@
 	let TaskConflictDialog = $state<typeof import('$lib/ui/tasks/TaskConflictDialog.svelte').default | null>(null);
 	let ShortcutsDialog = $state<typeof import('$lib/ui/shell/ShortcutsDialog.svelte').default | null>(null);
 	let SpaceConflictDialog = $state<typeof import('$lib/ui/spaces/SpaceConflictDialog.svelte').default | null>(null);
+	let WhatsNew = $state<typeof import('$lib/ui/news/WhatsNew.svelte').default | null>(null);
 	$effect(() => {
 		if (twins.current && !SpaceConflictDialog) void import('$lib/ui/spaces/SpaceConflictDialog.svelte').then((m) => (SpaceConflictDialog = m.default));
+		if ((news.isOpen || news.waiting) && !WhatsNew) void import('$lib/ui/news/WhatsNew.svelte').then((m) => (WhatsNew = m.default));
 		if (newSpaceOpen && !NewSpaceDialog) void import('$lib/ui/spaces/NewSpaceDialog.svelte').then((m) => (NewSpaceDialog = m.default));
 		if (conflicts.current && !TaskConflictDialog) void import('$lib/ui/tasks/TaskConflictDialog.svelte').then((m) => (TaskConflictDialog = m.default));
 		if (shortcutsOpen && !ShortcutsDialog) void import('$lib/ui/shell/ShortcutsDialog.svelte').then((m) => (ShortcutsDialog = m.default));
@@ -168,6 +172,7 @@
 		openAdd: (words) => void openAdd(words),
 		openSearch,
 		openNewSpace: () => (newSpaceOpen = true),
+		openNews: () => void news.show(),
 		toast
 	});
 
@@ -304,6 +309,15 @@
 		return () => clearInterval(again);
 	}
 
+	// what was new since the last visit: said once, to who used Pallino here already
+	$effect(() => {
+		if (!vm.loaded || page.url.pathname === '/reset') return;
+		void (welcome ? news.welcomed() : idle.then(() => news.started()));
+	});
+	$effect(() => {
+		if (news.waiting && !news.isOpen && WhatsNew) return whenFree(() => void news.show());
+	});
+
 	// two spaces with one name: they come first, a task of theirs may have a conflict too
 	let joining = $state(false);
 	$effect(() => {
@@ -382,6 +396,7 @@
 {#if tasks.asked}
 	<ConfirmDialog open title={tasks.asked.title} message={tasks.asked.message} choices={tasks.asked.choices} onclose={() => (tasks.asked = null)} />
 {/if}
+{#if WhatsNew}<WhatsNew open={news.isOpen} releases={news.releases} current={__APP_VERSION__} onclose={() => news.close()} />{/if}
 {#if SpaceConflictDialog && !welcome}
 	<SpaceConflictDialog asked={joining ? twins.current : null} busy={twins.busy} onanswer={(merge) => void twins.answer(merge)} onclose={() => twins.putOff()} />
 {/if}

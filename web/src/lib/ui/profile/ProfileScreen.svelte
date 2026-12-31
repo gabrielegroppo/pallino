@@ -17,6 +17,7 @@
 	import { phone } from '$lib/ui/phone.svelte';
 	import { ProfileViewModel } from './ProfileViewModel.svelte';
 	import CloudSection from '$lib/ui/cloud/CloudSection.svelte';
+	import WhatsNewButton from '$lib/ui/news/WhatsNewButton.svelte';
 	import { holds } from './autoBackupWords';
 
 	const { app, toast, vm: shellVm } = shell();
@@ -380,6 +381,7 @@
 				</p>
 			</section>
 		{/if}
+		<p class="version">Pallino {__APP_VERSION__}<WhatsNewButton /></p>
 	</div>
 </Page>
 
@@ -489,6 +491,15 @@
 	input:not(.toggle):focus,
 	select:focus {
 		border-color: var(--muted);
+	}
+	.version {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		color: var(--faint);
+		font-size: 13px;
 	}
 	.me {
 		display: flex;
