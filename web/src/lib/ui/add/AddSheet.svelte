@@ -35,7 +35,7 @@
 	}
 </script>
 
-<Dialog open={add.open} label="New task" onclose={close}>
+<Dialog open={add.open} label="New task" onclose={close} paper>
 	<div class="new" role="group" aria-label="New task">
 		<div class="words">
 			<LineField
@@ -52,7 +52,6 @@
 				oncaret={(at) => (add.caret = at)}
 				onenter={() => void add.addTask()}
 			/>
-			<button class="close" aria-label="Close" onclick={close}><Icon name="close" size={19} /></button>
 		</div>
 		<!-- what the word being typed may be comes where the chips are: nothing moves -->
 		{#if add.offers}
@@ -72,7 +71,7 @@
 					onpointerdown={(e) => e.preventDefault()}
 					onclick={(e) => (spaces = spaces ? null : { anchor: e.currentTarget, keys: e.detail === 0 })}
 				>
-					<SpaceIcon space={goes} size={16} />{goes.name}<Icon name="chevronDown" size={15} />
+					<SpaceIcon space={goes} size={17} />{goes.name}<Icon name="chevronDown" size={15} />
 				</button>
 			{/if}
 			<span class="room"></span>
@@ -98,44 +97,30 @@
 	.new {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-		padding: 18px 14px 14px 20px;
 	}
 	.words {
+		padding: 20px 20px 12px;
 		display: flex;
-		align-items: flex-start;
-		gap: 8px;
-		min-height: 34px;
 	}
-	.words :global(.field) {
-		padding-top: 3px;
-	}
-	.close {
-		width: 44px;
-		height: 44px;
-		margin: -6px -4px 0 0;
-		border: 0;
-		border-radius: 50%;
-		background: none;
-		color: var(--muted);
-		display: grid;
-		place-items: center;
-		flex: none;
+	.new > :global([role='toolbar']),
+	.new > :global(.row) {
+		padding: 5px 12px 11px;
 	}
 	.foot {
+		padding: 8px 6px 4px 12px;
 		display: flex;
 		align-items: center;
 		gap: 8px;
 	}
 	.goes {
-		height: 44px;
+		height: 38px;
 		padding: 0 14px;
 		border: 0;
 		border-radius: 999px;
 		background: var(--tint);
 		color: var(--ink);
 		font-size: 15px;
-		font-weight: 600;
+		font-weight: 500;
 		display: flex;
 		align-items: center;
 		gap: 7px;
@@ -144,8 +129,9 @@
 		flex: 1;
 	}
 	.add {
-		width: 48px;
-		height: 48px;
+		width: 42px;
+		height: 42px;
+		margin: 3px;
 		border: 0;
 		border-radius: 50%;
 		background: var(--accent);

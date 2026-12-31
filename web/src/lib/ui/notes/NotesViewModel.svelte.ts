@@ -7,7 +7,8 @@ import { NO_NOTE_FILTERS, anyNoteFilter, noteMatches, type NoteFilters } from '$
 import { projectOfNote } from '$lib/logic/notes/noteProjects';
 import { noteWhen, type NoteWhen } from '$lib/logic/pool/noteWhen';
 import { tagKey } from '$lib/logic/pool/PoolLine';
-import { localDateOf } from '$lib/logic/time';
+import { localDateOf, type LocalDate } from '$lib/logic/time';
+import { phone } from '$lib/ui/phone.svelte';
 import type { ShellViewModel } from '$lib/ui/shell/ShellViewModel.svelte';
 import { lastNoteChange, recentNotes } from './recentNotes';
 
@@ -47,11 +48,12 @@ export class NotesViewModel {
 	kept = $derived.by(() => savedNoteFilters.read(this.shell.values[SAVED_NOTE_FILTERS]));
 
 	lines: NoteLine[] = $derived.by(() => {
+		// a phone has them as cards, each with its day
+		if (phone.current) return this.shown.map((listed): NoteLine => ({ kind: 'note', key: listed.note.id, listed }));
 		const { today } = this.shell;
 		const sections = new Map<string, { when: NoteWhen; notes: ListedNote[] }>();
 		for (const listed of this.shown) {
-			const at = lastNoteChange(listed.note, this.edits);
-			const when = noteWhen(at > 0 ? localDateOf(new Date(at)) : null, today);
+			const when = noteWhen(this.writtenOn(listed.note), today);
 			const s = sections.get(when.key);
 			if (s) s.notes.push(listed);
 			else sections.set(when.key, { when, notes: [listed] });
@@ -61,6 +63,12 @@ export class NotesViewModel {
 			...notes.map((listed): NoteLine => ({ kind: 'note', key: listed.note.id, listed }))
 		]);
 	});
+
+	/** The day [note] was last written; null when it isn't known. */
+	writtenOn(note: NoteHeader): LocalDate | null {
+		const at = lastNoteChange(note, this.edits);
+		return at > 0 ? localDateOf(new Date(at)) : null;
+	}
 
 	private readonly stops: (() => void)[];
 

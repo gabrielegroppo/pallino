@@ -1,6 +1,6 @@
-# Versione web: stato (24 dicembre 2026)
+# Versione web: stato (31 dicembre 2026)
 
-## Com'è adesso (24 dicembre 2026)
+## Com'è adesso (31 dicembre 2026)
 
 **Questa sezione dice com'è l'app oggi; quelle sotto sono la storia di come ci è arrivata.** Dove si contraddicono vale
 questa: Home, Timeline, calendario, Focus, Pomodoro, Go to folder, Tidy, template, archivio, formule, Mermaid, callout,
@@ -15,19 +15,44 @@ il disegno è lo stesso, disposto per il computer.
 
 | Cosa | Dove | Note |
 | :--- | :--- | :--- |
-| Cornice | `routes/+layout.svelte`, `ui/shell/` | Barra laterale (anche a sole icone); sotto 860 px barra in basso, `NavBar.svelte` |
+| Cornice | `routes/+layout.svelte`, `ui/shell/` | Barra laterale (anche a sole icone); sotto 860 px l'aspetto di Android (sotto, *Sul telefono*) |
 | Tasks | `ui/tasks/TasksScreen.svelte` | Lista e board; `TasksViewModel` divide e filtra |
-| Notes | `ui/notes/NotesScreen.svelte`, `NoteScreen.svelte` | Elenco, e la nota a pagina intera al suo posto |
+| Notes | `ui/notes/NotesScreen.svelte`, `NoteScreen.svelte` | Elenco, o schede sul telefono; e la nota a pagina intera al suo posto |
 | Add | `ui/add/AddDialog.svelte`, e il foglio sul telefono | Una bozza sola per i due (`AddViewModel`) |
-| Ricerca | `ui/search/` | Cerca e basta; sopra la pagina, o al suo posto sul telefono |
+| Ricerca | `ui/search/` | Cerca e basta; sopra la pagina, sul telefono dalla barra in basso |
 | Spazi | `ui/spaces/` | Con l'aspetto personale di quelli condivisi |
 
 Le regole sono in `logic/pool/`, portate da Android con i loro test: che cosa si legge in una riga (`PoolLine`), dove va
 una task, che cosa somiglia a ciò che si cerca (`Pool.find`), le sezioni (`sections.ts`).
 
+### Sul telefono
+
+Fino a 860 px (`ui/phone.svelte.ts`, e le media query con la stessa misura) la grafica è quella dell'app Android 0.36:
+stessi caratteri, misure, colori e parole. Il riferimento di ogni parte è il file Kotlin che il suo commento nomina; quando
+là cambia un disegno, si cambia anche qui. Sopra gli 860 px il disegno resta quello per il computer.
+
+| Cosa | Web | Android |
+| :--- | :--- | :--- |
+| Testata, con il colore dello spazio dietro, e i chip | `ui/pool/ListTop.svelte`, `ui/shell/PageHead.svelte` | `PageHead.kt`, `PoolScreen.kt` in `ui/pool/` |
+| Barra sospesa, colonna degli spazi, **+** | `NavBar`, `SpaceButton`, `NewButton` in `ui/shell/` | `PoolNavBar.kt`, `SpaceSwitch.kt`, `PoolLineBar.kt` |
+| Titoli delle sezioni fermi in alto | `VirtualLines` (`stays`) | `stickyHeader` in `PoolScreen.kt` |
+| Note a schede, su due colonne | `NoteCard.svelte`, `VirtualLines` (`columns`) | `PoolNoteCard.kt`, `PoolNoteUi.kt` |
+| Fogli, con la maniglia | `ui/components/Dialog.svelte` (`handle`, `paper`) | `PoolSheet.kt`, `PoolTaskSheet.kt`, `PoolFilters.kt` |
+| Pagine con la freccia e il nome | `ui/shell/Page.svelte` | `PageTitle.kt` |
+
+- **Later**: le task fra più di un mese stanno insieme, chiuse, solo sul telefono (`sectionsIn(…, later)`); sul computer
+  restano divise per mese.
+- La barra e il **+** stanno sopra la lista: `VirtualLines` tiene conto del posto che lasciano sotto (`paddingEnd`), o in
+  fondo sbaglierebbe la sezione in vista.
+- La maniglia di un foglio si tira. È l'unica cosa che si trascina: le righe e le schede restano senza gesture, e gli
+  spazi si ordinano con le frecce (su Android con una maniglia).
+- Da Android restano fuori, su richiesta, la **Timeline** e **Rambler** (la voce).
+
 ### Differenze volute da Android
 
-- Niente Focus, niente Timeline e niente gesture; sul telefono una barra in basso con Tasks e Notes.
+L'elenco intero, con quello che resta da fare e i promemoria, è in [DIFFERENZE.md](DIFFERENZE.md). Le scelte di disegno:
+
+- Niente Focus, niente Timeline e niente gesture sulle righe.
 - Sul computer la board (kanban) e Add a finestra; sul telefono il foglio della nuova task.
 - Una nota sta in un progetto solo (`logic/notes/noteProjects.ts`): quello scelto, o il primo che un suo `#tag` chiama. Su
   Android gli altri tag sono altri suoi progetti; qui restano scritti e non contano.
@@ -40,7 +65,24 @@ stanno fra le altre (`putAway` in `data/notes/Note.ts`), ma cercando le loro par
 archiviata ha *Take out of the archive* nel suo menu. `type` e `archived` restano salvati com'erano
 (`tests/kept.spec.ts`); `/templates` e `/archive` portano a Notes.
 
-Android ha in più, e qui manca: la voce, il testo da una foto, *Find tasks* in una nota.
+### Backup, novità, foto e spazi doppi
+
+- **Backup** (`data/transfer/`): *Save a backup* dà il `.json` di sempre, o uno `.zip` con `backup.json` e `img/` se una nota,
+  anche nel cestino, mostra un'immagine; è il file di Android, e i nomi li dice il core (`BackupZip.kt`). Le immagini che questo
+  browser non ha si chiedono all'account. L'import guarda i byte e non il nome, e tiene le immagini solo se il file è un backup.
+- **Backup automatici** (`local/BrowserAutoBackups.ts`): il solo JSON, nella Cache Storage `pallino-backups-1`, fuori dal
+  database perché Erase non li tocchi. Quando farne uno e quali tenere lo dice il core (`AutoBackups.kt`); lo fa la scheda che
+  tiene il database (`app/dailyBackup.ts`).
+- **What's new** (`ui/news/`): legge `web/whats-new.md` con il core. Il segno dell'ultima letta è in `localStorage`
+  (`pallino.news`); si apre da sola una volta, a chi usava già Pallino in questo browser. `scripts/release.sh` dà il numero a
+  `[Unreleased]` insieme al CHANGELOG.
+- **Foto profilo** (`ui/you/profilePhoto.svelte.ts`): il quadrato al centro, 256 px, in `localStorage` per averla dal primo
+  fotogramma.
+- **Due spazi con lo stesso nome** (`SyncedSpaceConflicts`, `SpaceConflictDialog`): il sync li tiene separati e si chiede se
+  unirli. Unire è eliminare lo spazio rinominato spostandone il contenuto. Se lo spazio che resta è condiviso, la domanda dice
+  chi vedrebbe quello che si sposta.
+- **Una task che cambia spazio** porta le sue subtask: quelle che erano nel suo progetto prendono quello che ha nel nuovo
+  spazio, le altre restano senza, perché un progetto è di uno spazio solo (`SubtaskProject.kt` nel core).
 
 ### L'aspetto di uno spazio condiviso
 
@@ -1024,24 +1066,22 @@ Nessun errore in console nei giri provati, a parte quello del service worker (co
 
 ### Cosa c'è sul telefono e non qui
 
+Com'era allora: oggi vale [DIFFERENZE.md](DIFFERENZE.md).
+
 Esclusi su richiesta: **Focus** e **Review**, le funzioni **AI**. Fatti dopo la sessione dell'8 novembre: account e
 sync (sezione «Pallino Cloud»), template, immagini delle note (vederle e aggiungerle), chiavi API, backup aggiunto e non sostituito
 (come *Import* del telefono), eliminazione di uno spazio con lo spostamento del suo contenuto, ruolo delle persone,
 filtri *Not pinned*, *Project* e *No project*, filtro per spazio e ultime tre ricerche, progetto di una nota dalla sua
 pagina, misure dei titoli e dello spazio fra i blocchi, conferma prima di eliminare una nota. Resta, dal più utile:
 
-- **Il backup con le immagini**: sul telefono è uno zip con il `.json` e `img/`; qui è il solo `.json`, e le immagini
-  vanno e tornano con le note nello `.zip` (o dall'account).
 - **Selezione multipla** in Notes e nell'archivio (archivia ed elimina più note).
 - **Extract tasks** con le regole (to-do aperte, righe con data o priorità) e *Merge* delle note simili.
 - **Add**: niente ricerca in cima; la barra delle scorciatoie e i suggerimenti dopo `&`, `@`, `/`, `;`, `~`, `#` e
   `at` ci sono (sopra). `tt`/`nn`/`ll`/`bb` e `/spazio` sono solo del web, per ora.
-- **Backup automatici** (uno al giorno, gli ultimi 7).
-- **Spazi con lo stesso nome**: lo spazio che prende un numero lo dice in Profilo; sul telefono si sceglie se unirli.
 - **Azioni rapide sulle task**: su un computer niente swipe; ci sono `X`, `T` (domani) e `Canc`, e *In progress* e
   *Tomorrow* nel dettaglio.
 - **Notifiche**: solo i promemoria, con l'app aperta (fase 4 per il resto).
-- **Aspetto**: niente scelta del font delle note; il codice usa il monospazio del sistema. Niente foto profilo.
+- **Aspetto**: il codice usa il monospazio del sistema.
 - **Bookmark e liste**: tolti dal web il 20 dicembre, per semplificare; un bookmark o una lista del telefono qui è una
   nota col suo testo.
 - Diverso ma voluto: `Ctrl P` stampa la nota aperta invece della pagina dell'app.
@@ -1164,8 +1204,7 @@ con `WEB_DIR` (branch `ccr-70a9ec08-i5pknj` di pallino-cloud), anche per le imma
   caratteri); uno più lungo è le sue prime righe di codice (sul telefono la scheda ne legge fino a 16.000). Mermaid
   lavora sul thread della pagina: caricarlo costa circa 0,3 s una volta (1 s con la CPU 4×), un diagramma di 480 archi
   circa 1 s. Provati su Chromium e Firefox, non su Safari.
-- **Spazi con lo stesso nome**: lo spazio che prende un numero lo dice in Profilo; sul telefono si sceglie se unirli.
-- **Push**: niente Web Push (fase 4); con la scheda chiusa il web si aggiorna alla riapertura.
+- **Push**: niente Web Push; con la scheda chiusa il web si aggiorna alla riapertura (DIFFERENZE.md, *Promemoria*).
 - La PR #2 (note senza leggere ogni testo) è unita qui e riportata su `note_bodies` (sezione «Fatto»).
 - **Soglie di performance in CI**: dopo l'unione del sync, su Chromium con la CPU rallentata 4× scrivere nella nota da
   150 KB blocca la pagina per 155-192 ms (soglia 50; erano 58-76 prima) e aprire Notes sull'archivio realistico
@@ -1180,6 +1219,4 @@ con `WEB_DIR` (branch `ccr-70a9ec08-i5pknj` di pallino-cloud), anche per le imma
 
 - Una nota molto lunga (150 KB): i primi blocchi e il long task all'apertura, con la CPU 4× più lenta.
 - Template e archivio, quando si decide che cosa diventano su Android.
-- Scegliere che cosa fare di due spazi con lo stesso nome, come sul telefono.
-- La selezione di più note in Notes.
-- Web Push (il service worker ha già `push` e `notificationclick`).
+- Quello che Android ha e il web no: [DIFFERENZE.md](DIFFERENZE.md).

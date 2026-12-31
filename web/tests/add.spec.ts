@@ -158,7 +158,9 @@ test('on a phone the + is what adds: a task on its sheet, a note on its page', a
 	await sheet.getByRole('textbox').pressSequentially('Buy stamps tomorrow');
 	await sheet.getByRole('textbox').press('Enter');
 	await expect(sheet.getByRole('textbox')).toHaveValue('');
-	await sheet.getByRole('button', { name: 'Close' }).click();
+	// as on Android, a tap out of the sheet closes it: lower than what says the task was added, there or not yet
+	await page.mouse.click(PHONE.width / 2, 200);
+	await expect(sheet).toBeHidden();
 	await expect(row(page, 'Buy stamps')).toHaveCount(1);
 	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes' }).click();
 	await expect(page.getByRole('button', { name: /^(New|Add)/ })).toHaveCount(1);

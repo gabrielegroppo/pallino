@@ -44,6 +44,8 @@
 	--online: #2f5fd0;
 	--toast: #1e1712;
 	--scrim: rgba(22, 18, 15, 0.55);
+	/* the theme's one colour, at the top of What's new */
+	--glow: #dda45f;
 	/* a chosen neutral control on the page (a segment, the main button of a dialog) */
 	--accent: #2b2019;
 	--on-accent: #fff;
@@ -79,6 +81,8 @@
 	--screen: 100dvh;
 	--shadow-float: 0 1px 2px rgba(34, 26, 19, 0.08), 0 6px 20px rgba(34, 26, 19, 0.14);
 	--shadow-menu: 0 0 0 1px rgba(34, 26, 19, 0.06), 0 12px 36px rgba(34, 26, 19, 0.26);
+	/* what floats over a phone's lists */
+	--shadow-bar: 0 1px 3px rgba(34, 26, 19, 0.12), 0 3px 8px rgba(34, 26, 19, 0.12);
 	font-family: var(--ui-font);
 	font-size: 14px;
 	line-height: 1.4;
@@ -104,6 +108,7 @@
 	--handle: #4e443b;
 	--neutral-container: #3a3129;
 	--danger: #ff8a80;
+	--glow: #9a6531;
 	--online: #7ba2f5;
 	--toast: #3d342c;
 	--backdrop: #110e0b;
@@ -112,6 +117,7 @@
 	--on-accent: #2b2019;
 	--shadow-float: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.45);
 	--shadow-menu: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 36px rgba(0, 0, 0, 0.6);
+	--shadow-bar: 0 1px 3px rgba(0, 0, 0, 0.3), 0 3px 8px rgba(0, 0, 0, 0.3);
 	--tint: var(--neutral-container);
 	--tint-faint: var(--elevated);
 	--ink: var(--text);
@@ -131,6 +137,7 @@
 	--toast: #1b1b1b;
 	--accent: #1b1b1b;
 	--on-accent: #fff;
+	--glow: #a9a9a2;
 	--backdrop: #f2f2ee;
 	--outline: #8a8a86;
 	--scrim: rgba(20, 20, 20, 0.55);
@@ -151,6 +158,7 @@
 	--toast: #333333;
 	--accent: #ededea;
 	--on-accent: #141414;
+	--glow: #6a6a66;
 	--backdrop: #0c0c0c;
 	--outline: #777773;
 }
@@ -173,6 +181,7 @@
 	--toast: #2b2d3a;
 	--accent: #5235b0;
 	--on-accent: #fff;
+	--glow: #b79bf2;
 	--backdrop: #f5f0da;
 	--outline: #8c8670;
 	--danger: #b3261e;
@@ -191,6 +200,7 @@
 	--toast: #44475a;
 	--accent: #bd93f9;
 	--on-accent: #191a21;
+	--glow: #7446c8;
 	--backdrop: #21222c;
 	--outline: #7a84ae;
 	--danger: #ff8f8f;
@@ -282,6 +292,16 @@ html {
 	body {
 		overflow: hidden;
 		overscroll-behavior: none;
+	}
+	/* the app's text has its letters a little apart (Material's body), but for what is written */
+	html {
+		letter-spacing: 0.5px;
+	}
+	button {
+		letter-spacing: inherit;
+	}
+	.cm-editor {
+		letter-spacing: normal;
 	}
 	button,
 	a,
@@ -436,8 +456,10 @@ input[type='checkbox'].toggle:checked::after {
 	gap: 7px;
 	flex: none;
 }
-.pill:hover {
-	background: var(--neutral-container);
+@media (hover: hover) {
+	.pill:hover {
+		background: var(--neutral-container);
+	}
 }
 .pill[aria-pressed='true'] {
 	background: var(--accent);
@@ -446,9 +468,11 @@ input[type='checkbox'].toggle:checked::after {
 }
 @media (max-width: 860px) {
 	.pill {
-		height: 40px;
-		padding: 0 16px;
-		font-size: 14.5px;
+		height: 38px;
+		font-size: 15px;
+	}
+	.pill[aria-pressed='true'] {
+		font-weight: 500;
 	}
 }
 
@@ -464,6 +488,16 @@ input[type='checkbox'].toggle:checked::after {
 }
 .nothing-here p {
 	margin: 0 0 4px;
+}
+@media (max-width: 860px) {
+	.nothing-here {
+		padding: 28px 24px 12px;
+		gap: 12px;
+		font-size: 16px;
+	}
+	.nothing-here p {
+		margin: 0;
+	}
 }
 
 .visually-hidden {

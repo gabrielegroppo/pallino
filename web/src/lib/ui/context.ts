@@ -26,6 +26,8 @@ export interface Shell {
 	openAdd(words?: string): void;
 	openSearch(): void;
 	openNewSpace(): void;
+	/** What this version, and those before, brought. */
+	openNews(): void;
 	/** A message at the bottom, with an action ([undo], called [label], Undo unless told) when given. */
 	toast(message: string, undo?: () => void | Promise<void>, label?: string): void;
 }

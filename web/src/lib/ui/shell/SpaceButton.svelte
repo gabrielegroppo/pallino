@@ -8,7 +8,7 @@
 	import SpaceIcon from '$lib/ui/spaces/SpaceIcon.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
 
-	/** On a phone, the space whose tasks or notes are shown: a tap lists them all. */
+	/** On a phone, the space whose tasks or notes are shown (SpaceSwitch.kt): a tap has them all over it, all together the nearest. */
 	let { section }: { section: Section } = $props();
 	const { vm } = shell();
 	const space = $derived(vm.pool.space(vm.place.space));
@@ -29,16 +29,17 @@
 	aria-expanded={open != null}
 	onclick={(e) => (open = open ? null : { anchor: e.currentTarget, keys: e.detail === 0 })}
 >
-	{#if space}<SpaceIcon {space} size={23} />{:else}<Icon name="layers" size={21} />{/if}
+	{#if space}<SpaceIcon {space} size={26} />{:else}<Icon name="layers" size={26} />{/if}
 </button>
 {#if open}
 	<SmallMenu
 		anchor={open.anchor}
 		label="Spaces"
 		keys={open.keys}
+		large
 		choices={[
-			{ label: 'All spaces', icon: 'layers', on: space == null, onpick: () => go(null) },
-			...vm.pool.spaces.map((s) => ({ label: s.name, space: s, on: s.id === space?.id, onpick: () => go(s.id) }))
+			...vm.pool.spaces.map((s) => ({ label: s.name, space: s, on: s.id === space?.id, onpick: () => go(s.id) })).reverse(),
+			{ label: 'All spaces', icon: 'layers', on: space == null, onpick: () => go(null) }
 		]}
 		onclose={() => (open = null)}
 	/>
@@ -46,16 +47,20 @@
 
 <style>
 	button {
-		width: 44px;
-		height: 44px;
-		border: 0;
+		width: 56px;
+		height: 56px;
+		padding: 0;
+		border: 1px solid var(--line);
 		border-radius: 50%;
-		background: var(--chip);
+		background: var(--elevated);
+		color: var(--text);
+		box-shadow: var(--shadow-bar);
 		display: grid;
 		place-items: center;
 		flex: none;
 	}
 	.tinted {
+		border: 1.5px solid var(--main);
 		background: var(--tint);
 	}
 </style>

@@ -28,6 +28,17 @@ function said(b: DrawnBlock): string {
 /** Whether [note] has a name of its own, and not the one its text gives it: only then is it shown. */
 export const hasOwnName = (note: Pick<NoteHeader, 'title' | 'preview'>): boolean => note.title.trim() !== '' && note.title !== 'New note' && note.title !== autoTitle(note.preview);
 
+/** The blocks a card can have its first line from: not an item of a list, which would be read without its box. */
+const HEADS = new Set<DrawnBlock['kind']>(['H1', 'H2', 'H3', 'Paragraph']);
+
+/** [note] on a card (PoolNoteUi.kt, cardOf): in bold its name, or its first line; and what follows as it is written. Without a [head] it starts with a list. */
+export function noteCard(note: NoteHeader): { head: string; blocks: DrawnBlock[] } {
+	const blocks = cardPreview(note).blocks.filter((b) => b.kind === 'Image' || said(b).trim() !== '');
+	if (hasOwnName(note)) return { head: note.title, blocks };
+	if (blocks.length === 0) return { head: note.title || 'Untitled', blocks };
+	return HEADS.has(blocks[0].kind) ? { head: textOf(blocks[0]).replace(/\n/g, ' '), blocks: blocks.slice(1) } : { head: '', blocks };
+}
+
 /** [note] in a list: its name, or its first line; and in one more what follows it. */
 export function noteLines(note: NoteHeader): { title: string; text: string } {
 	const lines = cardPreview(note)

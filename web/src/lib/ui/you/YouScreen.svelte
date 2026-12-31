@@ -3,6 +3,7 @@
 	import Icon from '$lib/ui/components/Icon.svelte';
 	import { shell } from '$lib/ui/context';
 	import { spacesHref } from '$lib/ui/navigation';
+	import { phone } from '$lib/ui/phone.svelte';
 	import Page from '$lib/ui/shell/Page.svelte';
 	import SpaceIcon from '$lib/ui/spaces/SpaceIcon.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
@@ -11,11 +12,12 @@
 	const { vm } = shell();
 	const stats = $derived(vm.stats);
 	const name = $derived([vm.settings.firstName, vm.settings.lastName].filter(Boolean).join(' ') || 'You');
+	/** Each with the colour Android has for it (PoolProfilePage.kt), seen on a phone. */
 	const places = $derived([
-		{ href: spacesHref(), icon: 'layers', label: 'Spaces and people', what: 'Who you share with' },
-		{ href: '/profile', icon: 'person', label: 'Profile and settings', what: 'Account, backup, looks' },
-		{ href: '/connections', icon: 'link', label: 'Connections', what: 'API keys for other programs' },
-		{ href: '/about', icon: 'info', label: 'About', what: `Version ${__APP_VERSION__}` }
+		{ href: spacesHref(), icon: 'layers', colour: '#438776', label: 'Spaces and people', what: 'Who you share with' },
+		{ href: '/profile', icon: 'person', colour: '#6c7683', label: 'Profile and settings', what: 'Account, backup, looks' },
+		{ href: '/connections', icon: phone.current ? 'plug' : 'link', colour: '#5f7b3c', label: 'Connections', what: 'API keys for other programs' },
+		{ href: '/about', icon: 'info', colour: '#3b8a9c', label: 'About', what: `Version ${__APP_VERSION__}` }
 	]);
 </script>
 
@@ -26,7 +28,7 @@
 	</li>
 {/snippet}
 
-<Page title={name} crumbs={[{ label: name }]} said={vm.cloud ?? 'On this browser only'}>
+<Page title={name} crumbs={[{ label: name }]} said={vm.cloud ?? 'On this browser only'} brand>
 	<dl>
 		<div><dt>today</dt><dd>{stats.today}</dd></div>
 		<div class:late={stats.overdue > 0}><dt>overdue</dt><dd>{stats.overdue}</dd></div>
@@ -38,9 +40,9 @@
 	<nav aria-label="Set up">
 		{#each places as p (p.href)}
 			<a href={p.href}>
-				<span class="tile"><Icon name={p.icon} size={20} /></span>
+				<span class="tile" style:--tile={p.colour}><Icon name={p.icon} size={phone.current ? 23.5 : 20} strokeWidth={phone.current ? 2.2 : 2} /></span>
 				<span class="words"><b>{p.label}</b><small>{p.what}</small></span>
-				<Icon name="chevronRight" size={18} />
+				{#if !phone.current}<Icon name="chevronRight" size={18} />{/if}
 			</a>
 		{/each}
 	</nav>
@@ -154,6 +156,43 @@
 		dl {
 			grid-template-columns: 1fr 1fr;
 			gap: 8px;
+		}
+		dt {
+			line-height: 24px;
+		}
+		.shares {
+			gap: 12px;
+			padding: 0 4px;
+		}
+		.of {
+			margin-bottom: 6px;
+			gap: 8px;
+			font-size: 15px;
+			line-height: 24px;
+		}
+		nav a {
+			margin: 0;
+			padding: 8px 4px;
+		}
+		nav a:hover {
+			background: none;
+		}
+		nav a:active {
+			background: var(--chip);
+		}
+		.tile {
+			width: 38px;
+			height: 38px;
+			border-radius: 11.4px;
+			background: var(--tile);
+			color: #fff;
+		}
+		.words b {
+			font-size: 17px;
+			line-height: 24px;
+		}
+		.words small {
+			line-height: 24px;
 		}
 	}
 </style>

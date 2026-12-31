@@ -23,7 +23,7 @@
 </script>
 
 {#if phone.current || !beside}
-	<Dialog open={task != null} label="Task" {onclose} radius={20} calm>
+	<Dialog open={task != null} label="Task" {onclose} radius={20} calm handle>
 		{#if task}{#key task.id}<TaskForm {task} {place} {onclose} {onopen} />{/key}{/if}
 	</Dialog>
 {:else if task}

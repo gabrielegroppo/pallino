@@ -211,7 +211,8 @@ const SYNC_CALLS = new Set([
 	'pictureHeld',
 	'pictureRefused',
 	'pictureAway',
-	'settled'
+	'settled',
+	'spaceSettled'
 ]);
 
 async function sync(call: string, args: unknown[]): Promise<unknown> {

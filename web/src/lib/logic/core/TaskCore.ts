@@ -1,4 +1,4 @@
-import type { SpaceId } from '$lib/data/ids';
+import type { ProjectId, SpaceId } from '$lib/data/ids';
 import type { DayParts } from '$lib/data/settings/AppSettings';
 import type { HabitProgress, NewTask, Recurrence, Reminder, Task } from '$lib/data/tasks/Task';
 import type { TaskMark } from '$lib/logic/tasks/TaskLanguage';
@@ -7,8 +7,9 @@ import type { LocalDate, LocalDateTime } from '$lib/logic/time';
 /*
  * What the shared Kotlin/JS core (the `:core` module of this repository, imported as $core) does for the web: it reads
  * what is written on Add, it has the rules of repeats, streaks, reminders and deadlines, those on a note's text (two
- * versions joined, numbered lists) and on two changes of the same record, how Pallino Cloud is doing and the QR codes. Only plain
- * values cross this boundary: no Kotlin object reaches Svelte state, the SQLite worker or a sync message.
+ * versions joined, numbered lists) and on two changes of the same record, how Pallino Cloud is doing, the QR codes, the
+ * files of a backup and the news of a version. Only plain values cross this boundary: no Kotlin object reaches Svelte
+ * state, the SQLite worker or a sync message.
  */
 
 /** A task's text as Add reads it: what it says, where each part is, and the same text with one part written anew. */
@@ -189,7 +190,37 @@ export interface MergeCore {
  */
 export type CloudLink = 'off' | 'offline' | 'trouble' | 'online';
 
+/** The files of a backup: the automatic ones, one a day, and the zip of one with pictures. Days are ISO ("2026-10-27"). */
+export interface BackupCore {
+	nameOf(day: string): string;
+	/** The day an automatic backup was made, null for the name of another file. */
+	dayOf(name: string): string | null;
+	/** Whether one is to be made [today], with the files [made] so far. */
+	due(on: boolean, hasUser: boolean, hasOwnData: boolean, made: string[], today: string): boolean;
+	/** The automatic backups among [files], newest first. */
+	list(files: string[]): string[];
+	/** Those of [files] that are too many. */
+	old(files: string[]): string[];
+	/** The name of a backup's JSON in its zip. */
+	readonly entry: string;
+	/** The name of a picture in a zip, and the picture an entry of one holds: null for any other. */
+	entryOf(file: string): string;
+	pictureOf(entry: string): string | null;
+	readonly maxPictureBytes: number;
+}
+
+/** What a version of Pallino brings, as whats-new.md says it: with no [version] it isn't out yet. */
+export interface Release {
+	version: string | null;
+	/** ISO, as "2026-12-27". */
+	day: string | null;
+	news: { part: string; lines: string[] }[];
+	/** The same for as long as it says the same. */
+	mark: string;
+}
+
 export interface TaskCore {
+	readonly backups: BackupCore;
 	readonly recurrence: RecurrenceCore;
 	readonly reminders: ReminderCore;
 	readonly notes: NoteTextCore;
@@ -197,4 +228,11 @@ export interface TaskCore {
 	parse(text: string, now: LocalDateTime, dayParts?: DayParts): ParsedTask;
 	/** [signedIn]: also with a session that has [ended]; [failed]: the last sync did. */
 	cloudLink(signedIn: boolean, ended: boolean, network: boolean, failed: boolean): CloudLink;
+	/**
+	 * The project of a subtask in [own] once its parent has gone from [was] to [now], or to another space, whose projects
+	 * [fits] tells.
+	 */
+	projectOfSubtask(own: ProjectId | null, was: ProjectId | null, now: ProjectId | null, fits: (id: ProjectId) => boolean): ProjectId | null;
+	/** The versions of a whats-new.md, newest first. */
+	releases(text: string): Release[];
 }

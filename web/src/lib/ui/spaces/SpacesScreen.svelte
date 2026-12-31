@@ -159,7 +159,7 @@
 		said={selected ? '' : s.loaded ? `${s.spaces.length} of ${MAX_SPACES}` : ''}
 	>
 		{#snippet actions()}
-			{#if !asked && s.loaded && s.spaces.length < MAX_SPACES}
+			{#if !phone.current && !asked && s.loaded && s.spaces.length < MAX_SPACES}
 				<button class="pill new" onclick={openNewSpace}><Icon name="plus" size={18} />New space</button>
 			{/if}
 		{/snippet}
@@ -222,6 +222,9 @@
 						{/if}
 					</li>
 				{/each}
+				{#if phone.current && s.loaded && s.spaces.length < MAX_SPACES}
+					<li class="next"><button onclick={openNewSpace}><Icon name="plus" size={26} strokeWidth={2.2} />New space</button></li>
+				{/if}
 			</ul>
 		{/if}
 	</Page>
@@ -351,5 +354,51 @@
 	}
 	.dragging .handle {
 		cursor: grabbing;
+	}
+	/* on a phone each is a card in its colour, and the one that isn't there yet comes after them */
+	@media (max-width: 860px) {
+		ul {
+			margin: 0;
+			padding-top: 12px;
+			gap: 10px;
+		}
+		li {
+			border: 1px solid color-mix(in srgb, var(--main) 18%, var(--line));
+			border-radius: 12px;
+			background: color-mix(in srgb, var(--main) 6%, var(--surface));
+		}
+		li a {
+			padding: 10px 0 10px 16px;
+			gap: 16px;
+			border-radius: 12px;
+		}
+		li a:hover {
+			background: none;
+		}
+		strong {
+			font-size: 15px;
+		}
+		.info span {
+			font-size: 12.5px;
+		}
+		.next {
+			border-color: var(--line);
+			background: none;
+		}
+		.next button {
+			flex: 1;
+			min-height: 64px;
+			padding: 0 16px;
+			border: 0;
+			background: none;
+			font-size: 15px;
+			font-weight: 600;
+			display: flex;
+			align-items: center;
+			gap: 16px;
+		}
+		.next :global(.ico) {
+			color: #438776;
+		}
 	}
 </style>

@@ -3,10 +3,13 @@
 	import type { SpaceId } from '$lib/data/ids';
 	import { DAY_PART_ORDER, NOTE_FONTS, type AppTheme, type DayPart, type ThemeMode } from '$lib/data/settings/AppSettings';
 	import { NOTE_FONT_LOOKS, THEME_LOOKS, offeredThemes } from '$lib/ui/theme/themes';
-	import { isoTime, parseIsoTime } from '$lib/logic/time';
+	import { isoDate, isoTime, parseIsoTime } from '$lib/logic/time';
 	import ConfirmDialog from '$lib/ui/components/ConfirmDialog.svelte';
 	import Icon from '$lib/ui/components/Icon.svelte';
+	import ContextMenu, { type ContextMenuState } from '$lib/ui/components/ContextMenu.svelte';
 	import Page from '$lib/ui/shell/Page.svelte';
+	import Face from '$lib/ui/you/Face.svelte';
+	import { profilePhoto } from '$lib/ui/you/profilePhoto.svelte';
 	import { shell } from '$lib/ui/context';
 	import { download, withoutPictures } from '$lib/ui/download';
 	import { importNoteFiles, NOTE_FILES } from '$lib/ui/notes/importNotes';
@@ -14,6 +17,8 @@
 	import { phone } from '$lib/ui/phone.svelte';
 	import { ProfileViewModel } from './ProfileViewModel.svelte';
 	import CloudSection from '$lib/ui/cloud/CloudSection.svelte';
+	import WhatsNewButton from '$lib/ui/news/WhatsNewButton.svelte';
+	import { holds } from './autoBackupWords';
 
 	const { app, toast, vm: shellVm } = shell();
 	const vm = new ProfileViewModel(app);
@@ -35,7 +40,7 @@
 	let confirm = $state<null | { title: string; message: string; label: string; action: () => void }>(null);
 	let backupInput = $state<HTMLInputElement>();
 	let notesInput = $state<HTMLInputElement>();
-	let notesSpace = $state<SpaceId | ''>('');
+	let notesSpace = $derived<SpaceId | ''>(vm.uiState.spaces[0]?.id ?? '');
 	let busy = $state(false);
 
 	const DAY_PART_LABEL: Record<DayPart, string> = { Morning: 'Morning', Afternoon: 'Afternoon', Evening: 'Evening' };
@@ -73,6 +78,26 @@
 		});
 	}
 
+	let photoInput = $state<HTMLInputElement>();
+	let photoMenu = $state.raw<ContextMenuState | null>(null);
+	/** The circle: with no photo it picks one, else there is what to do with it. */
+	function onPhoto(e: MouseEvent & { currentTarget: HTMLElement }) {
+		if (!profilePhoto.url) return photoInput?.click();
+		const r = e.currentTarget.getBoundingClientRect();
+		photoMenu = {
+			x: r.left,
+			y: r.bottom + 6,
+			label: 'Photo',
+			items: [
+				{ label: 'Change photo', icon: 'image', onclick: () => photoInput?.click() },
+				{ label: 'Remove photo', icon: 'trash', onclick: () => profilePhoto.remove() }
+			]
+		};
+	}
+
+	// read once asked for: few open them
+	let autoBackupsShown = $state(false);
+
 	async function toggleReminders(on: boolean) {
 		if (on && !(await askNotificationPermission())) {
 			toast('The browser said no to notifications: allow them for this site in its settings');
@@ -86,11 +111,27 @@
 	<div class="sections">
 		<section>
 			<h2>You</h2>
+			<div class="me">
+			<button class="photo" type="button" aria-label={profilePhoto.url ? 'Change or remove the photo' : 'Add a photo'} title={profilePhoto.url ? 'Change or remove the photo' : 'Add a photo'} onclick={onPhoto}>
+				<Face />
+			</button>
+			<input
+				bind:this={photoInput}
+				type="file"
+				accept="image/*"
+				hidden
+				onchange={async (e) => {
+					const f = e.currentTarget.files?.[0];
+					e.currentTarget.value = '';
+					if (f && !(await profilePhoto.choose(f))) toast('Couldn’t read that picture');
+				}}
+			/>
 			<form class="name-form" onsubmit={saveName}>
 				<label>First name<input autocomplete="given-name" required maxlength={signedIn ? 100 : undefined} bind:value={firstName} /></label>
 				<label>Last name<input autocomplete="family-name" required={signedIn} maxlength={signedIn ? 100 : undefined} bind:value={lastName} /></label>
 				<button class="secondary" type="submit" disabled={!canSaveName}><Icon name="check" size={18} />Save name</button>
 			</form>
+			</div>
 			{#if nameError}<p class="help error" role="alert">{nameError}</p>{/if}
 		</section>
 
@@ -182,8 +223,9 @@
 				</select></label
 			>
 			<p class="help">
-				Browsers show notifications only while they are open. The reminders you can count on stay on the phone; with an account, the server
-				will send them here too.
+				{phone.current
+					? 'A page rings only while it is on the screen: in the background a phone soon puts it to sleep, and what it missed rings when you are back.'
+					: 'Browsers show them only while a Pallino tab is open, in the background too.'} The reminders you can count on are the Android app’s.
 			</p>
 		</section>
 
@@ -203,8 +245,8 @@
 					onclick={() =>
 						run('Backup', async () => {
 							const b = await vm.backup();
-							download(b.name, b.text, 'application/json');
-							return 'Backup saved';
+							download(b.name, b.data, b.name.endsWith('.zip') ? 'application/zip' : 'application/json');
+							return b.missing > 0 ? `Backup saved, ${withoutPictures(b.missing)}` : 'Backup saved';
 						})}><Icon name="download" size={18} />Save a backup</button
 				>
 				<button class="secondary" disabled={busy} onclick={() => backupInput?.click()}><Icon name="upload" size={18} />Import a backup…</button>
@@ -229,19 +271,28 @@
 				</span>
 			</div>
 			<p class="help">
-				A backup is the same file the phone writes (Profile → Backup there): it moves everything between the two. Notes import from .md,
-				.pallino and .zip files.
+				A backup is the same file the phone writes (Profile → Backup there), with the pictures of the notes: it moves everything between the
+				two. Notes import from .md, .pallino and .zip files.
 			</p>
+			<label class="switch">
+				Automatic backup
+				<input class="toggle" type="checkbox" checked={s.settings.autoBackup} onchange={(e) => vm.update((x) => ({ ...x, autoBackup: e.currentTarget.checked }))} />
+			</label>
+			<p class="help">
+				Once a day, as you use Pallino: everything but the pictures, kept in this browser, the last 7. For a mistake: for a copy elsewhere, save a backup.
+			</p>
+			<div class="buttons">
+				<button class="secondary" disabled={busy} onclick={() => (autoBackupsShown = true)}><Icon name="history" size={18} />Automatic backups…</button>
+			</div>
 			<input
 				bind:this={backupInput}
 				type="file"
-				accept=".json,application/json"
+				accept=".json,.zip,application/json,application/zip"
 				hidden
-				onchange={async (e) => {
+				onchange={(e) => {
 					const f = e.currentTarget.files?.[0];
 					e.currentTarget.value = '';
 					if (!f) return;
-					const text = await f.text();
 					confirm = {
 						title: 'Import this backup?',
 						message:
@@ -249,8 +300,8 @@
 							(signedIn ? ' Signed in, what it adds goes to your Pallino Cloud account too.' : ''),
 						label: 'Import',
 						action: () =>
-							run('Restore', async () => {
-								const r = await vm.restore(text);
+							run('Import', async () => {
+								const r = await vm.importBackup(f);
 								return `Added ${r.tasks} tasks and ${r.notes} notes`;
 							})
 					};
@@ -265,7 +316,7 @@
 				onchange={async (e) => {
 					const list = [...(e.currentTarget.files ?? [])];
 					e.currentTarget.value = '';
-					const space = (notesSpace || s.spaces[0]?.id) as SpaceId;
+					const space = notesSpace;
 					if (list.length === 0 || !space) return;
 					await run('Import', async () => {
 						return `Imported ${await importNoteFiles(app, list, space)}`;
@@ -330,8 +381,33 @@
 				</p>
 			</section>
 		{/if}
+		<p class="version">Pallino {__APP_VERSION__}<WhatsNewButton /></p>
 	</div>
 </Page>
+
+<ContextMenu menu={photoMenu} onclose={() => (photoMenu = null)} />
+
+{#if autoBackupsShown}
+	{#await import('./AutoBackupsDialog.svelte') then { default: AutoBackupsDialog }}
+		<AutoBackupsDialog
+			open
+			backups={vm.autoBackups}
+			today={vm.today}
+			onclose={() => (autoBackupsShown = false)}
+			onrestore={(b) => {
+				autoBackupsShown = false;
+				confirm = {
+					title: 'Restore this backup?',
+					message:
+						`${holds(b)} from ${isoDate(b.day)}, with their spaces and projects. What is in this browser now is replaced, preferences too.` +
+						(signedIn ? ' Then it joins your Pallino Cloud account again: what is there comes back, and wins where both have it.' : ''),
+					label: 'Restore',
+					action: () => run('Restore', async () => ((await vm.restoreAutoBackup(b.day)) ? 'Backup restored' : 'That backup isn’t here any more'))
+				};
+			}}
+		/>
+	{/await}
+{/if}
 
 {#if confirm}
 	<ConfirmDialog
@@ -415,6 +491,38 @@
 	input:not(.toggle):focus,
 	select:focus {
 		border-color: var(--muted);
+	}
+	.version {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		color: var(--faint);
+		font-size: 13px;
+	}
+	.me {
+		display: flex;
+		align-items: flex-end;
+		gap: 18px;
+	}
+	.me form {
+		flex: 1;
+		min-width: 0;
+	}
+	.photo {
+		width: 56px;
+		height: 56px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--accent);
+		color: var(--on-accent);
+		font-size: 22px;
+		font-weight: 700;
+		display: grid;
+		place-items: center;
+		flex: none;
 	}
 	.name-form,
 	.row3 {
@@ -619,6 +727,13 @@
 		.row3,
 		.name-form {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		/* beside the first name, under what it is called */
+		.me {
+			align-items: flex-start;
+		}
+		.photo {
+			margin-top: 20px;
 		}
 	}
 </style>

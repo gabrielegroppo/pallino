@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import me.pallino.logic.writePictures
+import me.pallino.logic.backup.BackupZip
 import me.pallino.logic.notes.imageFiles
 
 /**
@@ -123,19 +124,16 @@ object Backup {
         o.stringOrNull("createdAt")?.let { runCatching { Instant.parse(it) }.getOrNull() },
     )
 
-    /** The name of a backup's JSON in a zip that carries the pictures of its notes too. */
-    const val ZIP_ENTRY = "backup.json"
-
     /**
      * A backup to save as a file: the JSON alone when its notes show no picture (as backups always were), otherwise a
-     * zip of it ([ZIP_ENTRY]) and the pictures in img/, which [picture] gives. Never the pictures as text in the JSON.
+     * zip of it and the pictures ([BackupZip]), which [picture] gives. Never the pictures as text in the JSON.
      */
     fun file(json: String, picture: (String) -> ByteArray?): ByteArray? {
         val files = imageFiles(json)
         if (files.isEmpty()) return null
         val out = java.io.ByteArrayOutputStream()
         java.util.zip.ZipOutputStream(out).use { zip ->
-            zip.putNextEntry(java.util.zip.ZipEntry(ZIP_ENTRY))
+            zip.putNextEntry(java.util.zip.ZipEntry(BackupZip.ENTRY))
             zip.write(json.toByteArray(Charsets.UTF_8))
             zip.closeEntry()
             writePictures(zip, files, picture)
@@ -145,7 +143,7 @@ object Backup {
 
     /** The JSON of a backup zip ([file]), or null for a zip that isn't one. */
     fun fromZip(bytes: ByteArray): String? = java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
-        generateSequence { zip.nextEntry }.firstOrNull { it.name == ZIP_ENTRY }?.let { zip.readBytes().toString(Charsets.UTF_8) }
+        generateSequence { zip.nextEntry }.firstOrNull { it.name == BackupZip.ENTRY }?.let { zip.readBytes().toString(Charsets.UTF_8) }
     }?.takeIf(::isBackup)
 
     fun isBackup(text: String): Boolean =

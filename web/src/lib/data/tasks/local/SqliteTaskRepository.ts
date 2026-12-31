@@ -1,4 +1,4 @@
-import { newTaskId, type NoteId, type SpaceId, type TaskId } from '$lib/data/ids';
+import { newTaskId, type NoteId, type ProjectId, type SpaceId, type TaskId } from '$lib/data/ids';
 import { noteHints, taskHints, type LocalStore } from '$lib/data/local/LocalStore';
 import { deleteTask, insertTask, updateTask } from '$lib/data/local/codecs';
 import type { Statement } from '$lib/data/local/protocol';
@@ -7,6 +7,7 @@ import type { SpaceRepository } from '$lib/data/spaces/SpaceRepository';
 import { personKey } from '$lib/data/spaces/Space';
 import { settingsFromRows } from '$lib/data/settings/AppSettings';
 import type { Relink } from '$lib/data/trash/Trash';
+import { taskCore } from '$lib/logic/core/sharedCore';
 import { firstOccurrence } from '$lib/logic/tasks/recurrence';
 import { partsOf } from '$lib/logic/time';
 import { projectNameFrom } from '$lib/logic/tasks/TaskLanguage';
@@ -87,6 +88,12 @@ export class SqliteTaskRepository implements TaskRepository {
 		return (await this.spaces.addPerson(space, { name, role: '' })) ? name : '';
 	}
 
+	/** Whether a project is one of [space]: a task never has one of another's. */
+	private async projectsOf(space: SpaceId): Promise<(id: ProjectId) => boolean> {
+		const there = new Set((await this.store.projects.current()).filter((p) => p.space === space).map((p) => p.id));
+		return (id) => there.has(id);
+	}
+
 	/** Store the intended day before a shorter month can hide it. Undo restores the original row verbatim. */
 	private anchored(t: Task): Task {
 		const r = t.recurrence;
@@ -97,19 +104,18 @@ export class SqliteTaskRepository implements TaskRepository {
 
 	async add(task: NewTask, projectToken?: string | null): Promise<Task> {
 		const t = this.anchored({ ...task, id: newTaskId(), tags: capTags(task.tags) });
+		const parent = t.parentId ? (await this.all()).find((p) => p.id === t.parentId) : undefined;
+		if (parent) t.space = parent.space;
 		// a new project beyond the space's ten: the task is saved without it
 		if (projectToken) t.projectId = (await this.projects.ensure(t.space, projectNameFrom(projectToken)))?.id ?? t.projectId;
 		// yours, when it doesn't say who it is for (DataEditor.addTask)
 		t.who = await this.resolvePerson(t.space, t.who.trim() === '' ? ME : t.who);
-		if (t.parentId) {
+		if (parent) {
 			// a subtask takes its parent's tags first and its project, if it has one
-			const parent = (await this.all()).find((p) => p.id === t.parentId);
-			if (parent) {
-				t.tags = capTags([...parent.tags, ...t.tags]);
-				t.projectId = parent.projectId ?? t.projectId;
-				t.space = parent.space;
-			}
+			t.tags = capTags([...parent.tags, ...t.tags]);
+			t.projectId = parent.projectId ?? t.projectId;
 		}
+		if (t.projectId != null && !(await this.projectsOf(t.space))(t.projectId)) t.projectId = null;
 		await this.store.write(insertTask(t), taskHints([t.id], true));
 		return t;
 	}
@@ -126,13 +132,19 @@ export class SqliteTaskRepository implements TaskRepository {
 		const was = startsAt(old);
 		const now = startsAt(t);
 		if (old.started && t.started && was != null && now != null && now > was) t.started = false;
-		// subtasks that were in its project follow it to the new one, and all of them to a new space
+		const fits = await this.projectsOf(t.space);
+		if (t.projectId != null && !fits(t.projectId)) t.projectId = null;
+		// all its subtasks follow it to a new space, and those that were in its project to the new one
 		const changed = [t];
-		for (const child of childrenOf(tasks, t.id)) {
-			let c = child;
-			if (old.projectId !== t.projectId && c.projectId === old.projectId) c = { ...c, projectId: t.projectId };
-			if (old.space !== t.space) c = { ...c, space: t.space };
-			if (c !== child) changed.push(c);
+		const moved = old.space !== t.space;
+		if (moved || old.projectId !== t.projectId) {
+			for (const c of childrenOf(tasks, t.id)) {
+				if (!moved && c.space !== t.space) continue;
+				const projectId = taskCore().projectOfSubtask(c.projectId, old.projectId, t.projectId, fits);
+				// one at a time: a person new to the space joins it once
+				if (moved) changed.push({ ...c, space: t.space, projectId, who: await this.resolvePerson(t.space, c.who) });
+				else if (projectId !== c.projectId) changed.push({ ...c, projectId });
+			}
 		}
 		await this.write(changed);
 	}
@@ -189,7 +201,9 @@ export class SqliteTaskRepository implements TaskRepository {
 		const p = tasks.find((x) => x.id === parent);
 		// two levels: the parent is top-level, the child has no subtasks of its own
 		if (!p || p.id === c.id || p.parentId != null || childrenOf(tasks, c.id).length > 0) return false;
-		await this.write([{ ...c, parentId: p.id, space: p.space, tags: capTags([...p.tags, ...c.tags]), projectId: p.projectId ?? c.projectId }]);
+		const projectId = p.projectId ?? (c.projectId != null && (await this.projectsOf(p.space))(c.projectId) ? c.projectId : null);
+		const who = c.space === p.space ? c.who : await this.resolvePerson(p.space, c.who);
+		await this.write([{ ...c, parentId: p.id, space: p.space, tags: capTags([...p.tags, ...c.tags]), projectId, who }]);
 		return true;
 	}
 

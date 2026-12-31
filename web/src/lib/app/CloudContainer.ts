@@ -49,6 +49,8 @@ export interface CloudContainer {
 	syncNow(): Promise<void>;
 	/** This account said what stays of a task two people changed: the sync asks no more (SqliteSyncStore.settled). */
 	conflictSettled(task: string, kind: string): Promise<void>;
+	/** The same of the space that had to be called [renamed] (SqliteSyncStore.spaceSettled). */
+	spaceSettled(renamed: string): Promise<void>;
 	invite(spaceId: string): Promise<CloudResult<Invitation>>;
 	members(spaceId: string): Promise<CloudResult<Member[]>>;
 	removeMember(spaceId: string, memberId: string): Promise<CloudResult<void>>;
@@ -290,6 +292,7 @@ export function cloudContainer(db: Database, settings: SettingsRepository, serve
 			else kick();
 		},
 		conflictSettled: (task, kind) => store.settled(task, kind),
+		spaceSettled: (renamed) => store.spaceSettled(renamed),
 		async invite(spaceId) {
 			const s = await remoteOf(spaceId);
 			if (!s) return failed({ kind: 'rejected', status: 0, code: 'not_synced', message: 'This space isn’t on the account yet: sync first.' });

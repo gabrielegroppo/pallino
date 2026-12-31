@@ -1,0 +1,29 @@
+{
+  "about": "\"text\" is whats-new.md, a line each; a version's \"mark\" is what an app keeps of the last one read, so it never changes.",
+  "cases": [
+    { "name": "a version has its day and its news by part",
+      "text": ["# Title", "", "Words about the file.", "- not news", "", "## [1.2.0] - 2026-05-06", "", "### Timeline", "- One", "- Two", "", "### Notes", "- Three", "", "## [1.1.0] - 2026-04-01", "### Focus", "- Four"],
+      "releases": [
+        {"version": "1.2.0", "day": "2026-05-06", "mark": "6518ff77", "news": [{"part": "Timeline", "lines": ["One", "Two"]}, {"part": "Notes", "lines": ["Three"]}]},
+        {"version": "1.1.0", "day": "2026-04-01", "mark": "7ddfb3cc", "news": [{"part": "Focus", "lines": ["Four"]}]}
+      ] },
+    { "name": "a version or a part with nothing to say is not there",
+      "text": ["## [Unreleased]", "", "## [1.2.0] - 2026-05-06", "### Notes", "### Focus", "- Perché no?"],
+      "releases": [
+        {"version": "1.2.0", "day": "2026-05-06", "mark": "-36a42775", "news": [{"part": "Focus", "lines": ["Perché no?"]}]}
+      ] },
+    { "name": "not out yet",
+      "text": ["## [Unreleased]", "### Notes", "- One"],
+      "releases": [
+        {"version": null, "day": null, "mark": "-749253fd", "news": [{"part": "Notes", "lines": ["One"]}]}
+      ] },
+    { "name": "given its version, the mark is the same",
+      "text": ["## [1.2.0] - 2026-05-06", "### Notes", "- One"],
+      "releases": [
+        {"version": "1.2.0", "day": "2026-05-06", "mark": "-749253fd", "news": [{"part": "Notes", "lines": ["One"]}]}
+      ] },
+    { "name": "nothing written",
+      "text": [],
+      "releases": [] }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "about": "A parent task goes from project \"was\" to \"now\"; \"fits\" are the projects of the space it is in. What is the project of a subtask in \"own\"?",
+  "cases": [
+    { "name":"in its parent's project, it goes with it", "own":"thesis", "was":"thesis", "now":"exams", "fits":["thesis","exams"], "expected":"exams" },
+    { "name":"with a project of its own, it stays there", "own":"flat", "was":"thesis", "now":"exams", "fits":["thesis","exams","flat"], "expected":"flat" },
+    { "name":"with none, as its parent, it takes the new one", "own":null, "was":null, "now":"exams", "fits":["exams"], "expected":"exams" },
+    { "name":"with none, under a parent that had one", "own":null, "was":"thesis", "now":"exams", "fits":["thesis","exams"], "expected":null },
+    { "name":"the parent leaves its project", "own":"thesis", "was":"thesis", "now":null, "fits":["thesis"], "expected":null },
+    { "name":"to another space, in its parent's project", "own":"thesis", "was":"thesis", "now":null, "fits":["garden"], "expected":null },
+    { "name":"to another space, and a project of it", "own":"thesis", "was":"thesis", "now":"garden", "fits":["garden"], "expected":"garden" },
+    { "name":"to another space, with a project of its own of the old one", "own":"flat", "was":"thesis", "now":null, "fits":["garden"], "expected":null },
+    { "name":"to another space and a project of it, with one of its own of the old one", "own":"flat", "was":"thesis", "now":"garden", "fits":["garden"], "expected":null },
+    { "name":"with a project of its own, under a parent with none that changes space", "own":"flat", "was":null, "now":null, "fits":["garden"], "expected":null },
+    { "name":"already in a project of the new space", "own":"garden", "was":"thesis", "now":null, "fits":["garden"], "expected":"garden" }
+  ]
+}

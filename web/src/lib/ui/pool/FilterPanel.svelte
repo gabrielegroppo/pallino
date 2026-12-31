@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Dialog from '$lib/ui/components/Dialog.svelte';
 	import Icon from '$lib/ui/components/Icon.svelte';
+	import { phone } from '$lib/ui/phone.svelte';
 	import SmallMenu from './SmallMenu.svelte';
 
 	/**
@@ -59,12 +60,12 @@
 	}
 </script>
 
-<Dialog {open} label="Filters" onclose={close} width={560} radius={20}>
+<Dialog {open} label="Filters" onclose={close} width={560} radius={20} handle>
 	<div class="filters">
 		<header>
 			<h2>Filters</h2>
 			{#if on}<button class="text" onclick={onreset}>Reset</button>{/if}
-			<button class="close" aria-label="Close" onclick={close}><Icon name="close" size={20} /></button>
+			{#if !phone.current}<button class="close" aria-label="Close" onclick={close}><Icon name="close" size={20} /></button>{/if}
 		</header>
 		<div class="body">
 			{#if kept.length > 0}
@@ -261,27 +262,75 @@
 		font-weight: 600;
 	}
 	@media (max-width: 860px) {
-		/* a sheet has no band */
+		/* a sheet has no band, and what is done in it is words */
+		.filters {
+			gap: 14px;
+			padding: 0 16px 16px;
+		}
 		header {
-			padding: 4px 20px 0;
+			min-height: 48px;
+			padding: 0 0 0 4px;
+			background: none;
+		}
+		h2 {
+			font-size: 22px;
+		}
+		header .text,
+		header .text:hover {
 			background: none;
 		}
 		.body {
-			padding: 16px 20px 0;
+			padding: 0;
+			gap: 14px;
+		}
+		.yours {
+			gap: 10px 8px;
+			padding-bottom: 5px;
+		}
+		h3 {
+			margin: 0 0 -3px 4px;
+			font-size: 14px;
+			line-height: 24px;
 		}
 		form,
 		footer {
-			padding: 16px 20px;
+			min-height: 48px;
+			padding: 0;
+		}
+		form input {
+			height: 46px;
+			padding: 0 18px;
+			border-radius: 999px;
+			font-size: 16px;
 		}
 		.kept {
-			height: 42px;
+			height: 38px;
+			border-radius: 999px;
 			font-size: 15px;
 		}
 		.kept .more {
-			width: 42px;
+			width: 38px;
 		}
+		.text,
 		.show {
 			height: 48px;
+			padding: 0 12px;
+			border-radius: 999px;
+			font-size: 16px;
+		}
+		.text:not(.strong) {
+			font-weight: 400;
+		}
+		.text > :global(.ico) {
+			color: var(--muted);
+		}
+		footer .text {
+			margin-left: 0;
+		}
+		.show {
+			background: none;
+			color: var(--text);
+			font-weight: 700;
 		}
 	}
 </style>

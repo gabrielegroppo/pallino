@@ -7,6 +7,7 @@ import { loadTaskCore } from '$lib/logic/core/sharedCore';
 import { atTime, dateOf } from '$lib/logic/time';
 import { EVERYWHERE, openIn, Pool, type PoolPlace } from './Pool';
 import { PoolLine } from './PoolLine';
+import { daySaid, writtenOn } from './labels';
 import { groupingsIn, poolSections, sectionsIn, statsIn, TASK_GROUPINGS, type PoolSection, type TaskGrouping } from './sections';
 
 /* Port of logic/pool/PoolTest.kt. */
@@ -172,6 +173,20 @@ describe('the list', () => {
 		expect(s.map((x) => x.key)).toEqual(['overdue', 'today', 'tomorrow', 'thisWeek', 'nextWeek', `month${2027 * 12 + 1}`, 'noDate', 'done']);
 		expect(titles(s[1].tasks)).toEqual(['early today', 'later today', 'urgent today']);
 		expect(titles(s[2].tasks)).toEqual(['due']);
+	});
+
+	it('keeps together, on a phone, what is more than a month away', () => {
+		const list = [task('new year', home, { day: today + 9 }), task('in a month', home, { day: dateOf(2027, 1, 23) }), task('after it', home, { day: dateOf(2027, 1, 24) }), task('june', home, { day: dateOf(2027, 6, 1) }), task('none'), task('done', home, { done: true })];
+		const p = new Pool(spaces, [], list);
+		const january = `month${2027 * 12}`;
+		expect(sectionsIn(p, EVERYWHERE, 'day', today, true).map((s) => `${s.key}: ${titles(s.tasks)}`)).toEqual(['nextWeek: new year', `${january}: in a month`, 'noDate: none', 'later: after it,june', 'done: done']);
+		expect(sectionsIn(p, EVERYWHERE, 'day', today).map((s) => s.key)).toEqual(['nextWeek', january, `month${2027 * 12 + 5}`, 'noDate', 'done']);
+	});
+
+	it('says a day in full, and when a note was written in few words', () => {
+		expect(daySaid(today)).toBe('Wednesday 23 December');
+		const written = (day: number) => writtenOn(day, today);
+		expect([today + 1, today, today - 1, today - 6, today - 7, dateOf(2026, 1, 2), dateOf(2025, 12, 23)].map(written)).toEqual(['Today', 'Today', 'Tue', 'Thu', '16 Dec', '2 Jan', 'Dec 2025']);
 	});
 
 	const said = (p: Pool, by: TaskGrouping) => sectionsIn(p, EVERYWHERE, by, today).map((s: PoolSection) => `${s.key} ${s.tasks.length}`);
