@@ -10,6 +10,8 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 - **Sul telefono** il titolo della sezione che stai guardando (*Today*, *Tomorrow*, un progetto) resta in alto mentre scorri la lista.
 - Sul telefono le task fra più di un mese stanno insieme sotto *Later*, in fondo alla lista e chiuso finché non lo tocchi. Si apre da solo se ne aggiungi una lì.
 - Sul telefono un foglio si chiude tirandolo giù dalla maniglia, o toccandola.
+- **Due spazi con lo stesso nome**, fatti su due dispositivi, si possono unire: Pallino mostra che cosa si sposta e chiede. Se lo
+  spazio che resta è condiviso, dice chi vedrebbe quelle cose.
 
 ### Changed
 

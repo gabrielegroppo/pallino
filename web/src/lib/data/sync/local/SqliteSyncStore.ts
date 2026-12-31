@@ -53,6 +53,7 @@ import {
 	type SyncOutcome
 } from '../SyncExchange';
 import { ACCOUNT, CURSOR, EPOCH, INITIALIZED, KINDS, LOOKS, PICTURES, PROJECT_ICONS, SPACE_CONFLICTS, SPACE_LOOKS, SYNC_META, TASK_CONFLICTS } from './syncKeys';
+import { readSpaceConflicts } from './spaceConflicts';
 import { readConflicts, type StoredConflict } from './taskConflicts';
 
 /*
@@ -125,8 +126,6 @@ export interface SyncState {
 	/** Something here hasn't reached the account yet, by kind. */
 	pending: { spaces: boolean; projects: boolean; notes: boolean; tasks: boolean };
 	refused: Refused[];
-	/** Spaces that had to take a number because the account has another by their name. */
-	conflicts: { kept: string; renamed: string }[];
 }
 
 /** A space as the screens about sharing see it: the role here, who owns it, who is in it. */
@@ -272,13 +271,6 @@ export class SqliteSyncStore {
 				'SELECT t.id, t.title AS name, s.error FROM task_sync s JOIN tasks t ON t.id = s.task_id WHERE s.error IS NOT NULL'
 			).map((r) => ({ kind: 'task' as const, id: r.id, name: r.name, reason: r.error }))
 		];
-		let conflicts: { kept: string; renamed: string }[] = [];
-		try {
-			const v = JSON.parse(this.meta(SPACE_CONFLICTS) ?? '[]');
-			if (Array.isArray(v)) conflicts = v.filter((c) => typeof c?.kept === 'string' && typeof c?.renamed === 'string');
-		} catch {
-			conflicts = [];
-		}
 		return {
 			account: this.account(),
 			cursor: this.cursor(),
@@ -289,8 +281,7 @@ export class SqliteSyncStore {
 				notes: exists('SELECT 1 FROM note_sync WHERE pending OR text_pending') || exists('SELECT 1 FROM notes WHERE id NOT IN (SELECT note_id FROM note_sync)'),
 				tasks: exists('SELECT 1 FROM task_sync WHERE pending') || exists('SELECT 1 FROM tasks WHERE id NOT IN (SELECT task_id FROM task_sync)')
 			},
-			refused,
-			conflicts
+			refused
 		};
 	}
 
@@ -595,18 +586,19 @@ export class SqliteSyncStore {
 		);
 		const names = new Map(this.spacesHere().map((s) => [s.id as string, s.name]));
 		const found = twins.flatMap((t) => {
-			const kept = names.get(live.get(t.twinOf!) ?? '');
+			const keptId = live.get(t.twinOf!) ?? '';
+			const kept = names.get(keptId);
 			const renamed = names.get(t.id);
-			return kept && renamed ? [{ kept, renamed }] : [];
+			return kept && renamed ? [{ kept, renamed, keptId, renamedId: t.id as string }] : [];
 		});
-		let known: { kept: string; renamed: string }[] = [];
-		try {
-			known = JSON.parse(this.meta(SPACE_CONFLICTS) ?? '[]');
-		} catch {
-			known = [];
-		}
-		const all = [...known.filter((k) => !found.some((f) => f.renamed === k.renamed)), ...found];
-		this.setMeta(SPACE_CONFLICTS, JSON.stringify(all));
+		const known = readSpaceConflicts(this.meta(SPACE_CONFLICTS));
+		this.setMeta(SPACE_CONFLICTS, JSON.stringify([...known.filter((k) => !found.some((f) => f.renamed === k.renamed)), ...found]));
+	}
+
+	/** Whoever uses the app said what becomes of the space that had to be called [renamed]: nothing to ask. */
+	spaceSettled(renamed: string) {
+		const left = readSpaceConflicts(this.meta(SPACE_CONFLICTS)).filter((c) => c.renamed !== renamed);
+		this.setMeta(SPACE_CONFLICTS, left.length > 0 ? JSON.stringify(left) : null);
 	}
 
 	// ---- the app's rules, for what the account sends (DataEditor)

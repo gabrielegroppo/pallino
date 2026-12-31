@@ -120,12 +120,6 @@
 				<div class="buttons"><button class="secondary" onclick={() => conflicts.ask()}>Choose</button></div>
 			</div>
 		{/if}
-		{#if s.state && s.state.conflicts.length > 0}
-			<p class="help">
-				{#each s.state.conflicts as c (c.renamed)}The account has another space called “{c.kept}”: this one is “{c.renamed}” here. {/each}Rename or
-				delete one to tidy up.
-			</p>
-		{/if}
 		{#if s.capabilities?.sharing}
 			<form
 				class="join"

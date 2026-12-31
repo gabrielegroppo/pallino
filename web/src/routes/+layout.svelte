@@ -19,6 +19,7 @@
 	import NewButton from '$lib/ui/shell/NewButton.svelte';
 	import { ShellViewModel } from '$lib/ui/shell/ShellViewModel.svelte';
 	import Sidebar from '$lib/ui/shell/Sidebar.svelte';
+	import { SpaceConflictViewModel } from '$lib/ui/spaces/SpaceConflictViewModel.svelte';
 	import UpdatePrompt from '$lib/ui/shell/UpdatePrompt.svelte';
 	import { TaskActions } from '$lib/ui/tasks/TaskActions.svelte';
 	import { TaskConflictViewModel } from '$lib/ui/tasks/TaskConflictViewModel.svelte';
@@ -67,6 +68,7 @@
 	const search = new SearchViewModel(container, vm);
 	const tasks = new TaskActions(container, vm, toast);
 	const conflicts = new TaskConflictViewModel(container.conflicts);
+	const twins = new SpaceConflictViewModel(container.spaceConflicts, container.spaces, container.cloud.observeSharing(), toast);
 	let tasksList: TasksViewModel | null = null;
 	let notesList: NotesViewModel | null = null;
 	/**
@@ -83,6 +85,7 @@
 		roots.forEach((stop) => stop());
 		vm.dispose();
 		conflicts.dispose();
+		twins.dispose();
 		notesList?.dispose();
 		stopReminders();
 		stopOpened();
@@ -145,7 +148,9 @@
 	let NewSpaceDialog = $state<typeof import('$lib/ui/spaces/NewSpaceDialog.svelte').default | null>(null);
 	let TaskConflictDialog = $state<typeof import('$lib/ui/tasks/TaskConflictDialog.svelte').default | null>(null);
 	let ShortcutsDialog = $state<typeof import('$lib/ui/shell/ShortcutsDialog.svelte').default | null>(null);
+	let SpaceConflictDialog = $state<typeof import('$lib/ui/spaces/SpaceConflictDialog.svelte').default | null>(null);
 	$effect(() => {
+		if (twins.current && !SpaceConflictDialog) void import('$lib/ui/spaces/SpaceConflictDialog.svelte').then((m) => (SpaceConflictDialog = m.default));
 		if (newSpaceOpen && !NewSpaceDialog) void import('$lib/ui/spaces/NewSpaceDialog.svelte').then((m) => (NewSpaceDialog = m.default));
 		if (conflicts.current && !TaskConflictDialog) void import('$lib/ui/tasks/TaskConflictDialog.svelte').then((m) => (TaskConflictDialog = m.default));
 		if (shortcutsOpen && !ShortcutsDialog) void import('$lib/ui/shell/ShortcutsDialog.svelte').then((m) => (ShortcutsDialog = m.default));
@@ -286,20 +291,31 @@
 		if (!welcome) untrack(() => (key === '/' ? openSearch() : void openAdd()));
 	});
 
-	// a conflict to settle waits for a free moment: not over another dialog, nor over what is being written
+	/** Does [open] at the first free moment: not over another dialog, nor over what is being written. */
+	function whenFree(open: () => void, atOnce = () => false): () => void {
+		let again: ReturnType<typeof setInterval> | undefined;
+		const look = () => {
+			if (!atOnce() && (document.querySelector('dialog[open]') || typing(document.activeElement))) return;
+			clearInterval(again);
+			open();
+		};
+		again = setInterval(look, 1000);
+		look();
+		return () => clearInterval(again);
+	}
+
+	// two spaces with one name: they come first, a task of theirs may have a conflict too
+	let joining = $state(false);
+	$effect(() => {
+		if (!twins.current) joining = false;
+		else if (!untrack(() => joining)) return whenFree(() => (joining = true));
+	});
+
+	// a conflict to settle
 	let settling = $state(false);
 	$effect(() => {
-		if (!conflicts.current) {
-			settling = false;
-			return;
-		}
-		if (untrack(() => settling)) return;
-		const look = () => {
-			if (conflicts.wanted || (!document.querySelector('dialog[open]') && !typing(document.activeElement))) settling = true;
-		};
-		look();
-		const again = setInterval(look, 1000);
-		return () => clearInterval(again);
+		if (!conflicts.current || twins.current) settling = false;
+		else if (!untrack(() => settling)) return whenFree(() => (settling = true), () => conflicts.wanted);
 	});
 
 	let pendingG = false;
@@ -365,6 +381,9 @@
 
 {#if tasks.asked}
 	<ConfirmDialog open title={tasks.asked.title} message={tasks.asked.message} choices={tasks.asked.choices} onclose={() => (tasks.asked = null)} />
+{/if}
+{#if SpaceConflictDialog && !welcome}
+	<SpaceConflictDialog asked={joining ? twins.current : null} busy={twins.busy} onanswer={(merge) => void twins.answer(merge)} onclose={() => twins.putOff()} />
 {/if}
 {#if TaskConflictDialog && !welcome}
 	<TaskConflictDialog

@@ -171,6 +171,11 @@ test('two people change the same deadline: the second is asked which stays, and 
 	await m.getByRole('button', { name: /Join “Personal”/ }).click();
 	const task = (page: Page, title: string) => page.locator('[data-task]').filter({ hasText: title });
 	await expect(task(m, 'Report')).toBeVisible();
+	// hers has the same name: they stay two, and what is hers alone isn't moved among the others' without saying so
+	const twins = m.getByRole('dialog', { name: 'Two spaces called “Personal”' });
+	await expect(twins.getByText('“Personal” is shared: Olga Test would see everything you move there.')).toBeVisible();
+	await twins.getByRole('button', { name: 'Keep both' }).click();
+	await expect(twins).toBeHidden();
 
 	const deadline = async (page: Page, title: string, day: string) => {
 		await task(page, title).getByText(title).click();
@@ -446,4 +451,35 @@ test('the ring around the initials: in step, without a network, with a server th
 	await expect(you).toContainText('Server unreachable');
 	await page.unroute('**/v1/**');
 	await expect(face).toHaveAttribute('data-cloud', 'online');
+});
+
+test('two spaces made apart with one name: kept apart until asked, then merged into one on both computers', async ({ browser }) => {
+	const who = unique('twin');
+	const spaces = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Personal/ });
+	const a = await computer(browser);
+	await startEmpty(a, 'Ada');
+	await addTask(a, 'Physics #exams');
+	await register(a, who, 'Ada');
+
+	// another computer had something in its own Personal, before it signed in
+	const b = await computer(browser);
+	await startEmpty(b, 'Ada');
+	await addTask(b, 'History #exams');
+	await b.goto('/profile');
+	const c = cloud(b);
+	await c.getByLabel('Username or email').fill(who);
+	await c.getByLabel('Password').fill(PASSWORD);
+	await c.getByRole('button', { name: 'Sign in', exact: true }).click();
+	const ask = b.getByRole('dialog', { name: 'Two spaces called “Personal”' });
+	await expect(ask).toBeVisible();
+	await expect(ask.getByRole('listitem')).toHaveText('Personal 2.exams joins Personal.exams');
+	await expect(spaces(b)).toHaveCount(2);
+	await ask.getByRole('button', { name: 'Merge' }).click();
+	await expect(b.getByText('Merged into “Personal”')).toBeVisible();
+	await expect(ask).toBeHidden();
+	for (const page of [b, a]) {
+		await page.goto(`/tasks?today=${TODAY}`);
+		await expect(spaces(page)).toHaveCount(1);
+		for (const title of ['Physics', 'History']) await expect(page.locator('[data-task]').filter({ hasText: title })).toContainText('#exams');
+	}
 });

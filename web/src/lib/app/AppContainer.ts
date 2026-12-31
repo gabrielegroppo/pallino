@@ -11,6 +11,8 @@ import { SqliteSettingsRepository } from '$lib/data/settings/local/SqliteSetting
 import type { SpaceRepository } from '$lib/data/spaces/SpaceRepository';
 import { SqliteSpaceRepository, spaceStatements } from '$lib/data/spaces/local/SqliteSpaceRepository';
 import type { TaskRepository } from '$lib/data/tasks/TaskRepository';
+import type { SpaceConflictRepository } from '$lib/data/spaces/SpaceConflict';
+import { SyncedSpaceConflicts } from '$lib/data/spaces/local/SyncedSpaceConflicts';
 import type { TaskConflictRepository } from '$lib/data/tasks/TaskConflict';
 import { SqliteTaskRepository } from '$lib/data/tasks/local/SqliteTaskRepository';
 import { SyncedTaskConflicts } from '$lib/data/tasks/local/SyncedTaskConflicts';
@@ -34,6 +36,7 @@ export interface AppContainer {
 	tasks: TaskRepository;
 	/** What two people did to the same task, for this one to settle. */
 	conflicts: TaskConflictRepository;
+	spaceConflicts: SpaceConflictRepository;
 	notes: NoteRepository;
 	spaces: SpaceRepository;
 	projects: ProjectRepository;
@@ -107,6 +110,7 @@ export function app(): AppContainer {
 		clock,
 		tasks,
 		conflicts: new SyncedTaskConflicts(store, tasks, trash, (task, kind) => cloud.conflictSettled(task, kind)),
+		spaceConflicts: new SyncedSpaceConflicts(store, spaces, (renamed) => cloud.spaceSettled(renamed)),
 		notes,
 		spaces,
 		projects,
