@@ -28,6 +28,8 @@ try {
 - **Indietro torna all'app che ha chiamato**, come quando da un evento si apre il calendario. Perché succeda, si chiama
   `startActivity` da un'activity e **senza** `FLAG_ACTIVITY_NEW_TASK`: con quello la pagina si apre fra quelle di Pallino.
   Da una sottotask aperta lì si torna prima alla task.
+  E se Pallino era stato avviato proprio da una richiesta con quel flag, Android lo riporta in primo piano sulla task di prima, senza
+  passargli quella nuova.
 - **Se la task non è sul telefono**, per esempio perché è stata appena creata con l'API, Pallino si sincronizza e la
   apre appena arriva, aspettando 8 secondi al massimo. Se non arriva dice perché, e resta aperto sulla lista: la task è stata
   eliminata o è in uno spazio di un altro account, oppure Pallino non è collegato a Pallino Cloud, non riesce a sincronizzarsi

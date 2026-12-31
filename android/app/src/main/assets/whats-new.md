@@ -6,6 +6,8 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-31
+
 ### Tasks
 - Two people can change the same task: both changes stay.
 - If you both changed its title, date or person, you choose which one stays.

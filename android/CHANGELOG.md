@@ -19,6 +19,8 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-31
+
 ### Added
 
 - Two people can change the same task: both changes stay. If they changed the same title, day, deadline, repeat or person, the
