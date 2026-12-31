@@ -10,7 +10,7 @@ In ordine di utilità.
 
 | Cosa | Su Android | Sul web oggi | Che cosa serve |
 | :--- | :--- | :--- | :--- |
-| **Promemoria con la pagina chiusa** | Suonano sempre | Suonano solo con Pallino aperto | Web Push dal server: sotto, *Promemoria* |
+| **Promemoria con la pagina chiusa** | Suonano sempre | Suonano solo con Pallino aperto | Il prossimo lavoro, soprattutto per iPhone, dove l'app non c'è: [il piano](../../cloud/docs/proposals/web-push.md) |
 | **Riepiloghi del mattino e della sera** | Spenti finché non si accendono; 8:30 e 21:00 | Non ci sono | Hanno senso solo dopo il punto sopra: a quell'ora la pagina di solito è chiusa |
 | **Selezione di più note** | Una pressione lunga, poi si spostano, archiviano o eliminano insieme | Una nota alla volta | Solo web |
 | **Ordine degli spazi** | Si trascinano per la maniglia | Frecce su e giù | Solo web |
@@ -77,27 +77,12 @@ Con la pagina chiusa nessun codice della pagina gira, e un modo locale per dire 
   questo, sono rimasti un esperimento di Chrome e non sono usciti;
 - il **Periodic Background Sync** c'è solo su Chrome, con l'app installata, e l'ora la decide il browser;
 - resta il **Web Push**: un server manda il messaggio, il browser sveglia il service worker. Funziona su Chrome, Edge, Firefox e
-  Safari. Su iPhone [solo da iOS 16.4 e con Pallino aggiunto alla schermata Home](https://webkit.org/?p=13878), e ogni
-  messaggio deve mostrare una notifica.
+  Safari. Su un computer il browser deve essere in esecuzione, anche senza la scheda. Su iPhone [solo da iOS 16.4 e con
+  Pallino aggiunto alla schermata Home](https://webkit.org/?p=13878), e ogni messaggio deve mostrare una notifica.
 
 Quindi serve **Pallino Cloud**: senza un account i promemoria con la pagina chiusa non si possono avere.
 
-### Come si farebbe
+### Come si farà
 
-Il server oggi sa solo svegliare l'app Android con FCM (`cloud/internal/push`). Servono:
-
-1. una coppia di chiavi VAPID nella configurazione di chi tiene il server, e una capacità che dica se ci sono;
-2. una tabella con le iscrizioni dei browser, e le route per aggiungerne e toglierne una;
-3. un orologio nel server che mandi i messaggi all'ora giusta, cifrati come vuole lo standard (RFC 8291);
-4. nel web, l'iscrizione quando si accendono i promemoria. Il service worker ha già `push` e `notificationclick`.
-
-Il punto da scegliere è **chi calcola gli orari**:
-
-| | Il browser | Il server |
-| :--- | :--- | :--- |
-| Come | Calcola con il core i prossimi orari e manda **solo gli istanti**; il testo resta nel browser, che lo mostra all'arrivo | Legge le task e fa i conti |
-| Pro | Una regola sola, quella del core; il server non sa di che cosa si tratta | Vede subito ciò che cambia su un altro dispositivo |
-| Contro | Una task aggiunta sul telefono suona sul web solo dopo che lì si è riaperto Pallino | Le regole riscritte in Go, e il fuso orario di ogni browser da tenere sul server |
-
-**Il consiglio è il browser**: rispetta la regola del core condiviso e manda fuori il meno possibile. Gli stessi messaggi
-porterebbero poi i riepiloghi del mattino e della sera.
+Il piano è in [web-push.md](../../cloud/docs/proposals/web-push.md): gli orari li calcola il server, così una task aggiunta dal
+computer suona anche su un iPhone dove Pallino è chiuso. La stessa strada porterà i riepiloghi del mattino e della sera.

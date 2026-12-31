@@ -7,6 +7,9 @@ confine HTTP. Il lato app è nel `docs/BACKLOG.md` di pallino.
 
 ## Contenuti e sincronizzazione
 
+**Il prossimo: Web Push**, i promemoria con Pallino Web chiuso, prima di tutto per iPhone (deciso il 31 dicembre 2026). Il
+piano è in [proposals/web-push.md](proposals/web-push.md).
+
 1. **Sync incrementale e progetti: implementazione presente.** Cursore distinto dalla revisione dell'account,
    esiti indipendenti dalle pagine, unione dei progetti omonimi, trasferimenti prima delle eliminazioni space,
    tombstone conservate, SSE per account e mittente FCM opzionale. Test PostgreSQL con race detector e consegna
