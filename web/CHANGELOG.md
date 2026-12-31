@@ -19,6 +19,11 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 - Sul telefono la ricerca si scrive in basso, dov’è la barra, e la pagina si vede dietro finché non scrivi. Il foglio di una nuova task si chiude toccando fuori.
 - Sul telefono ogni altra pagina ha in alto la freccia per tornare indietro e il suo nome; in una nota lo spazio e il progetto sono un pulsante solo.
 
+### Fixed
+
+- Spostando una task in un altro spazio, le sue sottotask con un altro progetto tenevano quello dello spazio di prima. Ora
+  ne restano senza; quelle nel progetto della task prendono quello che ha nel nuovo spazio.
+
 ## [0.30.0] - 2026-12-31
 
 ### Added
