@@ -27,7 +27,7 @@ una task, che cosa somiglia a ciò che si cerca (`Pool.find`), le sezioni (`sect
 
 ### Sul telefono
 
-Fino a 860 px (`ui/phone.svelte.ts`, e le media query con la stessa misura) la grafica è quella dell'app Android 0.35:
+Fino a 860 px (`ui/phone.svelte.ts`, e le media query con la stessa misura) la grafica è quella dell'app Android 0.36:
 stessi caratteri, misure, colori e parole. Il riferimento di ogni parte è il file Kotlin che il suo commento nomina; quando
 là cambia un disegno, si cambia anche qui. Sopra gli 860 px il disegno resta quello per il computer.
 
@@ -1120,6 +1120,11 @@ con `WEB_DIR` (branch `ccr-70a9ec08-i5pknj` di pallino-cloud), anche per le imma
   (prima di accedere il segreto resta per la scheda). I membri diventano persone dello spazio, per assegnare loro task;
   «me» viaggia come la propria membership.
 - **History** di una nota (menu ⋯): le versioni del testo tenute dal server, da guardare e rimettere.
+- **Due modifiche della stessa task** (30 dicembre): si uniscono campo per campo (`MergeTask.kt` nel core, chiamato solo dal
+  worker del database); titolo, date, ricorrenza e assegnatario cambiati anche da un'altra persona si chiedono
+  (`ui/tasks/TaskConflictDialog.svelte`). La domanda aspetta che non ci sia altro aperto, si può rimandare, e si ritrova
+  nella task e in Profilo. La regola è in `cloud/docs/DATA.md` («Due modifiche dello stesso record»); lo store la applica in
+  `data/sync/local/SqliteSyncStore.ts`, e ciò che aspetta una scelta è in `meta` (`task_conflicts`, `taskConflicts.ts`).
 - La barra laterale dice sotto il nome *Synced*, *Syncing…*, *Offline: will sync*, *Server unreachable*, *Not synced* o
   *Sign in again*, e l'anello intorno alle iniziali lo dice con un colore (`CloudLink` nel core): blu, grigio senza rete,
   rosso se la rete c'è ma non si sincronizza.

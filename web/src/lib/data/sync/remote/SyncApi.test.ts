@@ -99,6 +99,22 @@ describe('the answer', () => {
 		expect(looks({}, { look: null }, { look: { palette: 5, updated_at: 'l' } })).toEqual([undefined, null, { palette: 5, updatedAt: 'l' }]);
 	});
 
+	it('what must not write over a change not seen here says so, part by part; the rest says nothing', () => {
+		const removal = { id: 't2', spaceId: 's', deletedAt: 'd', baseRevision: 4 };
+		const task = { id: 't', spaceId: 's', projectId: null, noteId: null, parentId: null, updatedAt: 'u', data: {}, baseRevision: 3 };
+		const note = { id: 'n', spaceId: 's', projectId: null, updatedAt: 'u', data: {}, baseRevision: 3 };
+		const text = { title: '', body: '', updatedAt: 'u', baseRevision: 2, blobs: [] };
+		const asks = requestBody({
+			since: 0,
+			tasks: [{ ...task, ifUnchanged: true }, task] as never,
+			notes: [{ ...note, ifUnchanged: true, text }, { ...note, text: { ...text, ifUnchanged: true } }] as never,
+			deletedTasks: [{ ...removal, ifUnchanged: true }, removal] as never
+		}) as { tasks: Record<string, unknown>[]; notes: { if_unchanged?: boolean; text: Record<string, unknown> }[]; deleted: Record<string, unknown>[] };
+		expect(asks.tasks.map((t) => t.if_unchanged)).toEqual([true, undefined]);
+		expect(asks.notes.map((n) => [n.if_unchanged, n.text.if_unchanged])).toEqual([[true, undefined], [undefined, true]]);
+		expect(asks.deleted.map((d) => d.if_unchanged)).toEqual([true, undefined]);
+	});
+
 	it('capabilities: protocol 1 without sync, the limits announced otherwise', () => {
 		expect(capabilitiesOf({}).protocol).toBe(1);
 		const c = capabilitiesOf({ sync: { protocol: 2, kinds: ['project', 'note', 'task'], sharing: true, versions: true, blobs: false, limits: { writes: 100 } } });
@@ -109,6 +125,8 @@ describe('the answer', () => {
 		expect(c.spaceLooks).toBe(false);
 		expect(capabilitiesOf({ sync: { protocol: 2, space_looks: true } }).spaceLooks).toBe(true);
 		expect(c.passwordReset).toBe(false);
+		expect(c.ifUnchanged).toBe(false);
+		expect(capabilitiesOf({ sync: { protocol: 2, if_unchanged: true } }).ifUnchanged).toBe(true);
 		expect(capabilitiesOf({ password_reset: true, sync: { protocol: 2 } }).passwordReset).toBe(true);
 	});
 });

@@ -1,10 +1,12 @@
 package me.pallino.ui.pool
 
+import me.pallino.logic.pool.LeftOnAdd
 import me.pallino.logic.pool.ReadSpokenTasks
 import me.pallino.logic.sync.CloudLink
 import androidx.lifecycle.SavedStateHandle
 import me.pallino.data.ai.AiMode
 import me.pallino.data.ai.AiProvider
+import me.pallino.data.FakeCaptureDraftRepository
 import me.pallino.data.FakeNoteRepository
 import me.pallino.data.FakeProjectRepository
 import me.pallino.data.FakeSettingsRepository
@@ -88,9 +90,12 @@ internal class PoolSample(empty: Boolean = false, private val ai: AiProvider? = 
 
     val celebrations = Celebrations(clock)
 
-    fun model(scope: CoroutineScope, messages: Messages, dispatcher: CoroutineDispatcher = Dispatchers.Default) = PoolViewModel(
+    val drafts = FakeCaptureDraftRepository()
+
+    fun model(scope: CoroutineScope, messages: Messages, dispatcher: CoroutineDispatcher = Dispatchers.Default, onlyAdds: Boolean = false) = PoolViewModel(
         tasks, notes, spaces, projects, settings, FakeTodayRepository(today, now), trash, messages,
-        TaskCommands(tasks, messages, clock, celebrations), ReadSpokenTasks(settings, ai, clock), scope, saved, clock, dispatcher, cloud = cloud,
+        TaskCommands(tasks, messages, clock, celebrations), ReadSpokenTasks(settings, ai, clock), scope, saved, clock, dispatcher,
+        leftOnAdd = LeftOnAdd(drafts, notes, spaces, settings), cloud = cloud, onlyAdds = onlyAdds,
     )
 
     fun notesModel(messages: Messages, dispatcher: CoroutineDispatcher = Dispatchers.Default) = PoolNotesViewModel(notes, projects, settings, FakeTodayRepository(today, now), messages, ZoneOffset.UTC, dispatcher)

@@ -20,6 +20,7 @@
 	import LineField from '$lib/ui/pool/LineField.svelte';
 	import TaskBox from '$lib/ui/pool/TaskBox.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
+	import { conflictStory } from './conflictWords';
 	import { TaskEdit } from './TaskEdit.svelte';
 	import type { TaskOpens } from './taskView.svelte';
 
@@ -34,7 +35,7 @@
 		onopen
 	}: { task: Task; /** Where it is open, when that can be chosen. */ place?: { beside: boolean; onplace: (at: TaskOpens) => void }; onclose: () => void; /** Opens another task: its own, or one under it. */ onopen: (id: TaskId) => void } = $props();
 
-	const { app, vm, tasks, toast } = shell();
+	const { app, vm, tasks, conflicts, toast } = shell();
 	// svelte-ignore state_referenced_locally (a form is of one task: another one is another form)
 	const edit = new TaskEdit(app, vm, toast, t.id);
 	$effect.pre(() => {
@@ -52,6 +53,8 @@
 	const days = $derived(daysOffered(vm.today));
 	const otherDay = $derived(t.day != null && !days.some((d) => d.day === t.day));
 	const people = $derived(space.people.map((p) => p.name));
+
+	const unsettled = $derived(conflicts.of(t.id));
 
 	let picking = $state(false);
 	let details = $state(false);
@@ -142,6 +145,10 @@
 		{/if}
 		{#if !phone.current}<button class="round" aria-label="Close" title="Close (Esc)" onclick={onclose}><Icon name="close" size={19} /></button>{/if}
 	</div>
+
+	{#if unsettled.length > 0}
+		<button class="unsettled" onclick={() => conflicts.ask(t.id)}><Icon name="warning" size={17} /><span>{conflictStory(unsettled[0])}</span><b>Choose</b></button>
+	{/if}
 
 	{#if t.desc && !details}<button class="desc" onclick={() => (details = true)}>{t.desc}</button>{/if}
 
@@ -376,6 +383,23 @@
 	}
 	.round:hover {
 		background: var(--chip);
+	}
+	.unsettled {
+		padding: 10px 14px;
+		border: 0;
+		border-radius: 14px;
+		background: var(--chip);
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		text-align: left;
+		font-size: 14px;
+		line-height: 1.4;
+	}
+	.unsettled span {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.desc {
 		padding: 0;

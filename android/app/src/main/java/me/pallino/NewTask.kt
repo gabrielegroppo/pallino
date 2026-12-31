@@ -7,19 +7,23 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 
 /**
- * A task written at once from the home screen: the launcher's New task shortcut (a long press on Pallino's icon) and
- * the widget ([NewTaskWidget]) open the sheet for a task, with the keyboard up. Other apps can send [ACTION] too.
+ * A task written at once, wherever one is: the launcher's New task shortcut (a long press on Pallino's icon) and the widget
+ * ([NewTaskWidget]) open the sheet for it, with the keyboard up, over what is on the screen ([QuickAddActivity]). Other apps
+ * can send [ACTION] too (docs/OTHER-APPS.md).
  */
 object NewTask {
     // the name from before the package was me.pallino, kept: automations and pinned shortcuts send it
     const val ACTION = "com.gabriele.pallino.NEW_TASK"
     private const val SHORTCUT = "new-task"
 
+    /** The sheet for a task, and nothing else of Pallino. */
+    fun intent(context: Context): Intent = Intent(ACTION).setClass(context, QuickAddActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     /**
-     * The sheet for a task, in the app as it is if it is open (as a notification does): a static shortcut couldn't, since
-     * Android starts those clearing the app's task.
+     * The same sheet in the app, over its pages: for who still has to say who they are, and for a shortcut pinned on the home
+     * screen by a version before 0.36, until the app is opened once.
      */
-    fun intent(context: Context): Intent = Intent(ACTION)
+    fun inTheApp(context: Context): Intent = Intent(ACTION)
         .setClass(context, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 

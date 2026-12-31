@@ -63,7 +63,7 @@ func (a *API) capabilities() capabilitiesDTO {
 		PushProjectID: a.options.PushProjectID,
 		PasswordReset: a.options.PasswordLinks != nil,
 		Sync: syncCapabilitiesDTO{
-			Protocol: 2, Kinds: kinds, Sharing: true, Versions: true, Blobs: a.options.Blobs != nil, ProjectIcons: true, SpaceLooks: true,
+			Protocol: 2, Kinds: kinds, Sharing: true, Versions: true, Blobs: a.options.Blobs != nil, ProjectIcons: true, SpaceLooks: true, IfUnchanged: true,
 			Limits: limitsDTO{
 				BodyBytes: l.BodyBytes, Writes: l.Writes, PageRecords: l.PageRecords, PageBytes: l.PageBytes,
 				NoteTitleChars: l.NoteTitleChars, NoteTextBytes: l.NoteTextBytes, NoteDataBytes: l.NoteDataBytes,

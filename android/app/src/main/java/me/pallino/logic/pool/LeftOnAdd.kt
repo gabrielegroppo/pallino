@@ -11,8 +11,9 @@ import me.pallino.data.spaces.SpaceRepository
 import me.pallino.logic.noteTitleFrom
 
 /**
- * What was left unsaved on Add by a version that had that page: nothing opens it any more, so the note becomes one of
- * the notes and the task is given back, to go on with on the line. Once: then there is nothing left there.
+ * What was left unsaved: the task on the sheet over another app ([keep]), given back to go on with on the next one, or on the
+ * line of the app. And what a version that had Add left on it: nothing opens that page any more, so its note becomes one of
+ * the notes. Once: then there is nothing left there.
  */
 class LeftOnAdd(
     private val drafts: CaptureDraftRepository, private val notes: NoteRepository, private val spaces: SpaceRepository, private val settings: SettingsRepository,
@@ -33,6 +34,9 @@ class LeftOnAdd(
         drafts.clear()
         return found
     }
+
+    /** [task] was being written, and its sheet may not come back; with nothing on it, there is nothing to find again. */
+    suspend fun keep(task: String) = if (task.isBlank()) drafts.clear() else drafts.write(CaptureDraft(task = task))
 
     /** The note's text, led by the title an earlier version kept apart. */
     private fun textOf(left: CaptureDraft) =

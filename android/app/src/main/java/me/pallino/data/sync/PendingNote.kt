@@ -19,6 +19,9 @@ internal data class PendingNote(
     val deletedAt: String?,
     val raw: String?,
     val withText: Boolean,
+    /** What the header, and the text, were changed from is known here: they may go only on that (see [TaskWrite.ifUnchanged]). */
+    val headerKnown: Boolean = false,
+    val textKnown: Boolean = false,
     /** The pictures its text shows, declared with it. */
     val blobs: List<NoteBlob> = emptyList(),
 ) {

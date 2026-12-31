@@ -3,6 +3,8 @@ package me.pallino.ui.profile
 import me.pallino.data.settings.AppTheme
 import me.pallino.ui.appVersion
 import me.pallino.ui.news.WhatsNewButton
+import me.pallino.ui.tasks.ConflictNotice
+import me.pallino.ui.tasks.conflictsWaiting
 import me.pallino.ui.common.rememberCollapsingHeaderState
 import me.pallino.ui.common.collapsible
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -110,14 +112,14 @@ import java.time.LocalDate
 /** The profile: name, a few numbers, the settings and the data on this phone. */
 @Composable
 fun ProfileRoute(factory: ViewModelProvider.Factory, toaster: Toaster, onBack: () -> Unit, onOpenAccount: () -> Unit = {},
-    onJoinSpace: () -> Unit = {}, onTour: () -> Unit = {}, onNews: () -> Unit = {}) =
+    onJoinSpace: () -> Unit = {}, onTour: () -> Unit = {}, onNews: () -> Unit = {}, conflicts: Int = 0, onConflicts: () -> Unit = {}) =
     // its dialogs (a backup waiting to be confirmed) go when Profile is left
     EntryScope("profile") {
         val viewModel: ProfileViewModel = viewModel(factory = factory)
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         // the page fades in once its data is there, rather than appearing all at once after a blank screen
         AnimatedVisibility(!state.isLoading, enter = fadeIn()) {
-            ProfileScreen(state, viewModel, toaster, onBack, onOpenAccount, onJoinSpace, onTour, onNews)
+            ProfileScreen(state, viewModel, toaster, onBack, onOpenAccount, onJoinSpace, onTour, onNews, conflicts, onConflicts)
         }
     }
 
@@ -129,6 +131,9 @@ fun ProfileScreen(
     onJoinSpace: () -> Unit = {},
     onTour: () -> Unit = {},
     onNews: () -> Unit = {},
+    /** How many changes made by two people wait to be settled, and asking about them (the root of the UI does). */
+    conflicts: Int = 0,
+    onConflicts: () -> Unit = {},
 ) {
     val focus = LocalFocusManager.current
     val settings = state.settings
@@ -342,6 +347,7 @@ fun ProfileScreen(
                     color = Ink.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
+            if (conflicts > 0) ConflictNotice(conflictsWaiting(conflicts), onChoose = onConflicts)
             if (cloud is CloudAccount.SignedIn && state.sharingAvailable) {
                 ActionRow(AppIcons.Users, "Join a shared space", "With the link or the QR code of an invitation") { onJoinSpace() }
             }

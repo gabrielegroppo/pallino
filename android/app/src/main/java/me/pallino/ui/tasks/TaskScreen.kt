@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import me.pallino.logic.focusContextOf
 import me.pallino.logic.tasks.*
+import me.pallino.data.tasks.TaskConflict
 import me.pallino.data.tasks.TaskStatus
 import me.pallino.ui.common.EntryScope
 import me.pallino.data.TaskId
@@ -96,10 +97,14 @@ fun TaskRoute(
     taskId: TaskId,
     onBack: () -> Unit,
     onOpenTask: (TaskId) -> Unit = {},
+    onGone: () -> Unit = onBack,
+    /** What two people did to it, still to settle, and asking about it (the root of the UI does). */
+    conflict: TaskConflict? = null,
+    onConflict: () -> Unit = {},
 ) = EntryScope("task:${taskId.value}") {
     val viewModel: TaskViewModel = viewModel(factory = factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TaskScreen(state, viewModel::onAction, onBack, onOpenTask)
+    TaskScreen(state, viewModel::onAction, onBack, onOpenTask, onGone, conflict, onConflict)
 }
 
 @Composable
@@ -108,12 +113,16 @@ fun TaskScreen(
     onAction: (TaskAction) -> Unit,
     onBack: () -> Unit,
     onOpenTask: (TaskId) -> Unit = {},
+    /** The task is no more, deleted here or elsewhere: its page closes. */
+    onGone: () -> Unit = onBack,
+    conflict: TaskConflict? = null,
+    onConflict: () -> Unit = {},
 ) {
     if (state.isLoading) return
     val t = state.task
     val c = t?.let { task -> state.spaces.firstOrNull { it.id == task.space } }
     if (t == null || c == null) {
-        LaunchedEffect(Unit) { onBack() }
+        LaunchedEffect(Unit) { onGone() }
         return
     }
     val taskId = t.id
@@ -152,7 +161,7 @@ fun TaskScreen(
                         confirmDelete = true
                     } else {
                         onAction(TaskAction.Deleted)
-                        onBack()
+                        onGone()
                     }
                 })
             },
@@ -204,6 +213,7 @@ fun TaskScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            conflict?.let { ConflictNotice(conflictStory(it), Modifier.padding(bottom = 8.dp), onConflict) }
             // no date, no "When"
             val said = t.onThisClock()
             val hours24 = DateFormat.is24HourFormat(LocalContext.current)
@@ -354,14 +364,14 @@ fun TaskScreen(
                 TextButton(onClick = {
                     confirmDelete = false
                     onAction(TaskAction.TreeDeleted)
-                    onBack()
+                    onGone()
                 }) { Text("Delete all") }
             },
             dismissButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     onAction(TaskAction.DeletedKeepingSubtasks)
-                    onBack()
+                    onGone()
                 }) { Text("Keep subtasks") }
             },
         )

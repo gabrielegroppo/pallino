@@ -35,6 +35,17 @@ internal class SpaceWho(private val membership: String?, private val members: Li
         else -> members.sortedBy { it.role == SpaceMembersCodec.LEFT }.firstOrNull { personKey(it.name) == personKey(local) }?.id ?: local
     }
 
+    /**
+     * The name of the other person whose [membership] it is, the last known (empty when never heard of); null when it is
+     * this account, or when nobody can say.
+     */
+    fun other(membership: String?): String? =
+        if (membership.isNullOrEmpty() || this.membership == null || membership.equals(this.membership, ignoreCase = true)) null
+        else members.firstOrNull { it.id.equals(membership, ignoreCase = true) }?.name.orEmpty()
+
+    /** Whether others are in the space now. */
+    val shared: Boolean get() = members.any { it.role != SpaceMembersCodec.LEFT && !it.id.equals(membership, ignoreCase = true) }
+
     companion object {
         private val MEMBERSHIP = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 

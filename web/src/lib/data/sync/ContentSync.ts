@@ -22,6 +22,8 @@ import {
  * - the first sync with an account brings everything before anything is sent;
  * - what goes is in the order the account wants it: projects, notes, tasks without a parent, subtasks; each request
  *   within the account's limits; a note's text rests 15 s after the last change before it goes;
+ * - what was changed elsewhere since goes on nothing (`if_unchanged`): the account answers `conflict` with what it has,
+ *   the store joins the two, and the result goes in the next request;
  * - another history of the account (its server restored) starts everything again, once, nothing here touched.
  */
 
@@ -236,8 +238,18 @@ export class ContentSync {
 						projectId: n.projectId,
 						updatedAt: n.updatedAt,
 						baseRevision: n.baseRevision,
+						ifUnchanged: abilities.ifUnchanged && n.headerKnown,
 						data: n.data!,
-						text: n.withText ? { title: n.title, body: n.body, updatedAt: n.textUpdatedAt, baseRevision: n.textBaseRevision, blobs: n.blobs } : null
+						text: n.withText
+							? {
+									title: n.title,
+									body: n.body,
+									updatedAt: n.textUpdatedAt,
+									baseRevision: n.textBaseRevision,
+									ifUnchanged: abilities.ifUnchanged && n.textKnown,
+									blobs: n.blobs
+								}
+							: null
 					})),
 				deletedNotes: notes.flatMap((n) => (n.deletedAt != null ? [{ id: n.id, deletedAt: n.deletedAt, baseRevision: n.baseRevision }] : [])),
 				tasks: tasks
@@ -250,9 +262,12 @@ export class ContentSync {
 						parentId: t.parentId,
 						updatedAt: t.updatedAt,
 						baseRevision: t.baseRevision,
+						ifUnchanged: abilities.ifUnchanged && t.known,
 						data: t.data!
 					})),
-				deletedTasks: tasks.flatMap((t) => (t.deletedAt != null ? [{ id: t.id, deletedAt: t.deletedAt, baseRevision: t.baseRevision }] : [])),
+				deletedTasks: tasks.flatMap((t) =>
+					t.deletedAt != null ? [{ id: t.id, deletedAt: t.deletedAt, baseRevision: t.baseRevision, ifUnchanged: abilities.ifUnchanged && t.known }] : []
+				),
 				// protocol 2 answers with every space whatever is sent: only what changed here goes
 				spaces: protocol >= 2 ? local.spaces.filter((s) => s.pending) : local.spaces,
 				deletedSpaces

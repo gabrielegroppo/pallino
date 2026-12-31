@@ -5,14 +5,30 @@ import type { NoteId, ProjectId, SpaceId, TaskId } from '$lib/data/ids';
 import { NOTE_SELECT, TASK_SELECT, deleteNote, deleteTask, insertNote, insertTask, noteFromRow, taskFromRow, updateNote, updateTask } from '$lib/data/local/codecs';
 import type { SqlValue, Statement } from '$lib/data/local/protocol';
 import { QUIET_OFF, QUIET_ON } from '$lib/data/local/syncMarks';
-import type { Note } from '$lib/data/notes/Note';
+import { noteTypeOf, type Note } from '$lib/data/notes/Note';
 import { sameProjectName, type Project } from '$lib/data/projects/Project';
 import { PALETTE_COUNT, freeSpaceName, personKey, type Space } from '$lib/data/spaces/Space';
 import { MAX_TAGS, ME, capTags, type Task } from '$lib/data/tasks/Task';
+import { conflictPart, samePart } from '$lib/data/tasks/TaskConflict';
 import { trashedJson, type Relink, type Trashed } from '$lib/data/trash/Trash';
-import { taskCore, taskCoreLoaded } from '$lib/logic/core/sharedCore';
+import { mergeCore } from '$lib/logic/core/mergeCore';
+import type { MergeCore } from '$lib/logic/core/TaskCore';
 import { isoDateTime, localDateTimeOf } from '$lib/logic/time';
-import { noteHeaderOf, parseRaw, readNoteData, readTaskData, whoOf, writeNoteData, writeTaskData } from '../DataCodecs';
+import {
+	linksText,
+	noteHeaderOf,
+	noteVersion,
+	parseRaw,
+	readLinks,
+	readNoteData,
+	readTaskData,
+	taskOfVersion,
+	taskVersion,
+	whoOf,
+	writeNoteData,
+	writeTaskData,
+	type Links
+} from '../DataCodecs';
 import { mergePlan, remoteIdsFor, type SpaceStep } from '../SpaceMerge';
 import { LEFT, SpaceWho, mergeMembers, readMembers } from '../SpaceWho';
 import {
@@ -33,9 +49,11 @@ import {
 	type RemoteSpaces,
 	type RemoteTask,
 	type SpaceLook,
-	type SyncDelta
+	type SyncDelta,
+	type SyncOutcome
 } from '../SyncExchange';
-import { ACCOUNT, CURSOR, EPOCH, INITIALIZED, KINDS, LOOKS, PICTURES, PROJECT_ICONS, SPACE_CONFLICTS, SPACE_LOOKS, SYNC_META } from './syncKeys';
+import { ACCOUNT, CURSOR, EPOCH, INITIALIZED, KINDS, LOOKS, PICTURES, PROJECT_ICONS, SPACE_CONFLICTS, SPACE_LOOKS, SYNC_META, TASK_CONFLICTS } from './syncKeys';
+import { readConflicts, type StoredConflict } from './taskConflicts';
 
 /*
  * What this browser keeps of the sync with Pallino Cloud, in Room's tables, and the account's answers applied with the
@@ -83,6 +101,8 @@ interface NoteSyncRow {
 	error: string | null;
 	/** While the text waits to go, the words (title and text) it was changed from; null when not known. */
 	text_base: string | null;
+	/** Where the account had it at base_revision ([linksText]); null when [raw] may not be that revision's. */
+	base_links: string | null;
 }
 interface TaskSyncRow {
 	task_id: string;
@@ -90,9 +110,11 @@ interface TaskSyncRow {
 	updated_at: string;
 	deleted_at: string | null;
 	pending: number;
+	/** Its `data` on the account at base_revision, what `who` was taken as here, and where it was ([linksText]). */
 	raw: string | null;
 	who: string | null;
 	error: string | null;
+	base_links: string | null;
 }
 
 /** What the sync shows of itself in Profile: whether something waits to go, and what the account refused. */
@@ -136,9 +158,8 @@ export class SqliteSyncStore {
 		private readonly db: Database,
 		private readonly newId: () => string = uuid,
 		private readonly now: () => string = () => new Date().toISOString(),
-		/** Two texts of a note joined, title and text in one: the shared core's; null while it isn't loaded. */
-		private readonly mergeWords: (base: string, mine: string, theirs: string) => string | null = (b, m, t) =>
-			taskCoreLoaded() ? taskCore().notes.mergeWords(b, m, t) : null
+		/** How two changes of a record are joined: the shared core's rules; null while they aren't loaded. */
+		private readonly rules: () => MergeCore | null = mergeCore
 	) {}
 
 	// ---- running
@@ -622,7 +643,7 @@ export class SqliteSyncStore {
 	}
 
 	/** An entry of the trash, as LocalStore.trashEntry makes them. */
-	private toTrash(entry: Omit<Trashed, 'id' | 'at' | 'spaceNames'>) {
+	private toTrash(entry: Omit<Trashed, 'id' | 'at' | 'spaceNames'>): number {
 		const spaces = this.spacesHere();
 		const ids = new Set<string>([...entry.tasks.map((t) => t.space), ...entry.notes.map((n) => n.space), ...entry.projects.map((p) => p.space)]);
 		if (entry.space) ids.add(entry.space.id);
@@ -633,6 +654,7 @@ export class SqliteSyncStore {
 		this.lastTrashId = id;
 		const full: Trashed = { ...entry, id, at: localDateTimeOf(new Date()), spaceNames };
 		this.run('INSERT OR REPLACE INTO trash (id, at, label, data) VALUES (?, ?, ?, ?)', [id, isoDateTime(full.at), full.label, JSON.stringify(trashedJson(full))]);
+		return id;
 	}
 
 	/**
@@ -884,15 +906,53 @@ export class SqliteSyncStore {
 		this.knowPeople(people);
 	}
 
-	/** Tasks deleted on the account: each into the trash; their subtasks stay, without a parent. */
-	private trashTasks(ids: string[]) {
+	/** Tasks deleted on the account: each into the trash; their subtasks stay, without a parent. The entry of each. */
+	private trashTasks(ids: string[]): Map<string, number> {
+		const entries = new Map<string, number>();
 		for (const id of ids) {
 			const [t] = this.tasksWhere('t.id = ?', [id]);
 			if (!t) continue;
-			this.toTrash({ label: `Task “${t.title}”`, tasks: [t], taskIndex: 0, notes: [], noteIndex: 0, projects: [], projectIndex: 0, space: null, relinks: [] });
+			entries.set(id, this.toTrash({ label: `Task “${t.title}”`, tasks: [t], taskIndex: 0, notes: [], noteIndex: 0, projects: [], projectIndex: 0, space: null, relinks: [] }));
 			this.runAll(deleteTask(id as TaskId));
 			this.run('UPDATE tasks SET parent_id = NULL WHERE parent_id = ?', [id]);
 		}
+		return entries;
+	}
+
+	// ---- what two people did to one task
+
+	/** This account settled the conflict on [kind] of [task], or its value isn't the other's any more: nothing to ask. */
+	settled(task: string, kind: string) {
+		const known = readConflicts(this.meta(TASK_CONFLICTS));
+		this.keepConflicts(known.filter((c) => c.task !== task || c.kind !== kind));
+	}
+
+	private keepConflicts(all: StoredConflict[]) {
+		const value = all.length > 0 ? JSON.stringify(all) : null;
+		if (value !== this.meta(TASK_CONFLICTS)) this.setMeta(TASK_CONFLICTS, value);
+	}
+
+	/**
+	 * The conflicts after an answer: [found] now, and the ones there were, for the tasks it brought ([before] and
+	 * [after]). One whose value was changed here meanwhile is settled; the other's newer value takes the place of theirs,
+	 * and one that is now what was put here settles it. Nothing is asked of a task that went, or of one gone that is back.
+	 */
+	private rememberTaskConflicts(found: StoredConflict[], before: Map<string, Task>, after: Map<string, Task>, by: Map<string, string>) {
+		const known = readConflicts(this.meta(TASK_CONFLICTS));
+		if (known.length === 0 && found.length === 0) return;
+		const kept = known.flatMap((c) => {
+			if (found.some((f) => f.task === c.task && (f.kind === c.kind || f.kind === 'gone' || f.kind === 'deleted'))) return [];
+			const was = before.get(c.task);
+			const now = after.get(c.task);
+			if (!was || !now || c.kind === 'gone' || c.kind === 'deleted') return [c];
+			if (!samePart(conflictPart(was, c.kind), c.theirs)) return [];
+			const theirs = conflictPart(now, c.kind);
+			if (samePart(theirs, c.theirs)) return [{ ...c, title: now.title }];
+			return samePart(theirs, c.mine) ? [] : [{ ...c, title: now.title, theirs, by: by.get(c.task) ?? c.by }];
+		});
+		const all = [...kept, ...found];
+		const there = new Set(this.chunked<{ id: string }>('SELECT id FROM tasks WHERE id IN (#)', [...new Set(all.map((c) => c.task))]).map((r) => r.id));
+		this.keepConflicts(all.filter((c) => there.has(c.task) !== (c.kind === 'gone')));
 	}
 
 	// ---- projects
@@ -978,6 +1038,8 @@ export class SqliteSyncStore {
 					textBaseRevision: Number(row.text_base_revision),
 					deletedAt: row.deleted_at,
 					withText: false,
+					headerKnown: false,
+					textKnown: false,
 					blobs: [],
 					bytes: 300
 				});
@@ -1005,11 +1067,23 @@ export class SqliteSyncStore {
 				textBaseRevision: Number(row.text_base_revision),
 				deletedAt: null,
 				withText,
+				headerKnown: row.pending === 1 && this.headerKnown(row),
+				textKnown: row.text_pending === 1 && row.text_base != null && Number(row.text_base_revision) > 0,
 				blobs,
 				bytes: 300 + JSON.stringify(data).length + (withText ? note.title.length * 3 + new TextEncoder().encode(note.body).length : 0)
 			});
 		}
 		return out;
+	}
+
+	/** Whether [raw] and [base_links] are the header a change here was made from. */
+	private headerKnown(row: NoteSyncRow): boolean {
+		return Number(row.base_revision) > 0 && row.base_links != null && parseRaw(row.raw) != null;
+	}
+
+	/** Whether [raw] is the task a change here was made from. */
+	private taskKnown(row: TaskSyncRow): boolean {
+		return Number(row.base_revision) > 0 && parseRaw(row.raw) != null;
 	}
 
 	/** The pictures [body] shows, as it declares them: their size as the account told it, 0 where not known. */
@@ -1156,6 +1230,7 @@ export class SqliteSyncStore {
 					deletedAt: row.deleted_at,
 					waitsForNote: null,
 					waitsForParent: null,
+					known: this.taskKnown(row),
 					bytes: 300
 				});
 				continue;
@@ -1184,6 +1259,7 @@ export class SqliteSyncStore {
 				waitsForNote:
 					note && coming(note.pending === 1 || note.text_pending === 1, Number(note.base_revision), note.deleted_at != null, note.error) ? note.note_id : null,
 				waitsForParent: parent && coming(parent.pending === 1, Number(parent.base_revision), parent.deleted_at != null, parent.error) ? parent.task_id : null,
+				known: this.taskKnown(row),
 				bytes: 300 + JSON.stringify(data).length
 			});
 		}
@@ -1208,6 +1284,8 @@ export class SqliteSyncStore {
 		sentTasks: PendingTask[] = []
 	): boolean {
 		if (this.account() !== account) return false;
+		// two changes to join, and the rules that join them couldn't be fetched: nothing is applied, the next sync tries again
+		if (this.rules() == null && this.joins(delta, sentNotes, sentTasks)) return false;
 		const remoteSpaces = delta.spaces;
 		// parents first, but deleted spaces stay until what moved out of them is applied
 		this.applySpaces(sentSpaces, { ...remoteSpaces, deleted: [] }, false);
@@ -1326,6 +1404,28 @@ export class SqliteSyncStore {
 		return this.chunked('SELECT note_id FROM note_sync WHERE note_id IN (#) AND text_pending AND text_base IS NOT NULL', ids).length > 0;
 	}
 
+	/** Whether [delta] has something for a record changed here too, from a state known here: applying it needs the core. */
+	joins(delta: SyncDelta, sentNotes: PendingNote[] = [], sentTasks: PendingTask[] = []): boolean {
+		// an outcome of what is still as it went is taken as it is, but for a conflict
+		const answered = new Set(
+			delta.outcomes
+				.filter((o) => o.code !== 'conflict')
+				.filter((o) => {
+					const note = o.kind === 'note' ? sentNotes.find((n) => n.id === o.id) : undefined;
+					const task = o.kind === 'task' ? sentTasks.find((t) => t.id === o.id) : undefined;
+					if (note) return this.value('SELECT 1 FROM note_sync WHERE note_id = ? AND updated_at = ? AND text_updated_at = ? AND deleted_at IS ?', [note.id, note.updatedAt, note.textUpdatedAt, note.deletedAt]) != null;
+					return task != null && this.value('SELECT 1 FROM task_sync WHERE task_id = ? AND updated_at = ? AND deleted_at IS ?', [task.id, task.updatedAt, task.deletedAt]) != null;
+				})
+				.map((o) => o.id)
+		);
+		const changed = (kind: string, came: { id: string }[]) => [...new Set([...came.map((r) => r.id), ...delta.outcomes.filter((o) => o.kind === kind).map((o) => o.id)])].filter((id) => !answered.has(id));
+		return (
+			this.joinsTexts(delta) ||
+			this.chunked('SELECT note_id FROM note_sync WHERE note_id IN (#) AND pending AND deleted_at IS NULL', changed('note', delta.notes)).length > 0 ||
+			this.chunked('SELECT task_id FROM task_sync WHERE task_id IN (#) AND pending', changed('task', delta.tasks)).length > 0
+		);
+	}
+
 	private applyNotes(
 		delta: SyncDelta,
 		sent: PendingNote[],
@@ -1354,7 +1454,19 @@ export class SqliteSyncStore {
 			return s != null && s.updatedAt === row!.updated_at && s.textUpdatedAt === row!.text_updated_at && s.deletedAt === row!.deleted_at;
 		};
 
-		const take = (r: RemoteNote, outcome: boolean) => {
+		const spaceRemote = this.spaceRemoteIds();
+		const projectRemote = this.projectRemoteIds();
+		/** The note here as the account would have it: a space or project not there yet by its own id, which is nobody else's. */
+		const versionHere = (n: Note) =>
+			noteVersion(noteHeaderOf(n), {
+				space: spaceRemote.get(n.space) ?? n.space,
+				project: n.projectId ? (projectRemote.get(n.projectId) ?? n.projectId) : '',
+				note: '',
+				parent: ''
+			});
+
+		const take = (r: RemoteNote, answer: SyncOutcome | null) => {
+			const outcome = answer != null;
 			const row = written.get(r.id) ?? rows.get(r.id);
 			// applying is idempotent: what isn't past what is here is old
 			if (!outcome && row && r.revision <= Number(row.base_revision) && (r.text == null || r.textRevision <= Number(row.text_base_revision))) return;
@@ -1365,63 +1477,94 @@ export class SqliteSyncStore {
 				return;
 			}
 			const acknowledged = outcome && unchanged(row);
+			// the account kept (or set aside) what went; in a conflict it is still here to join
+			const settled = acknowledged && answer.code !== 'conflict';
 			// deleted here, and the deletion not sent yet: it goes, and the account decides
 			if (row?.deleted_at != null && row.pending === 1 && !acknowledged) return;
-			const headerHere = row != null && row.pending === 1 && !acknowledged;
-			const textHere = row != null && row.text_pending === 1 && !acknowledged;
-			const old = taken.get(r.id) ?? here.get(r.id);
 			const text = r.text;
+			// a conflict with no text is the header's alone: the text that went is the account's now
+			const textHere = row != null && row.text_pending === 1 && !(acknowledged && (settled || text == null));
+			const old = taken.get(r.id) ?? here.get(r.id);
 			// a note this browser hasn't got comes only with its text
 			if (!old && !text) return;
 			const header = readNoteData(r.data);
+			const links: Links = { space: r.spaceId, project: r.projectId ?? '', note: '', parent: '' };
+			// the header changed here and on the account since the same one: both in one. Sent, and changed again here before
+			// the answer, it was changed from what went
+			const went = outcome ? sentById.get(r.id) : undefined;
+			const from =
+				row == null || row.pending !== 1 || settled || !old
+					? null
+					: went?.data && answer?.code === 'settled'
+						? noteVersion(readNoteData(went.data), { space: went.spaceId ?? '', project: went.projectId ?? '', note: '', parent: '' })
+						: this.headerKnown(row)
+							? noteVersion(readNoteData(parseRaw(row.raw)!), readLinks(row.base_links))
+							: null;
+			const mine = from && versionHere(old!);
+			const joinedHeader = from && this.rules()!.note(from, mine!, noteVersion(header, links), micros(row!.updated_at) > micros(r.updatedAt));
+			// from a header not known: it stays this browser's, and goes as one that hasn't seen the account's
+			const headerHere = row != null && row.pending === 1 && !settled && joinedHeader == null;
+			const headerWaits = headerHere || joinedHeader?.differs === true;
+			const place = joinedHeader?.note;
 			const words = text && wordsOf(text);
 			// changed here and on the account since the same text: both in one, which goes on from the account's. Also
 			// when the account set this browser's aside, the older of the two
-			const both = old && words != null && row?.text_pending === 1 && row.text_base != null ? this.mergeWords(row.text_base, wordsOf(old), words) : null;
+			const both = old && words != null && row?.text_pending === 1 && row.text_base != null ? this.rules()!.words(row.text_base, wordsOf(old), words) : null;
 			const joined = both !== words ? both : null;
 			// the text stays this browser's when none came, or when it changed here from one not known any more: it goes
 			// as written without having seen the account's, which keeps the one that loses among the note's versions
 			const keepText = old != null && joined == null && (text == null || (textHere && both == null && wordsOf(old) !== words));
 			const waits = joined != null || (keepText && textHere);
+			const projectThere = r.projectId ? ((projectIds.get(r.projectId) ?? null) as ProjectId | null) : null;
 			const note: Note = {
 				id: r.id as NoteId,
-				space: (headerHere && old ? old.space : space) as SpaceId,
+				space: ((headerHere && old) || (place && place.space === mine!.space) ? old!.space : space) as SpaceId,
 				title: joined != null ? joined.slice(0, joined.indexOf('\n')) : keepText ? old!.title : text!.title,
 				body: joined != null ? joined.slice(joined.indexOf('\n') + 1) : keepText ? old!.body : text!.body,
-				pinned: headerHere && old ? old.pinned : header.pinned,
-				tags: headerHere && old ? old.tags : header.tags,
-				projectId: headerHere && old ? old.projectId : r.projectId ? ((projectIds.get(r.projectId) ?? null) as ProjectId | null) : null,
-				type: headerHere && old ? old.type : header.type,
-				archived: headerHere && old ? old.archived : header.archived,
+				pinned: place ? place.pinned : headerHere && old ? old.pinned : header.pinned,
+				tags: place ? place.tags : headerHere && old ? old.tags : header.tags,
+				projectId: (headerHere && old) || (place && place.project === mine!.project) ? old!.projectId : projectThere,
+				type: place ? noteTypeOf(place.type) : headerHere && old ? old.type : header.type,
+				archived: place ? place.archived : headerHere && old ? old.archived : header.archived,
 				createdAt: old?.createdAt ?? header.createdAt
 			};
 			taken.set(r.id, note);
 			if (!keepText && text) came.push({ space, body: text.body, blobs: text.blobs });
 			// with no text in its outcome, the one sent is the account's now
-			const went = sentById.get(r.id);
-			const sentText = outcome && text == null && went?.withText ? went : null;
+			const sentText = text == null && went?.withText ? went : null;
 			written.set(r.id, {
 				note_id: r.id,
-				// a header changed here goes as one that hasn't seen the account's new one: the later of the two stays
+				// a header that hasn't seen the account's new one: the later of the two stays
 				base_revision: headerHere && !outcome ? Number(row!.base_revision) : Math.max(Number(row?.base_revision ?? 0), r.revision),
 				text_base_revision: (text != null && !keepText) || sentText ? r.textRevision : Number(row?.text_base_revision ?? 0),
 				text_base: !waits ? null : joined != null ? words : sentText ? wordsOf(sentText) : (row?.text_base ?? null),
-				updated_at: headerHere ? row!.updated_at : r.updatedAt,
+				updated_at: headerWaits ? row!.updated_at : r.updatedAt,
 				text_updated_at: waits ? row!.text_updated_at : (text?.updatedAt ?? row?.text_updated_at ?? r.updatedAt),
 				deleted_at: null,
-				pending: headerHere ? 1 : 0,
+				pending: headerWaits ? 1 : 0,
 				text_pending: waits ? 1 : 0,
 				raw: JSON.stringify(r.data),
-				error: null
+				error: null,
+				base_links: headerHere ? null : linksText(links, false)
 			});
 		};
 
-		const remove = (d: Deletion, outcome: boolean) => {
+		const remove = (d: Deletion, answer: SyncOutcome | null) => {
+			const outcome = answer != null;
 			const row = written.get(d.id) ?? rows.get(d.id);
 			if (!outcome && row && d.revision <= Number(row.base_revision) && row.deleted_at != null) return;
 			const acknowledged = outcome && unchanged(row);
 			// changed here since: what this browser sends decides
 			if (row && (row.pending === 1 || row.text_pending === 1) && !acknowledged && row.deleted_at == null) return;
+			// deleted while this browser changed it, and it wasn't for the account to say which was later: a note changed
+			// after goes back whole, from its deletion
+			if (row && answer?.code === 'conflict' && row.deleted_at == null) {
+				const last = Math.max(row.pending === 1 ? micros(row.updated_at) : 0, row.text_pending === 1 ? micros(row.text_updated_at) : 0);
+				if (last > micros(d.deletedAt)) {
+					written.set(d.id, { ...row, base_revision: d.revision, text_base_revision: 0, text_base: null, base_links: null, pending: 1, text_pending: 1 });
+					return;
+				}
+			}
 			if (here.has(d.id) || taken.has(d.id)) toTrash.push(d.id);
 			taken.delete(d.id);
 			written.set(d.id, {
@@ -1431,7 +1574,8 @@ export class SqliteSyncStore {
 					text_base_revision: 0,
 					updated_at: d.deletedAt,
 					text_updated_at: d.deletedAt,
-					raw: null
+					raw: null,
+					base_links: null
 				}),
 				deleted_at: d.deletedAt,
 				base_revision: d.revision,
@@ -1451,8 +1595,8 @@ export class SqliteSyncStore {
 					for (const h of o.missingBlobs) this.run("DELETE FROM blob_sync WHERE space_id = ? AND hash = ? AND state = 'held'", [space, h]);
 				}
 			}
-			if (o.note) take(o.note, true);
-			else if (o.deleted) remove(o.deleted, true);
+			if (o.note) take(o.note, o);
+			else if (o.deleted) remove(o.deleted, o);
 			else if (o.code === 'settled') {
 				// a deletion of what the account doesn't have: nothing more to say
 				if (row && row.deleted_at != null && unchanged(row)) written.set(o.id, { ...row, pending: 0 });
@@ -1465,8 +1609,8 @@ export class SqliteSyncStore {
 				if (row && unchanged(row)) written.set(o.id, { ...row, pending: 0, text_pending: 0, error: o.reason ?? o.code });
 			}
 		}
-		for (const n of delta.notes) take(n, false);
-		for (const d of delta.deletedNotes) remove(d, false);
+		for (const n of delta.notes) take(n, null);
+		for (const d of delta.deletedNotes) remove(d, null);
 
 		this.writeNotes([...taken.values()]);
 		this.trashNotes(toTrash);
@@ -1476,12 +1620,12 @@ export class SqliteSyncStore {
 		}
 		for (const w of written.values()) {
 			this.run(
-				`INSERT INTO note_sync (note_id, base_revision, text_base_revision, updated_at, text_updated_at, deleted_at, pending, text_pending, raw, error, text_base)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				`INSERT INTO note_sync (note_id, base_revision, text_base_revision, updated_at, text_updated_at, deleted_at, pending, text_pending, raw, error, text_base, base_links)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(note_id) DO UPDATE SET base_revision = excluded.base_revision, text_base_revision = excluded.text_base_revision,
 				 updated_at = excluded.updated_at, text_updated_at = excluded.text_updated_at, deleted_at = excluded.deleted_at, pending = excluded.pending,
-				 text_pending = excluded.text_pending, raw = excluded.raw, error = excluded.error, text_base = excluded.text_base`,
-				[w.note_id, w.base_revision, w.text_base_revision, w.updated_at, w.text_updated_at, w.deleted_at, w.pending, w.text_pending, w.raw, w.error, w.text_base]
+				 text_pending = excluded.text_pending, raw = excluded.raw, error = excluded.error, text_base = excluded.text_base, base_links = excluded.base_links`,
+				[w.note_id, w.base_revision, w.text_base_revision, w.updated_at, w.text_updated_at, w.deleted_at, w.pending, w.text_pending, w.raw, w.error, w.text_base, w.base_links]
 			);
 		}
 		for (const c of came) if (c.blobs.length > 0 || c.body.includes('img/')) this.picturesCame(c.space, c.body, c.blobs);
@@ -1529,6 +1673,21 @@ export class SqliteSyncStore {
 		);
 		const taken = new Map<string, Task>();
 		const written = new Map<string, TaskSyncRow>();
+		const found: StoredConflict[] = [];
+		const authors = new Map<string, string>();
+		const spaceRemote = this.spaceRemoteIds();
+		const projectRemote = this.projectRemoteIds();
+		const nobody = new SpaceWho(null, []);
+		/** [data] as it was on the account, or went there, at [links]; its person as [seen] here. */
+		const versionOf = (data: Json, links: Links, seen: string) => taskVersion({ ...readTaskData(data, {} as Task), who: seen }, links);
+		/** The task here as the account would have it: what isn't there yet by its own id, which is nobody else's. */
+		const versionHere = (t: Task) =>
+			taskVersion(t, {
+				space: spaceRemote.get(t.space) ?? t.space,
+				project: t.projectId ? (projectRemote.get(t.projectId) ?? t.projectId) : '',
+				note: t.noteId ?? '',
+				parent: t.parentId ?? ''
+			});
 		const toTrash: string[] = [];
 		const renew: string[] = [];
 		const unchanged = (row: TaskSyncRow | undefined) => {
@@ -1536,7 +1695,8 @@ export class SqliteSyncStore {
 			return s != null && s.updatedAt === row!.updated_at && s.deletedAt === row!.deleted_at;
 		};
 
-		const take = (r: RemoteTask, outcome: boolean) => {
+		const take = (r: RemoteTask, answer: SyncOutcome | null) => {
+			const outcome = answer != null;
 			const row = written.get(r.id) ?? rows.get(r.id);
 			if (!outcome && row && r.revision <= Number(row.base_revision)) return;
 			const space = spaceHere(r.spaceId);
@@ -1545,14 +1705,48 @@ export class SqliteSyncStore {
 				return;
 			}
 			const acknowledged = outcome && unchanged(row);
-			// changed (or deleted) here since: what this browser sends decides
-			if (row && row.pending === 1 && !acknowledged) return;
+			// the account kept (or set aside) what went; in a conflict it is still here to join
+			const waiting = row != null && row.pending === 1 && !(acknowledged && answer.code !== 'conflict') ? row : null;
+			const members = who.get(space) ?? nobody;
+			const whoHere = members.here(whoOf(r.data));
+			const links: Links = { space: r.spaceId, project: r.projectId ?? '', note: r.noteId ?? '', parent: r.parentId ?? '' };
+			const theirs = versionOf(r.data, links, whoHere);
+			// what a change here was made from: what the account had; or, changed again here before the answer, what went
+			const went = outcome && answer.code === 'settled' ? sentById.get(r.id) : undefined;
+			const from = !waiting
+				? null
+				: went?.data
+					? versionOf(went.data, { space: went.spaceId ?? '', project: went.projectId ?? '', note: went.noteId ?? '', parent: went.parentId ?? '' }, members.here(whoOf(went.data)))
+					: this.taskKnown(waiting)
+						? versionOf(parseRaw(waiting.raw)!, readLinks(waiting.base_links), waiting.who ?? members.here(whoOf(parseRaw(waiting.raw)!)))
+						: null;
+			// not known: what this browser sends decides, the later of the two
+			if (waiting && !from) return;
+			const other = members.other(r.updatedBy);
+			if (other != null) authors.set(r.id, other);
 			const parentId = r.parentId;
 			const parent = parentId ? (taken.get(parentId) ?? here.get(parentId)) : undefined;
 			const noteHere = r.noteId != null && notesHere.has(r.noteId);
 			// what it points to comes in the next round, before it
 			if (!outcome && r.revision > delta.until && ((parentId != null && !parent) || (r.noteId != null && !noteHere))) return;
-			const whoHere = who.get(space)?.here(whoOf(r.data)) ?? '';
+			const now = {
+				task_id: r.id,
+				base_revision: Math.max(Number(row?.base_revision ?? 0), r.revision),
+				raw: JSON.stringify(r.data),
+				who: whoHere,
+				error: null,
+				base_links: linksText(links, true)
+			};
+			if (waiting?.deleted_at != null) {
+				// deleted here: it stays so when nobody changed it since, or when this same account did, before. What another
+				// person changed comes back, and this one says
+				const later = other == null && micros(waiting.deleted_at) > micros(r.updatedAt);
+				if (later || !this.rules()!.changedSince(from!, theirs)) {
+					written.set(r.id, { ...now, updated_at: waiting.updated_at, deleted_at: waiting.deleted_at, pending: 1 });
+					return;
+				}
+				if (other != null) found.push({ task: r.id, kind: 'deleted', title: theirs.title, space, by: other, base: {}, mine: {}, theirs: {} });
+			}
 			const envelope: Task = {
 				...(here.get(r.id) ?? ({} as Task)),
 				id: r.id as TaskId,
@@ -1569,28 +1763,62 @@ export class SqliteSyncStore {
 				if (task.noteId == null && old.noteId != null && !notesOnAccount.has(old.noteId) && notesHere.has(old.noteId)) task = { ...task, noteId: old.noteId };
 				if (task.parentId == null && old.parentId != null && !parentsOnAccount.has(old.parentId)) task = { ...task, parentId: old.parentId };
 			}
+			let waits = false;
+			if (waiting && waiting.deleted_at == null && old) {
+				// changed here and there since the same task: both in one. Where two people changed the same thing the
+				// account's stays, and this one says
+				const mine = versionHere(old);
+				const joined = this.rules()!.task(from!, mine, theirs, micros(waiting.updated_at) > micros(r.updatedAt), other != null);
+				const v = joined.task;
+				const base = taskOfVersion(from!, old);
+				for (const kind of joined.asked) {
+					found.push({
+						task: r.id,
+						kind,
+						title: v.title,
+						space: v.space === mine.space ? old.space : space,
+						by: other ?? '',
+						base: conflictPart(base, kind),
+						mine: conflictPart(old, kind),
+						theirs: conflictPart(task, kind)
+					});
+				}
+				task = {
+					...taskOfVersion(v, task),
+					space: (v.space === mine.space ? old.space : space) as SpaceId,
+					projectId: v.project === mine.project ? old.projectId : task.projectId,
+					noteId: v.note === mine.note ? old.noteId : task.noteId,
+					parentId: v.parent === mine.parent ? old.parentId : task.parentId
+				};
+				waits = joined.differs;
+			}
 			taken.set(r.id, task);
-			written.set(r.id, {
-				task_id: r.id,
-				base_revision: Math.max(Number(row?.base_revision ?? 0), r.revision),
-				updated_at: r.updatedAt,
-				deleted_at: null,
-				pending: 0,
-				raw: JSON.stringify(r.data),
-				who: whoHere,
-				error: null
-			});
+			written.set(r.id, { ...now, updated_at: waits ? waiting!.updated_at : r.updatedAt, deleted_at: null, pending: waits ? 1 : 0 });
 		};
 
-		const remove = (d: Deletion, outcome: boolean) => {
+		const remove = (d: Deletion, answer: SyncOutcome | null) => {
+			const outcome = answer != null;
 			const row = written.get(d.id) ?? rows.get(d.id);
 			if (!outcome && row && d.revision <= Number(row.base_revision) && row.deleted_at != null) return;
 			const acknowledged = outcome && unchanged(row);
-			if (row && row.pending === 1 && !acknowledged && row.deleted_at == null) return;
+			const old = here.get(d.id);
+			if (row && old && row.pending === 1 && row.deleted_at == null && !(acknowledged && answer.code !== 'conflict')) {
+				// it can go back from its deletion
+				const again = () => written.set(d.id, { ...row, base_revision: Math.max(Number(row.base_revision), d.revision) });
+				// deleted from here, and back out of the trash before the answer
+				if (outcome && sentById.get(d.id)?.deletedAt != null) return void again();
+				// from a state not known: what this browser sends decides
+				if (!this.taskKnown(row)) return;
+				const space = spaceHere(d.spaceId);
+				const asks = space != null && who.get(space)?.shared === true && !delta.spaces.deleted.some((s) => s.id === d.spaceId);
+				// only this account is there: the later of the two stays. With others, this one says; meanwhile it is in the trash
+				if (!asks && micros(row.updated_at) > micros(d.deletedAt)) return void again();
+				if (asks) found.push({ task: d.id, kind: 'gone', title: old.title, space, by: '', base: {}, mine: {}, theirs: {} });
+			}
 			if (here.has(d.id) || taken.has(d.id)) toTrash.push(d.id);
 			taken.delete(d.id);
 			written.set(d.id, {
-				...(row ?? { task_id: d.id, updated_at: d.deletedAt, raw: null, who: null }),
+				...(row ?? { task_id: d.id, updated_at: d.deletedAt, raw: null, who: null, base_links: null }),
 				deleted_at: d.deletedAt,
 				base_revision: Math.max(Number(row?.base_revision ?? 0), d.revision),
 				pending: 0,
@@ -1600,8 +1828,8 @@ export class SqliteSyncStore {
 
 		for (const o of outcomes) {
 			const row = rows.get(o.id);
-			if (o.task) take(o.task, true);
-			else if (o.deleted) remove(o.deleted, true);
+			if (o.task) take(o.task, o);
+			else if (o.deleted) remove(o.deleted, o);
 			else if (o.code === 'settled') {
 				if (row && row.deleted_at != null && unchanged(row)) written.set(o.id, { ...row, pending: 0 });
 			} else if (o.code === 'id_taken') {
@@ -1610,23 +1838,29 @@ export class SqliteSyncStore {
 				if (row && unchanged(row)) written.set(o.id, { ...row, pending: 0, error: o.reason ?? o.code });
 			}
 		}
-		for (const t of delta.tasks) take(t, false);
-		for (const d of delta.deletedTasks) remove(d, false);
+		for (const t of delta.tasks) take(t, null);
+		for (const d of delta.deletedTasks) remove(d, null);
 
 		// the parents first, so that a subtask finds its own when it is written
 		const all = [...taken.values()];
 		this.writeTasks([...all.filter((t) => t.parentId == null), ...all.filter((t) => t.parentId != null)]);
-		this.trashTasks(toTrash);
+		const entries = this.trashTasks(toTrash);
+		this.rememberTaskConflicts(
+			found.map((c) => (c.kind === 'gone' ? { ...c, trash: entries.get(c.task) } : c)),
+			here,
+			taken,
+			authors
+		);
 		for (const id of renew) {
 			written.delete(id);
 			this.changeTaskId(id);
 		}
 		for (const w of written.values()) {
 			this.run(
-				`INSERT INTO task_sync (task_id, base_revision, updated_at, deleted_at, pending, raw, who, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+				`INSERT INTO task_sync (task_id, base_revision, updated_at, deleted_at, pending, raw, who, error, base_links) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(task_id) DO UPDATE SET base_revision = excluded.base_revision, updated_at = excluded.updated_at, deleted_at = excluded.deleted_at,
-				 pending = excluded.pending, raw = excluded.raw, who = excluded.who, error = excluded.error`,
-				[w.task_id, w.base_revision, w.updated_at, w.deleted_at, w.pending, w.raw, w.who, w.error]
+				 pending = excluded.pending, raw = excluded.raw, who = excluded.who, error = excluded.error, base_links = excluded.base_links`,
+				[w.task_id, w.base_revision, w.updated_at, w.deleted_at, w.pending, w.raw, w.who, w.error, w.base_links]
 			);
 		}
 	}

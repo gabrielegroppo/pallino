@@ -1,5 +1,7 @@
 package me.pallino.ui.theme
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +59,7 @@ val Space.dark get() = tones.dark
 
 /**
  * How the app looks. [Ink] and the spaces' tones read it, so every screen follows a change at once.
- * [theme] is the user's choice (a preference); [systemDark] and [wallpaper] come from the phone (MainActivity).
+ * [theme] is the user's choice (a preference); [systemDark] and [wallpaper] come from the phone ([readPhone]).
  */
 object Appearance {
     var theme by mutableStateOf(ThemeMode.System)
@@ -70,6 +72,13 @@ object Appearance {
     var wallpaper by mutableStateOf<WallpaperColours?>(null)
     /** The typeface of notes ([NoteFamily]). */
     var noteFont by mutableStateOf(NoteFont.Default)
+
+    /** What the phone has now: an activity reads it as it is made, since a change of either makes it again. */
+    fun readPhone(context: Context) {
+        systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        wallpaper = WallpaperColours.of(context)
+    }
+
     val dark: Boolean
         get() = when (theme) {
             ThemeMode.System -> systemDark

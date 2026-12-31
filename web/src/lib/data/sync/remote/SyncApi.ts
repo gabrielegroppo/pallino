@@ -35,6 +35,8 @@ export interface ServerCapabilities {
 	projectIcons: boolean;
 	/** sync.space_looks: each member of a space gives it the colour and shape they want, for themselves. */
 	spaceLooks: boolean;
+	/** sync.if_unchanged: a change of a note or a task may ask to be kept only on what it was made from. */
+	ifUnchanged: boolean;
 	/** password_reset: the server emails a link to who forgot their password. */
 	passwordReset: boolean;
 }
@@ -49,6 +51,7 @@ export const PROTOCOL_1: ServerCapabilities = {
 	agent: null,
 	projectIcons: false,
 	spaceLooks: false,
+	ifUnchanged: false,
 	passwordReset: false
 };
 
@@ -99,6 +102,7 @@ function taskOf(o: unknown): RemoteTask {
 		noteId: optStr(o, 'note_id'),
 		parentId: optStr(o, 'parent_id'),
 		updatedAt: str(o, 'updated_at'),
+		updatedBy: optStr(o, 'updated_by'),
 		revision: num(o, 'revision'),
 		data: dataOf(o)
 	};
@@ -200,6 +204,9 @@ export function deltaOf(o: unknown): SyncDelta {
 	};
 }
 
+/** Refused by a server without sync.if_unchanged, even false: it goes only when it is asked for. */
+const only = (w: { ifUnchanged?: boolean }) => (w.ifUnchanged ? { if_unchanged: true } : {});
+
 /** The request as it travels; lists only for the kinds that have something, so that an older server isn't asked more. */
 export function requestBody(r: SyncRequest): Record<string, unknown> {
 	const asks =
@@ -226,8 +233,8 @@ export function requestBody(r: SyncRequest): Record<string, unknown> {
 		})),
 		deleted: [
 			...(r.deleted ?? []).map((d) => ({ id: d.id, deleted_at: d.deletedAt, base_revision: d.baseRevision })),
-			...(r.deletedNotes ?? []).map((d) => ({ kind: 'note', id: d.id, deleted_at: d.deletedAt, base_revision: d.baseRevision })),
-			...(r.deletedTasks ?? []).map((d) => ({ kind: 'task', id: d.id, deleted_at: d.deletedAt, base_revision: d.baseRevision }))
+			...(r.deletedNotes ?? []).map((d) => ({ kind: 'note', id: d.id, deleted_at: d.deletedAt, base_revision: d.baseRevision, ...only(d) })),
+			...(r.deletedTasks ?? []).map((d) => ({ kind: 'task', id: d.id, deleted_at: d.deletedAt, base_revision: d.baseRevision, ...only(d) }))
 		],
 		spaces: (r.spaces ?? [])
 			.filter((s) => s.remoteId != null)
@@ -252,6 +259,7 @@ export function requestBody(r: SyncRequest): Record<string, unknown> {
 				project_id: n.projectId,
 				updated_at: n.updatedAt,
 				base_revision: n.baseRevision,
+				...only(n),
 				data: n.data
 			};
 			if (n.text) {
@@ -260,6 +268,7 @@ export function requestBody(r: SyncRequest): Record<string, unknown> {
 					body: n.text.body,
 					updated_at: n.text.updatedAt,
 					base_revision: n.text.baseRevision,
+					...only(n.text),
 					blobs: n.text.blobs.map((b) => ({ file: b.file, w: b.width, h: b.height, bytes: b.bytes }))
 				};
 			}
@@ -275,6 +284,7 @@ export function requestBody(r: SyncRequest): Record<string, unknown> {
 			parent_id: t.parentId,
 			updated_at: t.updatedAt,
 			base_revision: t.baseRevision,
+			...only(t),
 			data: t.data
 		}));
 	}
@@ -304,6 +314,7 @@ export function capabilitiesOf(o: unknown): ServerCapabilities {
 		agent: agentOf(o),
 		projectIcons: sync.project_icons === true,
 		spaceLooks: sync.space_looks === true,
+		ifUnchanged: sync.if_unchanged === true,
 		passwordReset
 	};
 }

@@ -28,8 +28,14 @@ export const LOOKS = 'space_looks';
 /** In `meta`: the spaces that had to take a number (the phone asks what to do with them; the web just says so). */
 export const SPACE_CONFLICTS = 'space_conflicts';
 
+/**
+ * In `meta`: what two people changed of the same task, each their own way, waiting for this account to say (a list of
+ * StoredConflict). The value the account has is the one in the task meanwhile.
+ */
+export const TASK_CONFLICTS = 'task_conflicts';
+
 /** Every key of `meta` that is the sync's. */
-export const SYNC_META = [ACCOUNT, CURSOR, INITIALIZED, EPOCH, KINDS, PICTURES, PROJECT_ICONS, SPACE_LOOKS, LOOKS, SPACE_CONFLICTS];
+export const SYNC_META = [ACCOUNT, CURSOR, INITIALIZED, EPOCH, KINDS, PICTURES, PROJECT_ICONS, SPACE_LOOKS, LOOKS, SPACE_CONFLICTS, TASK_CONFLICTS];
 
 /** The bookkeeping tables of the sync. */
 export const SYNC_TABLES = ['space_sync', 'project_sync', 'note_sync', 'task_sync', 'blob_sync'];

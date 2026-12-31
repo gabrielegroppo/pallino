@@ -3,7 +3,7 @@
 ## What Pallino promises
 
 SemVer asks a project to declare what it promises. A library promises its functions. The app's promises are these
-four, and only breaking one of them is a breaking change:
+five, and only breaking one of them is a breaking change:
 
 1. **The data on the phone.** An update installs over the previous one and keeps everything. Database changes are
    migrated or imported automatically. The signing key and the `applicationId` stay the same.
@@ -13,6 +13,7 @@ four, and only breaking one of them is a breaking change:
    run an earlier version. The server's `capabilities` (see `docs/CLOUD-PLAN.md`) are how the two sides agree.
 4. **The user's habits.** Features stay, and what one writes in Add (`&project`, `#tag`, `!`, `@name`, `at place`,
    `;` reminders, dates) keeps its meaning.
+5. **Other apps.** The actions and extras of `docs/OTHER-APPS.md` keep their names and what they do.
 
 Going back to an older version is not a promise. Android refuses to install a lower `versionCode` over a higher one,
 and Room won't open a newer database.
@@ -40,7 +41,8 @@ The diff of the code also matters:
 
 - `Backup.VERSION` and the importers in `data/` (promise 2);
 - the sync protocol and the requests in the cloud data sources (promise 3);
-- Add's parser in `core/` and removed screens or settings (promise 4).
+- Add's parser in `core/` and removed screens or settings (promise 4);
+- the intent filters in `AndroidManifest.xml`, `OpenTask` and `NewTask` (promise 5).
 
 ## Where it lives
 

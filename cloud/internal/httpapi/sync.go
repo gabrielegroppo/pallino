@@ -85,9 +85,9 @@ func (in roundRequest) request(l cloud.Limits) (cloud.SyncRequest, bool) {
 			return out, false
 		}
 		note := cloud.NoteState{ID: strings.ToLower(n.ID), SpaceID: strings.ToLower(n.SpaceID), ProjectID: project,
-			UpdatedAt: n.UpdatedAt, BaseRevision: n.BaseRevision, Data: []byte(n.Data)}
+			UpdatedAt: n.UpdatedAt, BaseRevision: n.BaseRevision, IfUnchanged: n.IfUnchanged, Data: []byte(n.Data)}
 		if t := n.Text; t != nil {
-			note.Text = &cloud.NoteText{Title: t.Title, Body: t.Body, UpdatedAt: t.UpdatedAt, BaseRevision: t.BaseRevision}
+			note.Text = &cloud.NoteText{Title: t.Title, Body: t.Body, UpdatedAt: t.UpdatedAt, BaseRevision: t.BaseRevision, IfUnchanged: t.IfUnchanged}
 			for _, b := range t.Blobs {
 				note.Text.Blobs = append(note.Text.Blobs, cloud.BlobRef{File: b.File, W: b.W, H: b.H, Bytes: b.Bytes})
 			}
@@ -102,17 +102,18 @@ func (in roundRequest) request(l cloud.Limits) (cloud.SyncRequest, bool) {
 			return out, false
 		}
 		out.Tasks = append(out.Tasks, cloud.TaskState{ID: strings.ToLower(v.ID), SpaceID: strings.ToLower(v.SpaceID),
-			ProjectID: project, NoteID: note, ParentID: parent, UpdatedAt: v.UpdatedAt, BaseRevision: v.BaseRevision, Data: []byte(v.Data)})
+			ProjectID: project, NoteID: note, ParentID: parent, UpdatedAt: v.UpdatedAt, BaseRevision: v.BaseRevision, IfUnchanged: v.IfUnchanged, Data: []byte(v.Data)})
 	}
 	for _, d := range in.Deleted {
 		kind := cloud.Kind(d.Kind)
 		if d.Kind == "" {
 			kind = cloud.KindProject
 		}
-		if !accepts(kind) || !once(kind, d.ID) {
+		// A project has no conflict to report: its name decides (sync_projects.go).
+		if !accepts(kind) || !once(kind, d.ID) || (d.IfUnchanged && kind == cloud.KindProject) {
 			return out, false
 		}
-		out.Deleted = append(out.Deleted, cloud.Deletion{Kind: kind, ID: strings.ToLower(d.ID), DeletedAt: d.DeletedAt, BaseRevision: d.BaseRevision})
+		out.Deleted = append(out.Deleted, cloud.Deletion{Kind: kind, ID: strings.ToLower(d.ID), DeletedAt: d.DeletedAt, BaseRevision: d.BaseRevision, IfUnchanged: d.IfUnchanged})
 	}
 	return out, true
 }

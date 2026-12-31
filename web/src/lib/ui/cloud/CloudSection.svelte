@@ -9,7 +9,7 @@
 	import { CloudViewModel } from './CloudViewModel.svelte';
 
 	/** Pallino Cloud in Profile: signing in or making an account, how the sync goes, signing out. */
-	const { app, toast } = shell();
+	const { app, conflicts, toast } = shell();
 	const vm = new CloudViewModel(app);
 	onDestroy(() => vm.dispose());
 	const s = $derived(vm.uiState);
@@ -112,6 +112,12 @@
 						<li>{r.kind === 'project' ? 'Project' : r.kind === 'note' ? 'Note' : 'Task'} “{r.name || 'Untitled'}”: {r.reason}</li>
 					{/each}
 				</ul>
+			</div>
+		{/if}
+		{#if conflicts.all.length > 0}
+			<div class="refused" role="status">
+				<p><Icon name="warning" size={16} />{conflicts.all.length === 1 ? 'A task was changed by two people: choose what stays.' : `${conflicts.all.length} changes made by two people wait for you to choose what stays.`}</p>
+				<div class="buttons"><button class="secondary" onclick={() => conflicts.ask()}>Choose</button></div>
 			</div>
 		{/if}
 		{#if s.state && s.state.conflicts.length > 0}

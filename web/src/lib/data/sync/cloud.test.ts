@@ -7,6 +7,7 @@ import { dayClock } from '$lib/data/time/Clock';
 import { VersionsApi } from '$lib/data/notes/remote/VersionsApi';
 import { kotlinCore } from '$lib/logic/core/kotlinCore';
 import { isoDateTime, parseIsoDateTime } from '$lib/logic/time';
+import { readConflicts } from './local/taskConflicts';
 import { TestClient, someone } from './testing/TestClient';
 
 /*
@@ -249,6 +250,73 @@ cloud('sync with a real Pallino Cloud', () => {
 		expect(m.rows('SELECT * FROM trash')).toEqual([]);
 		await o.synced();
 		expect(o.tasks().map((t) => t.title).sort()).toEqual(['Buy bread', 'Water the plants']);
+	}, SLOW);
+
+	it('two people change the same task: what differs is joined, what both changed waits for the second, and so does a deletion', async () => {
+		const o = await signedIn(someone('own'), false);
+		const m = await signedIn(someone('mem'), false);
+		o.write([{ sql: "UPDATE spaces SET name = 'Casa' WHERE name = 'Personal'" }]);
+		const day = (text: string) => parseIsoDateTime(`${text}T00:00`)! / 1440;
+		o.addTask(o.space('Casa'), 'Report', { deadline: day('2030-01-10'), prio: 3 });
+		o.addTask(o.space('Casa'), 'Bread');
+		const plan = o.addNote(o.space('Casa'), 'Plan', 'text', { tags: ['work'] });
+		o.rest();
+		await o.synced();
+		const invitation = await o.session.authorized((sv, t) => o.sharing.invite(sv, t, o.store.sharing()[0].remoteId));
+		if (!invitation.ok) throw new Error(JSON.stringify(invitation.error));
+		await m.session.authorized((sv, t) => m.sharing.accept(sv, t, invitation.value.link.split('#')[1], 'Marta'));
+		await m.synced();
+		const conflicts = (c: TestClient) => readConflicts(c.rows<{ value: string }>("SELECT value FROM meta WHERE `key` = 'task_conflicts'")[0]?.value);
+
+		// different fields, the member's on a state the account has left: both stay, and nobody is asked
+		o.updateTask({ ...o.task('Report')!, prio: 1 });
+		m.updateTask({ ...m.task('Report')!, desc: 'the figures of the year' });
+		o.updateNote({ ...o.note('Plan')!, tags: ['work', 'home'] });
+		m.updateNote({ ...m.note('Plan')!, pinned: true });
+		await o.synced();
+		await m.synced();
+		await o.synced();
+		for (const c of [o, m]) {
+			expect(c.task('Report')).toMatchObject({ prio: 1, desc: 'the figures of the year' });
+			expect(c.note('Plan')).toMatchObject({ id: plan.id, pinned: true, tags: ['work', 'home'] });
+			expect(conflicts(c)).toEqual([]);
+			expect(c.store.state().pending).toEqual({ spaces: false, projects: false, notes: false, tasks: false });
+		}
+
+		// the same field: the first to arrive stays, the second person has both to choose from
+		o.updateTask({ ...o.task('Report')!, deadline: day('2030-01-08') });
+		m.updateTask({ ...m.task('Report')!, deadline: day('2030-01-12'), prio: 2 });
+		await o.synced();
+		await m.synced();
+		await o.synced();
+		for (const c of [o, m]) expect(c.task('Report')).toMatchObject({ deadline: day('2030-01-08'), prio: 2 });
+		expect(conflicts(o)).toEqual([]);
+		expect(conflicts(m)).toMatchObject([{ kind: 'deadline', base: { deadline: day('2030-01-10') }, mine: { deadline: day('2030-01-12') }, theirs: { deadline: day('2030-01-08') } }]);
+		expect(conflicts(m)[0].by).not.toBe('');
+		// theirs kept as they had it: a change like any other
+		m.updateTask({ ...m.task('Report')!, deadline: day('2030-01-12') });
+		await m.synced();
+		await o.synced();
+		expect(o.task('Report')!.deadline).toBe(day('2030-01-12'));
+
+		// deleted by the member, changed by the owner in the meantime: it comes back to the member, who says
+		m.write([{ sql: 'DELETE FROM tasks WHERE id = ?', bind: [m.task('Report')!.id] }]);
+		o.updateTask({ ...o.task('Report')!, title: 'Final report' });
+		await o.synced();
+		await m.synced();
+		expect(m.task('Final report')).toBeDefined();
+		expect(conflicts(m).filter((c) => c.kind === 'deleted')).toMatchObject([{ title: 'Final report' }]);
+
+		// changed by the member, deleted by the owner in the meantime: in the member's trash, as they changed it
+		m.updateTask({ ...m.task('Bread')!, title: 'Brown bread' });
+		o.write([{ sql: 'DELETE FROM tasks WHERE id = ?', bind: [o.task('Bread')!.id] }]);
+		await o.synced();
+		await m.synced();
+		expect(m.task('Brown bread')).toBeUndefined();
+		const [left] = conflicts(m).filter((c) => c.kind === 'gone');
+		expect(m.rows('SELECT label FROM trash WHERE id = ?', [left.trash])).toEqual([{ label: 'Task “Brown bread”' }]);
+		await o.synced();
+		expect(o.task('Brown bread')).toBeUndefined();
 	}, SLOW);
 
 	it('a first sync longer than a page comes whole, in order', async () => {

@@ -20,6 +20,9 @@ import (
 //     revision and deleted_at, or zero. There are no parts: who completes a task on one device and renames it on
 //     another keeps the later of the two changes, whole. A task that is not alive comes back only when it wins:
 //     otherwise the outcome carries its tombstone.
+//     With t.IfUnchanged, cloud.Held comes first: a task somebody else changed or deleted since is not written, and
+//     the outcome is "conflict" with the task, or its tombstone, for the client to join the two changes. The same
+//     record again is still no conflict.
 //  5. Nothing changed (the same record again) → no revision. Otherwise one revision, the tombstone of the ID in
 //     the task's space removed, a trace in the space it left, both spaces touched.
 //  6. "settled", with the task as it now is.
@@ -64,7 +67,20 @@ func writeTask(ctx context.Context, tx *sql.Tx, st *syncState, t cloud.TaskState
 		stored = cloud.Stored{Revision: look.gone.Revision, At: look.gone.DeletedAt}
 	}
 	accept, at := cloud.Decide(t.BaseRevision, t.UpdatedAt, stored, st.now)
+	same := false
+	if cur != nil {
+		if err = tx.QueryRowContext(ctx, `SELECT data=$2::jsonb FROM tasks WHERE id=$1`, t.ID, string(t.Data)).Scan(&same); err != nil {
+			return out, err
+		}
+		same = same && t.SpaceID == cur.SpaceID && t.ProjectID == cur.ProjectID && t.NoteID == cur.NoteID && t.ParentID == cur.ParentID
+	}
+	if !same && cloud.Held(t.IfUnchanged, t.BaseRevision, stored) {
+		accept, out.Code = false, cloud.OutcomeConflict
+	}
 	switch {
+	case same:
+		out.Task = cur
+		return out, nil
 	case cur == nil && !accept:
 		out.Deleted = look.gone
 		return out, nil
@@ -82,14 +98,6 @@ VALUES($1,$2,nullif($3,'')::uuid,nullif($4,'')::uuid,nullif($5,'')::uuid,$6,$7,$
 			return out, err
 		}
 	case accept:
-		var same bool
-		if err = tx.QueryRowContext(ctx, `SELECT data=$2::jsonb FROM tasks WHERE id=$1`, t.ID, string(t.Data)).Scan(&same); err != nil {
-			return out, err
-		}
-		if same && t.SpaceID == cur.SpaceID && t.ProjectID == cur.ProjectID && t.NoteID == cur.NoteID && t.ParentID == cur.ParentID {
-			out.Task = cur
-			return out, nil
-		}
 		rev, err := st.w.next(ctx, tx)
 		if err != nil {
 			return out, err
@@ -103,7 +111,7 @@ updated_at=$6,revision=$7,updated_by=$8,data=$9::jsonb WHERE id=$1`,
 			return out, err
 		}
 	case t.SpaceID != cur.SpaceID && st.deletingSpaces[cur.SpaceID]:
-		// The change lost, the move doesn't: it goes as it is now.
+		// The change lost, or was held; the move isn't: it goes as it is now.
 		rev, err := st.w.next(ctx, tx)
 		if err != nil {
 			return out, err
@@ -144,7 +152,8 @@ func (st *syncState) arrived(ctx context.Context, tx *sql.Tx, kind cloud.Kind, i
 // negative base, "id_taken" when the caller can't see it, then cloud.Decide against the task's revision and
 // updated_at. Accepted: the task goes, its tombstone stays in its space with one revision, and the space is
 // touched, so that settleLinks clears the parent of its subtasks, which stay. A task already deleted answers its
-// tombstone; one the server never saw answers nothing and leaves no tombstone.
+// tombstone; one the server never saw answers nothing and leaves no tombstone. With d.IfUnchanged, a task changed since
+// is not deleted, whatever the clocks say: "conflict", with the task.
 func deleteTask(ctx context.Context, tx *sql.Tx, st *syncState, d cloud.Deletion) (cloud.SyncOutcome, error) {
 	out := cloud.SyncOutcome{Kind: cloud.KindTask, ID: d.ID, Code: cloud.OutcomeSettled}
 	if fault := deletionFault(d); fault != "" {
@@ -164,7 +173,11 @@ func deleteTask(ctx context.Context, tx *sql.Tx, st *syncState, d cloud.Deletion
 		out.Deleted = look.gone
 		return out, nil
 	}
-	accept, at := cloud.Decide(d.BaseRevision, d.DeletedAt, cloud.Stored{Revision: cur.Revision, At: cur.UpdatedAt}, st.now)
+	stored := cloud.Stored{Revision: cur.Revision, At: cur.UpdatedAt}
+	accept, at := cloud.Decide(d.BaseRevision, d.DeletedAt, stored, st.now)
+	if cloud.Held(d.IfUnchanged, d.BaseRevision, stored) {
+		accept, out.Code = false, cloud.OutcomeConflict
+	}
 	if !accept {
 		out.Task = cur
 		return out, nil

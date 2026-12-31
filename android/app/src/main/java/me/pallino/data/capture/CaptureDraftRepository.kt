@@ -1,6 +1,6 @@
 package me.pallino.data.capture
 
-/** The one draft left on Add, by a version before 0.31, on the phone: it becomes a note (`logic/pool/LeftOnAdd`). */
+/** The one draft on the phone, of the task left on the quick sheet or of Add in a version before 0.31 (`logic/pool/LeftOnAdd`). */
 interface CaptureDraftRepository {
     /** The draft last written; null when there is none, or it can't be read. */
     suspend fun read(): CaptureDraft?

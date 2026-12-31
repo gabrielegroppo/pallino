@@ -17,6 +17,7 @@ import me.pallino.data.spaces.SpaceNameConflict
 import me.pallino.data.spaces.SpaceSyncStep
 import me.pallino.data.spaces.SpaceSyncStore
 import me.pallino.data.spaces.mergePlan
+import me.pallino.data.tasks.local.TASK_CONFLICTS
 import kotlinx.coroutines.flow.Flow
 import java.time.Clock
 import java.time.Instant
@@ -48,6 +49,7 @@ internal class RoomSpaceSyncStore(
             dao.deleteSpaceTombstones()
             dao.forgetRemoteSpaces()
             dao.deleteMeta(SPACE_CONFLICTS)
+            dao.deleteMeta(TASK_CONFLICTS)
             dao.upsertMeta(MetaEntity(ACCOUNT, account))
         }
     }
@@ -66,6 +68,7 @@ internal class RoomSpaceSyncStore(
         dao.deleteMeta("sync_epoch")
         dao.deleteMeta(ACCOUNT)
         dao.deleteMeta(SPACE_CONFLICTS)
+        dao.deleteMeta(TASK_CONFLICTS)
     }
 
     override suspend fun read(): LocalSpaces = data.editWithSync { editor, dao -> localOf(editor, dao) }

@@ -140,7 +140,7 @@ describe('applying what the account sends', () => {
 		expect(rows(db, 'SELECT * FROM note_sync WHERE pending OR text_pending')).toEqual([]);
 	});
 
-	it('a text that comes while one is being written here is joined to it, and the header comes; one changed here stays, until the account answers what goes', () => {
+	it('a text that comes while one is being written here is joined to it, and the header comes; one changed here and there has both changes', () => {
 		apply(delta({ notes: [remoteNote({ text: { title: 'From the account', body: 'one\n\ntwo', updatedAt: 'x', blobs: [] } })] }));
 		const [n] = rows<{ id: string }>(db, 'SELECT id FROM notes');
 		const here: Note = { id: n.id as NoteId, space: SPACE, title: 'From the account', body: 'one\n\ntwo, typed here', pinned: false, tags: [], projectId: null, type: 'note', archived: false, createdAt: null };
@@ -151,9 +151,18 @@ describe('applying what the account sends', () => {
 		expect(noteSync()).toMatchObject({ text_pending: 1, pending: 0, base_revision: 7, text_base_revision: 7, text_base: 'Other\none, from there\n\ntwo' });
 		run(db, updateNote({ ...here, title: 'Other', body: 'one, from there\n\ntwo, typed here', pinned: true, archived: true }));
 		apply(delta({ notes: [remoteNote({ revision: 9, textRevision: 7, data: { pinned: false }, text: null })] }));
-		expect(rows(db, 'SELECT pinned, archived FROM notes')).toEqual([{ pinned: 1, archived: 1 }]);
-		// it hasn't seen the account's: the later of the two stays there
-		expect(noteSync()).toMatchObject({ pending: 1, base_revision: 7 });
+		// pinned on both sides, taken off there; put away here, which still has to go
+		expect(rows(db, 'SELECT pinned, archived FROM notes')).toEqual([{ pinned: 0, archived: 1 }]);
+		expect(noteSync()).toMatchObject({ pending: 1, base_revision: 9, base_links: `${SPACE} ` });
+	});
+
+	it('without the header the two came from, the one here stays and goes as one that has not seen the account’s', () => {
+		apply(delta({ notes: [remoteNote()] }));
+		run(db, updateNote({ id: N1 as NoteId, space: SPACE, title: 'From the account', body: 'remote body', pinned: true, tags: [], projectId: null, type: 'note', archived: false, createdAt: null }));
+		run(db, [{ sql: 'UPDATE note_sync SET base_links = NULL' }]);
+		apply(delta({ notes: [remoteNote({ revision: 9, textRevision: 5, data: { archived: true }, text: null })] }));
+		expect(rows(db, 'SELECT pinned, archived FROM notes')).toEqual([{ pinned: 1, archived: 0 }]);
+		expect(noteSync()).toMatchObject({ pending: 1, base_revision: 5, base_links: null });
 	});
 
 	it('without the text the two came from, the one here stays and goes as one that has not seen the account’s', () => {

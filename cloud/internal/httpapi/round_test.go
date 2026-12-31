@@ -345,7 +345,7 @@ func TestFirstRoundSendsNoDeletions(t *testing.T) {
 //   - sync.protocol is 2; sync.kinds holds "project" (and, as their phases land, "note" and "task");
 //   - sync.sharing, sync.versions and sync.blobs are booleans, true from phases 2, 3 and 5 (blobs only when the
 //     server has a place for images); sync.project_icons is true (migration 016), and so is sync.space_looks
-//     (migration 017);
+//     (migration 017), and sync.if_unchanged;
 //   - sync.limits has every field of limitsDTO, equal to cloud.DefaultLimits; with other Options.Limits, those.
 //   - push_project_id is still there.
 //   - agent says how many keys an account may have, how long a key's page is, and the actions each kind may be
@@ -370,7 +370,8 @@ func TestCapabilitiesAnnounceSyncAndLimits(t *testing.T) {
 	}
 	c := parse[capabilitiesJSON](t, raw)
 	if c.Sync.Protocol != 2 || !c.has("project") || c.Sync.Sharing == nil || !*c.Sync.Sharing || c.Sync.Versions == nil || c.Sync.Blobs == nil ||
-		c.Sync.Icons == nil || !*c.Sync.Icons || c.Sync.Looks == nil || !*c.Sync.Looks {
+		c.Sync.Icons == nil || !*c.Sync.Icons || c.Sync.Looks == nil || !*c.Sync.Looks ||
+		c.Sync.IfUnchanged == nil || !*c.Sync.IfUnchanged {
 		t.Fatalf("bad sync capabilities: %s", raw)
 	}
 	l := cloud.DefaultLimits
@@ -537,14 +538,16 @@ func TestMigrationToSharedRevisionsKeepsCursors(t *testing.T) {
 type capabilitiesJSON struct {
 	PushProjectID string `json:"push_project_id"`
 	Sync          struct {
-		Protocol int        `json:"protocol"`
-		Kinds    []string   `json:"kinds"`
-		Sharing  *bool      `json:"sharing"`
-		Versions *bool      `json:"versions"`
-		Blobs    *bool      `json:"blobs"`
-		Icons    *bool      `json:"project_icons"`
-		Looks    *bool      `json:"space_looks"`
-		Limits   limitsJSON `json:"limits"`
+		Protocol int      `json:"protocol"`
+		Kinds    []string `json:"kinds"`
+		Sharing  *bool    `json:"sharing"`
+		Versions *bool    `json:"versions"`
+		Blobs    *bool    `json:"blobs"`
+		Icons    *bool    `json:"project_icons"`
+		Looks    *bool    `json:"space_looks"`
+		// if_unchanged: writes that ask not to be decided by time
+		IfUnchanged *bool      `json:"if_unchanged"`
+		Limits      limitsJSON `json:"limits"`
 	} `json:"sync"`
 }
 

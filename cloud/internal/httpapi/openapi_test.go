@@ -126,6 +126,7 @@ func TestOpenAPIHasTheFieldsOfTheDTOs(t *testing.T) {
 		"Deletion": deletionDTO{}, "Outcome": roundOutcomeDTO{}, "SyncResponse": roundResponse{}, "VersionAuthor": versionAuthorDTO{}, "NoteVersion": noteVersionDTO{},
 		"RestoredNote": restoredNoteDTO{}, "Key": keyDTO{}, "KeyCreated": keyCreatedDTO{}, "AgentMember": agentMemberDTO{}, "AgentSpace": agentSpaceDTO{},
 		"AgentProject": agentProjectDTO{}, "AgentNote": agentNoteDTO{}, "Habit": agentHabitDTO{}, "AgentTask": agentTaskDTO{},
+		"SpaceStyle": spaceStyleDTO{}, "SpaceStyles": spaceStylesDTO{},
 	}
 	// No DTO of their own: the error, the health checks, a listing's wrapper, the push token.
 	bare := []string{"Error", "Live", "Ready", "AgentSpaces", "AgentProjects", "AgentNotes", "AgentTasks", "DeviceRequest"}
