@@ -3,15 +3,27 @@ import {
 	QrImage,
 	RepeatSchedule,
 	TaskReminders,
+	autoBackupDay,
+	autoBackupDue,
+	autoBackupList,
+	autoBackupName,
+	autoBackupOld,
+	backupEntry,
+	backupPicture,
+	backupPictureEntry,
 	cloudLink,
 	mergeText,
+	mostPictureBytes,
 	mostQrBytes,
 	numberedItems,
 	numberedLine,
 	numbersFrom,
+	releaseNews,
+	subtaskProject,
 	textChanges,
 	type Mark
 } from '$core/dist/add.mjs';
+import type { ProjectId } from '$lib/data/ids';
 import { DEFAULT_DAY_PARTS } from '$lib/data/settings/AppSettings';
 import { emptyTask, type Recurrence, type Reminder, type RepeatUnit } from '$lib/data/tasks/Task';
 import { dateLabel, dateOf, isValidDate, lengthOfMonth, partsOf, weekdayName } from '../time';
@@ -118,6 +130,20 @@ function reading(text: string, p: AddReading): ParsedTask {
 /** The shared core, as the web's [TaskCore]. */
 export const kotlinCore: TaskCore = {
 	cloudLink: (signedIn, ended, network, failed) => cloudLink(signedIn, ended, network, failed) as CloudLink,
+	projectOfSubtask: (own, was, now, fits) => (subtaskProject(own, was, now, (id) => fits(id as ProjectId)) ?? null) as ProjectId | null,
+	releases: (text) =>
+		releaseNews(text).map((r) => ({ version: r.version ?? null, day: r.day ?? null, mark: r.mark, news: r.parts.map((part, i) => ({ part, lines: r.lines[i] })) })),
+	backups: {
+		nameOf: autoBackupName,
+		dayOf: (name) => autoBackupDay(name) ?? null,
+		due: autoBackupDue,
+		list: autoBackupList,
+		old: autoBackupOld,
+		entry: backupEntry(),
+		entryOf: backupPictureEntry,
+		pictureOf: (entry) => backupPicture(entry) ?? null,
+		maxPictureBytes: mostPictureBytes()
+	},
 	notes: {
 		merge: mergeText,
 		changes: (current, next) => textChanges(current, next).map(({ from, to, insert }) => ({ from, to, insert })),

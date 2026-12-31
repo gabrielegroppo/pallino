@@ -13,8 +13,8 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import me.pallino.logic.backup.BackupZip
 import me.pallino.logic.notes.imageFiles
-import me.pallino.logic.notes.IMAGE_DIR
 
 /** The two ways a note leaves Pallino. */
 enum class NoteFormat(val ext: String, val mime: String) {
@@ -155,17 +155,11 @@ fun parseNoteMarkdown(text: String, fallbackTitle: String = "Imported note"): Im
 fun writePictures(zip: ZipOutputStream, files: List<String>, picture: (String) -> ByteArray?) {
     files.forEach { f ->
         val bytes = picture(f) ?: return@forEach
-        zip.putNextEntry(ZipEntry("$IMAGE_DIR/$f"))
+        zip.putNextEntry(ZipEntry(BackupZip.entryOf(f)))
         zip.write(bytes)
         zip.closeEntry()
     }
 }
-
-/** A picture's entry in a zip: img/<hash>.<ext>, nothing else (a name can't climb out of the folder). */
-private val pictureEntryRe = Regex("""(?:.*/)?$IMAGE_DIR/([0-9a-f]{64}\.(?:webp|png|jpe?g|gif))""")
-
-/** A picture bigger than this in a zip isn't read. */
-private const val MAX_PICTURE_BYTES = 30L * 1024 * 1024
 
 /** The pictures in a zip's img/ folder, by file name. */
 fun picturesFromZip(bytes: ByteArray): Map<String, ByteArray> {
@@ -173,17 +167,17 @@ fun picturesFromZip(bytes: ByteArray): Map<String, ByteArray> {
     ZipInputStream(bytes.inputStream()).use { zip ->
         var entry = zip.nextEntry
         while (entry != null) {
-            val name = pictureEntryRe.matchEntire(entry.name)?.groupValues?.get(1)
+            val name = BackupZip.pictureOf(entry.name)
             if (!entry.isDirectory && name != null) {
                 // read with a cap: an entry can say less than it holds
                 val read = ByteArrayOutputStream()
                 val buffer = ByteArray(64 * 1024)
-                while (read.size() <= MAX_PICTURE_BYTES) {
+                while (read.size() <= BackupZip.MAX_PICTURE_BYTES) {
                     val n = zip.read(buffer)
                     if (n < 0) break
                     read.write(buffer, 0, n)
                 }
-                if (read.size() <= MAX_PICTURE_BYTES) out[name] = read.toByteArray()
+                if (read.size() <= BackupZip.MAX_PICTURE_BYTES) out[name] = read.toByteArray()
             }
             entry = zip.nextEntry
         }

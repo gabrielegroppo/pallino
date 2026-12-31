@@ -14,7 +14,10 @@ Android consumes the JVM 17 artifact of this Kotlin Multiplatform module through
 - [QrCode](src/commonMain/kotlin/me/pallino/logic/sharing/QrCode.kt) makes the QR code of an invitation, and [QrImage](src/jsMain/kotlin/QrImage.kt) exports it. Drawing it is the client's.
 - [CloudLink](src/commonMain/kotlin/me/pallino/logic/sync/CloudLink.kt) says how Pallino Cloud is doing, for the ring around the user's picture; [CloudLinks](src/jsMain/kotlin/CloudLinks.kt) exports it. [contracts/cloud-link.json](contracts/cloud-link.json) has its cases. Each host says whether there is a network and how the last sync went.
 - [MergeTask](src/commonMain/kotlin/me/pallino/logic/sync/MergeTask.kt) joins two changes of the same task, or of what of a note is not its text, made from the same state, and says which fields the person is asked about. [Merges](src/jsMain/kotlin/Merges.kt) exports it: on the web only the database worker calls it. [contracts/merge.json](contracts/merge.json) has its cases, and [DATA.md](../cloud/docs/DATA.md#due-modifiche-dello-stesso-record) says the rule in words.
-- What is exported to JavaScript weighs on the web's start (`npm run check:size`: 40 KB compressed at most). Export only what the web calls.
+- [AutoBackups](src/commonMain/kotlin/me/pallino/logic/backup/AutoBackups.kt) says when the day's automatic backup is due, how its file is called and which ones stay; [BackupZip](src/commonMain/kotlin/me/pallino/logic/backup/BackupZip.kt) names what is in a backup with pictures. [Backups](src/jsMain/kotlin/Backups.kt) exports both, and [contracts/backups.json](contracts/backups.json) has their cases. Making the JSON, and keeping the files, is each app's.
+- [SubtaskProject](src/commonMain/kotlin/me/pallino/logic/projects/SubtaskProject.kt) says which project a subtask has once its parent changed project or space. [contracts/subtask-project.json](contracts/subtask-project.json) has its cases.
+- [ReleaseNotes](src/commonMain/kotlin/me/pallino/logic/news/ReleaseNotes.kt) reads a `whats-new.md`, and gives the mark by which an app knows that its page was seen; [ReleaseNews](src/jsMain/kotlin/ReleaseNews.kt) exports it. Each app has a file of its own, as its versions are. [contracts/whats-new.json](contracts/whats-new.json) has its cases.
+- What is exported to JavaScript weighs on the web's start (`npm run check:size`: 44 KB compressed at most). Export only what the web calls.
 - Add portable parser cases in `src/commonTest`. Add regression examples and their expected saved fields to [contracts/add.json](contracts/add.json). Android tests read that file as a test resource. Web tests use a copy produced with the same build. The fixtures are excluded from the APK and the browser bundle.
 
 ## Build and check
@@ -29,7 +32,7 @@ scripts/check.sh
 
 ## On the web
 
-The export in `core/build/web/` contains `dist/add.mjs`, `dist/add.d.mts`, `contracts/add.json`, `contracts/recurrence.json`, `contracts/reminders.json`, `contracts/tidy.json`, `contracts/note-projects.json`, `contracts/cloud-link.json`, `contracts/merge.json` and the license. Pallino Web imports it from there as `$core`: `npm run core` runs the export, and `dev`, `check`, `test` and `build` run it first, so nothing generated is committed or copied. It needs a JDK and no Android SDK (`--configure-on-demand` configures this module alone).
+The export in `core/build/web/` contains `dist/add.mjs`, `dist/add.d.mts`, `contracts/add.json`, `contracts/recurrence.json`, `contracts/reminders.json`, `contracts/tidy.json`, `contracts/note-projects.json`, `contracts/cloud-link.json`, `contracts/merge.json`, `contracts/subtask-project.json`, `contracts/backups.json`, `contracts/whats-new.json` and the license. Pallino Web imports it from there as `$core`: `npm run core` runs the export, and `dev`, `check`, `test` and `build` run it first, so nothing generated is committed or copied. It needs a JDK and no Android SDK (`--configure-on-demand` configures this module alone).
 
 ```sh
 cd web
