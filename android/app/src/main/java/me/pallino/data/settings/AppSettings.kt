@@ -19,6 +19,8 @@ data class AppSettings(
     val appTheme: AppTheme = AppTheme.Default,
     /** The typeface of notes. */
     val noteFont: NoteFont = NoteFont.Default,
+    /** How the list of every task tells one from the next. */
+    val taskListLook: TaskListLook = TaskListLook.Default,
     val swipeLeft: SwipeAction = SwipeAction.Off,
     /** Minutes before a task with a time it reminds of it (0 at its time), or null for none. */
     val reminderLead: Int? = 0,

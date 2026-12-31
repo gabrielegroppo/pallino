@@ -304,6 +304,7 @@ fun ProfileScreen(
                 listOf(ThemeMode.System to "System", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark"),
                 settings.theme,
             ) { change { s -> s.copy(theme = it) } }
+            TaskListLookCard(settings.taskListLook) { change { s -> s.copy(taskListLook = it) } }
 
             Spacer(Modifier.height(8.dp))
             Section("Times of the day")

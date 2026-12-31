@@ -153,14 +153,21 @@ internal fun TourPages(
                             PageHead("Tasks", space, daySaid(today)) { TimelineButton(on = false, turn) }
                             val hours24 = DateFormat.is24HourFormat(LocalContext.current)
                             for (section in poolSections(tasks.filter { space == null || it.space == space.id }, today)) {
-                                SectionLine(section.label(today)) { TasksLeft(section.tasks.size, Ink.Muted, section.isDone) }
-                                for (t in section.tasks) {
-                                    val withDay = section.time != PoolTime.Today && section.time != PoolTime.Tomorrow
-                                    Box(Modifier.aroundTaskCard().clip(TaskCardShape).background(Ink.Card)) {
-                                        PoolRow(
-                                            t, spaces.first { it.id == t.space }, whenOf(t, today, hours24, withDay),
-                                            project.takeIf { t.id == task.id }, null, onToggle = { toggle(t.id) }, onOpen = { open(t.id) }, card = true,
-                                        )
+                                val region = regionOf(section.time)
+                                Column(Modifier.region(region)) {
+                                    SectionLine(section.label(today), region.titlePadding, if (region?.filled == true) Modifier.background(region.color) else Modifier) {
+                                        TasksLeft(section.tasks.size, Ink.Muted, section.isDone)
+                                    }
+                                    for (t in section.tasks) {
+                                        val withDay = section.time != PoolTime.Today && section.time != PoolTime.Tomorrow
+                                        val last = t == section.tasks.last()
+                                        val on = groundOf(region, last)
+                                        Box(Modifier.inRegion(region, last).aroundTask(on, region).clip(on.shape).background(on.color(region))) {
+                                            PoolRow(
+                                                t, spaces.first { it.id == t.space }, whenOf(t, today, hours24, withDay),
+                                                project.takeIf { t.id == task.id }, null, onToggle = { toggle(t.id) }, onOpen = { open(t.id) }, on = on,
+                                            )
+                                        }
                                     }
                                 }
                             }

@@ -7,7 +7,8 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 ## [Unreleased]
 
 ### Tasks
-- Every task is on a card of its own, in the colours of your theme.
+- Every task is on a card, with an outline around Today, Tomorrow and the rest.
+- Profile has a slider for it: cards, a background for each section, or both.
 
 ## [0.36.0] - 2026-12-31
 

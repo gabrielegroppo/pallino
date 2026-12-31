@@ -19,10 +19,16 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- Profile → *Appearance* → *Task list* has a slider for how the list tells one task from the next, with a small list that shows it:
+  *Cards*, each task on a card of its own; *Sections*, each section on a background of its own; or *Both*.
+
 ### Changed
 
-- Every task of the list is on a card of its own, with round corners and a background that is barely there, in the colours of the
-  theme: one task is told from the next at a glance, with no lines between them. So are the tasks one looks for.
+- Every task of the list is on a card, with round corners and a background that is barely there, and a thin outline goes around each
+  section, such as *Today* and *Tomorrow*: red for *Overdue*, and by project in the colour of its space. All of it is in the colours of
+  the theme.
 
 ## [0.36.0] - 2026-12-31
 

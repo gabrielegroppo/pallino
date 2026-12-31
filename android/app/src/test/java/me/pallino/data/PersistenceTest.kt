@@ -15,6 +15,7 @@ import me.pallino.data.legacy.LegacyTask
 import me.pallino.data.local.PallinoDatabase
 import me.pallino.logic.extractTasks
 import me.pallino.data.settings.NoteFont
+import me.pallino.data.settings.TaskListLook
 import me.pallino.data.calendar.CalendarId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -285,6 +286,8 @@ class PersistenceTest {
             a.othersTasks = true
             a.appTheme = AppTheme.MaterialYou
             a.noteFont = NoteFont.Literata
+            assertEquals(TaskListLook.Both, a.taskListLook)
+            a.taskListLook = TaskListLook.Sections
             Appearance.theme = ThemeMode.System // as if the app had been closed
             val b = editor(db())
             assertEquals(ThemeMode.Dark, b.theme)
@@ -301,12 +304,15 @@ class PersistenceTest {
             assertEquals("true", b.settingsSnapshot()["materialYou"]) // what a version before themes reads
             assertEquals(NoteFont.Literata, b.noteFont)
             assertEquals("literata", b.settingsSnapshot()["noteFont"])
+            assertEquals(TaskListLook.Sections, b.taskListLook)
+            assertEquals("sections", b.settingsSnapshot()["taskListLook"])
             b.eraseAll()
             assertEquals(ThemeMode.System, b.theme)
             assertTrue(b.timelineCalendars.isEmpty())
             assertFalse(b.othersTasks)
             assertEquals(AppTheme.Pallino, b.appTheme)
             assertEquals(NoteFont.Theme, b.noteFont)
+            assertEquals(TaskListLook.Both, b.taskListLook)
         } finally {
             Appearance.theme = ThemeMode.System
         }

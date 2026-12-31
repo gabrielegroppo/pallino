@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -104,8 +104,10 @@ private fun Count(count: Int, said: String, ink: Color, mark: @Composable () -> 
 
 /** The title of a section of a list: what its rows have in common, its [date] if it is one, what a tap does ([leads]) and how many they are ([left]). */
 @Composable
-internal fun SectionLine(title: String, modifier: Modifier = Modifier, ink: Color = Ink.Text, date: String? = null, leads: ImageVector? = null, left: @Composable () -> Unit) = Row(
-    Modifier.fillMaxWidth().background(Ink.Surface).then(modifier).padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 6.dp).semantics(mergeDescendants = true) { heading() },
+internal fun SectionLine(
+    title: String, padding: PaddingValues, modifier: Modifier = Modifier, ink: Color = Ink.Text, date: String? = null, leads: ImageVector? = null, left: @Composable () -> Unit,
+) = Row(
+    Modifier.fillMaxWidth().background(Ink.Surface).then(modifier).padding(padding).semantics(mergeDescendants = true) { heading() },
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -115,12 +117,6 @@ internal fun SectionLine(title: String, modifier: Modifier = Modifier, ink: Colo
     }
     left()
 }
-
-/** What a task of the list is on: a card of its own, which tells it from the one before and the one after. */
-internal val TaskCardShape = RoundedCornerShape(16.dp)
-
-/** Around the card of a task: its box is under the first letter of the section's title. */
-internal fun Modifier.aroundTaskCard() = padding(horizontal = 12.dp, vertical = 3.dp)
 
 /** Where the first line of a row has its middle: half the box to tick, which is as tall as a finger. */
 private val FirstLine = 24.dp
@@ -144,11 +140,11 @@ internal fun PoolRow(
     late: Boolean = false,
     /** What the section it is in says already, which the row doesn't again. */
     under: PoolGroup? = null,
-    /** It is on a card ([TaskCardShape]), which tells it from the others without the line under it. */
-    card: Boolean = false,
+    /** What it is on, which says how it is told from the next one. */
+    on: RowGround = RowGround.Page,
 ) {
     val quiet = Ink.Muted
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open", onClick = onOpen).padding(start = if (card) 0.dp else 6.dp)) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open", onClick = onOpen).padding(start = if (on == RowGround.Card) 0.dp else 6.dp)) {
         TaskBox(task, space, onToggle)
         Column(Modifier.weight(1f)) {
             TitleAndDetails(
@@ -172,7 +168,11 @@ internal fun PoolRow(
                     if (task.who.isNotEmpty() && task.who != ME && under !is PoolGroup.For) Face(task.who, 24.dp)
                 }
             }
-            if (!card) Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.Line))
+            when (on) {
+                RowGround.Page -> Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.Line))
+                RowGround.Panel -> Box(Modifier.fillMaxWidth().padding(end = 10.dp).height(1.dp).background(Ink.Outline.copy(alpha = 0.3f)))
+                RowGround.PanelEnd, RowGround.Card -> Unit
+            }
         }
     }
 }

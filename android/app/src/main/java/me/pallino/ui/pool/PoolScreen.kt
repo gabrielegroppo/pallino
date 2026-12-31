@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -191,20 +193,22 @@ fun PoolScreen(
     // [section] is null for what is found, which can be of any day and from anywhere
     val row: @Composable (PoolUiState, Task, PoolSection?) -> Unit = { s, t, section ->
         s.spaces.firstOrNull { it.id == t.space }?.let { space ->
-            Box(Modifier.aroundTaskCard()) {
+            val region = section?.let { s.regionOf(it) }
+            val on = groundOf(region, last = section?.tasks?.last() == t)
+            Box(Modifier.aroundTask(on, region)) {
                 SwipeRow(SwipeAction.Off, if (t.done) SwipeAction.Off else s.swipeLeft, space.main, onSwipe = { a ->
                     when (a) {
                         SwipeAction.Complete -> toggle(t)
                         SwipeAction.Day, SwipeAction.Deadline -> picking = t to a
                         else -> onAction(PoolAction.Swiped(t.id, a))
                     }
-                }, background = Ink.Card, shape = TaskCardShape) {
+                }, background = on.color(region), shape = on.shape) {
                     PoolRow(
                         t, space, time = if (t.done) "" else whenOf(t, today, hours24, withDay = section?.time != PoolTime.Today && section?.time != PoolTime.Tomorrow),
                         name = s.names[t.id].takeIf { s.tag == null || section == null }, progress = s.progress[t.id], onToggle = { toggle(t) },
                         onOpen = { focusManager.clearFocus(); onAction(PoolAction.Opened(t.id)) },
                         words = if (section == null) s.reading?.finding?.words.orEmpty() else emptyList(),
-                        late = section != null && !t.done && t.firstDay()?.isBefore(today) == true, under = section?.group, card = true,
+                        late = section != null && !t.done && t.firstDay()?.isBefore(today) == true, under = section?.group, on = on,
                     )
                 }
             }
@@ -339,15 +343,27 @@ private fun PoolList(
             if (state.isNew) item("new") { NothingToDo(Modifier.fillParentMaxHeight(0.7f)) }
             else if (state.filters.any && state.sections.isEmpty()) item("clear") { NothingFiltered("No task is like that here.") { onAction(PoolAction.Filtered(TaskFilters())) } }
             else if (state.sections.all { it.isDone }) item("clear") { NothingToDo() }
-            state.sections.forEach { s ->
-                stickyHeader(s.key) { SectionHead(s, state, onAction) }
-                if (state.shows(s)) items(s.tasks, key = { it.id.value }) { row(state, it, s) }
+            state.sections.forEachIndexed { i, s ->
+                stickyHeader(s.key) {
+                    SectionHead(s, state, Modifier.regionTitle(state.regionOf(s), list, s.key, state.sections.getOrNull(i + 1)?.key, folded = !state.shows(s)), onAction)
+                }
+                if (state.shows(s)) itemsIndexed(s.tasks, key = { _, t -> t.id.value }) { at, t ->
+                    Box(Modifier.regionRow(state.regionOf(s), last = at == s.tasks.lastIndex)) { row(state, t, s) }
+                }
             }
         }
         val stops = remember(state.sections, state.showDone, state.showLater, ahead, today) { railStops(state, ahead) }
         PoolRail(list, stops, Modifier.align(Alignment.CenterEnd).padding(bottom = LocalBarRoom.current))
     }
 }
+
+/** The space whose colour [s] has: a project's, when there are others to tell it from. */
+private fun PoolUiState.spaceOf(s: PoolSection): Space? = (s.group as? PoolGroup.Of)?.tag?.let { spaceOf(it) }?.takeIf { spaces.size > 1 }
+
+/** The colour of the title of [s]: red for what is late, a project in the colour of its space. */
+private fun PoolUiState.inkOf(s: PoolSection): Color = if (s.time == PoolTime.Overdue) Ink.Danger else spaceOf(s)?.ink ?: Ink.Text
+
+private fun PoolUiState.regionOf(s: PoolSection): Region? = regionOf(s.time, inkOf(s), spaceOf(s))
 
 /** How many rows are over the first section. */
 private fun headRows(state: PoolUiState): Int =
@@ -412,19 +428,15 @@ internal fun PoolUiState.spaceOf(tag: PoolTag): Space? = tag.spaces.singleOrNull
  * is done folds, and the one of what is later.
  */
 @Composable
-private fun SectionHead(s: PoolSection, state: PoolUiState, onAction: (PoolAction) -> Unit) {
+private fun SectionHead(s: PoolSection, state: PoolUiState, modifier: Modifier, onAction: (PoolAction) -> Unit) {
     val today = LocalToday.current
     val tag = (s.group as? PoolGroup.Of)?.tag
-    val ink = when {
-        s.time == PoolTime.Overdue -> Ink.Danger
-        tag != null -> state.spaceOf(tag)?.takeIf { state.spaces.size > 1 }?.ink ?: Ink.Text
-        else -> Ink.Text
-    }
+    val ink = state.inkOf(s)
     SectionLine(
-        s.label(today),
-        if (s.folds) Modifier.clickable(role = Role.Button) { onAction(if (s.isDone) PoolAction.DoneShown else PoolAction.LaterShown) }.semantics { stateDescription = if (state.shows(s)) "Shown" else "Hidden" }
+        s.label(today), state.regionOf(s).titlePadding,
+        modifier.then(if (s.folds) Modifier.clickable(role = Role.Button) { onAction(if (s.isDone) PoolAction.DoneShown else PoolAction.LaterShown) }.semantics { stateDescription = if (state.shows(s)) "Shown" else "Hidden" }
         else if (tag != null) Modifier.clickable(role = Role.Button, onClickLabel = "Show only its tasks") { onAction(PoolAction.Went(state.place.copy(tag = tag.key))) }
-        else Modifier,
+        else Modifier),
         ink, s.date(today), leads = if (tag != null) AppIcons.ChevronRight else if (!s.folds) null else if (state.shows(s)) AppIcons.ChevronUp else AppIcons.ChevronDown,
     ) { TasksLeft(s.tasks.size, if (ink == Ink.Text) Ink.Muted else ink, done = s.isDone) }
 }

@@ -693,6 +693,11 @@ font di ciascuno, che `Ink`, `UiFamily`, `DisplayFamily` e la tipografia di Mate
 `appTheme` (`pallino`, `typewriter`, `you`, `dracula`), nel database e nel backup; si scrive ancora anche `materialYou`, che
 leggono le versioni di prima dei temi, e chi aveva acceso quell'interruttore si ritrova nel tema Material You.
 
+**Lista delle task**: Profilo → *Appearance* → *Task list*, uno slider con tre posizioni e una piccola lista che le mostra mentre lo si
+muove: **Cards** (ogni task su una scheda), **Sections** (ogni gruppo, come *Today*, su uno sfondo suo) o **Both** (il default: le schede,
+con un bordo intorno a ogni gruppo). Vale anche per la guida; Focus e Timeline restano come sono. Si salva come `taskListLook`
+(`cards`, `sections`, `both`), nel database e nel backup.
+
 **Font delle note**: Profilo → *Appearance* → *Note font*: **Theme's** (il default: quello del tema, Inter o in
 Typewriter iA Writer Quattro), **Inter**, **Atkinson Hyperlegible**,
 **Literata** (serif da lettura), **iA Writer Quattro** o **System** (quello del telefono, com'era prima). Vale per il
@@ -754,7 +759,7 @@ stile Tinder) su quello che resta di oggi.
 Android, senza permessi; si salva quadrata e piccola sul telefono, non va nei backup; dal cerchio la si cambia o
 toglie), nome e cognome (toccandoli si apre la pagina **Profilo**, dove si cambiano e si salvano con *Save*), numeri di
 task e note, **Reminders**, **Appearance**
-(tema, chiaro o scuro, font delle note), i quick toggles di Add, **Pallino Cloud**, **Labs** (la provetta accanto al titolo della sezione: Space
+(tema, chiaro o scuro, lista delle task, font delle note), i quick toggles di Add, **Pallino Cloud**, **Labs** (la provetta accanto al titolo della sezione: Space
 dots), e in fondo la versione installata
 ("X.Y.Z+build.N", per esempio "0.15.0+build.130").
 

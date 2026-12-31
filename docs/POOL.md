@@ -32,8 +32,12 @@ lista o in Timeline, e le note) sulla stessa barra in basso. Viene dai punti 1, 
   *Yours*, e tenendola premuta si rinomina o si elimina (con Undo). Fuori dal foglio non c'è altro che il tondo, pieno
   finché un filtro è acceso. Al riavvio si riparte senza filtri accesi; quelli tenuti restano, anche nei backup. Una task
   appena scritta che i filtri nascondono lo dice.
-- **Ogni task è su una scheda** dagli angoli tondi, con uno sfondo appena accennato (`Ink.Card`, tra la pagina e i chip del
-  tema): si distingue dalle altre senza linee in mezzo. Anche quelle trovate con la lente.
+- **Task e gruppi si distinguono a colpo d'occhio**, in uno di tre modi (`TaskListLook`), che si scelgono con uno slider dal Profilo, tutti
+  nei colori del tema. *Cards*: ogni task è su una scheda dagli angoli tondi, con uno sfondo appena accennato (`Ink.Card`, tra la
+  pagina e i chip). *Sections*: ogni gruppo è su un riquadro con uno sfondo suo (`panelOf`), rosso chiaro per *Overdue*, più marcato per
+  *Today* che per *Tomorrow*, e meno per il resto; un progetto ha il colore del suo spazio. *Both* (il default): le schede, con un bordo
+  sottile intorno a ogni gruppo, che ha un po' di rosso per *Overdue* e il colore dello spazio per un progetto. Il titolo resta in
+  alto mentre le sue task scorrono, e il riquadro o il bordo si chiude sotto di lui quando arriva il prossimo (`PoolRegion.kt`).
 - Ogni riga ha la casella nella forma e nel colore del suo spazio. Lo swipe su una task è spento, perché il dito
   verso sinistra porta alle note; si riaccende dal Profilo, e allora alle note si va da fuori dalle righe. Se la lista è lunga,
   mentre scorre compare a destra una pillola: trascinandola si va dall'inizio alla fine, e da ferma non c'è niente.

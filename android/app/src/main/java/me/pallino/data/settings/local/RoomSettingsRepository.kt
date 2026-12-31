@@ -36,7 +36,7 @@ class RoomSettingsRepository(private val data: RoomStore) : SettingsRepository {
 
     private fun DataEditor.current() = AppSettings(
         aiMode = aiMode, cloudAi = cloudAi,
-        firstName = firstName, lastName = lastName, theme = theme, appTheme = appTheme, noteFont = noteFont,
+        firstName = firstName, lastName = lastName, theme = theme, appTheme = appTheme, noteFont = noteFont, taskListLook = taskListLook,
         swipeLeft = swipeLeft, reminderLead = reminderLead, summaryAt = summaryAt,
         eveningAt = eveningAt, speechLanguage = speechLanguage, dayParts = dayParts,
         autoBackup = autoBackup, timelineCalendars = timelineCalendars, othersTasks = othersTasks, currentSpace = space,
@@ -60,6 +60,7 @@ class RoomSettingsRepository(private val data: RoomStore) : SettingsRepository {
         if (after.theme != before.theme) theme = after.theme
         if (after.appTheme != before.appTheme) appTheme = after.appTheme
         if (after.noteFont != before.noteFont) noteFont = after.noteFont
+        if (after.taskListLook != before.taskListLook) taskListLook = after.taskListLook
         if (after.swipeLeft != before.swipeLeft) swipeLeft = after.swipeLeft
         if (after.reminderLead != before.reminderLead) reminderLead = after.reminderLead
         if (after.summaryAt != before.summaryAt) summaryAt = after.summaryAt

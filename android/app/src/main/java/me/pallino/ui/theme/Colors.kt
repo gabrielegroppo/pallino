@@ -12,6 +12,7 @@ import me.pallino.data.Space
 import me.pallino.data.ThemeMode
 import me.pallino.data.settings.AppTheme
 import me.pallino.data.settings.NoteFont
+import me.pallino.data.settings.TaskListLook
 
 /** The dark theme's page, which the spaces' dark tones are mixed with (declared before [Palettes], which uses it). */
 private val DarkSurface = Color(0xFF16120F)
@@ -72,6 +73,8 @@ object Appearance {
     var wallpaper by mutableStateOf<WallpaperColours?>(null)
     /** The typeface of notes ([NoteFamily]). */
     var noteFont by mutableStateOf(NoteFont.Default)
+    /** How the list of every task tells one from the next. */
+    var taskList by mutableStateOf(TaskListLook.Default)
 
     /** What the phone has now: an activity reads it as it is made, since a change of either makes it again. */
     fun readPhone(context: Context) {

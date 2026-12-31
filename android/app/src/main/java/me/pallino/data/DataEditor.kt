@@ -7,6 +7,7 @@ import me.pallino.data.ai.AiStep
 import me.pallino.data.projects.MAX_PROJECTS
 import me.pallino.data.settings.SavedTaskFilters
 import me.pallino.data.settings.TaskGrouping
+import me.pallino.data.settings.TaskListLook
 import me.pallino.data.spaces.MAX_PEOPLE
 import me.pallino.data.ai.AiMode
 import me.pallino.data.ai.CloudAi
@@ -331,6 +332,16 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
             persistence?.setSetting("noteFont", v.key)
         }
 
+    private var taskListLookState = TaskListLook.Default
+
+    /** How the list of every task tells one from the next; the UI applies it. */
+    var taskListLook: TaskListLook
+        get() = taskListLookState
+        set(v) {
+            taskListLookState = v
+            persistence?.setSetting("taskListLook", v.key)
+        }
+
     /** Light, dark or as the phone (the default); the UI applies it. */
     var theme: ThemeMode
         get() = themeState
@@ -489,6 +500,7 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
         othersTasksState = get("othersTasks") == "true"
         appThemeState = AppTheme.read(get("appTheme"), materialYou = get("materialYou") == "true")
         noteFontState = NoteFont.read(get("noteFont"))
+        taskListLookState = TaskListLook.read(get("taskListLook"))
         reminderLeadState = get("reminderLead").let { if (it == "off") null else it?.toIntOrNull() ?: 0 }
         summaryAtState = get("summary")?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
         eveningAtState = get("evening")?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
@@ -538,6 +550,7 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
         put("appTheme", appThemeState.key)
         put("materialYou", (appThemeState == AppTheme.MaterialYou).toString())
         put("noteFont", noteFontState.key)
+        put("taskListLook", taskListLookState.key)
         put("reminderLead", reminderLeadState?.toString() ?: "off")
         put("summary", summaryAtState?.toString() ?: "off")
         put("evening", eveningAtState?.toString() ?: "off")

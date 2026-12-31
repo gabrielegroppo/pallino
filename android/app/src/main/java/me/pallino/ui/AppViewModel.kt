@@ -15,6 +15,7 @@ import me.pallino.data.ThemeMode
 import me.pallino.data.notes.NoteRepository
 import me.pallino.data.settings.NoteFont
 import me.pallino.data.settings.SettingsRepository
+import me.pallino.data.settings.TaskListLook
 import me.pallino.data.spaces.SyncSpacesResult
 import me.pallino.data.tasks.TaskRepository
 import me.pallino.data.time.TodayRepository
@@ -43,6 +44,7 @@ data class AppUiState(
     val theme: ThemeMode = ThemeMode.System,
     val appTheme: AppTheme = AppTheme.Default,
     val noteFont: NoteFont = NoteFont.Default,
+    val taskListLook: TaskListLook = TaskListLook.Default,
     /** A reminder or a summary is still to come: the app needs notifications. */
     val needsNotifications: Boolean = false,
 )
@@ -64,7 +66,7 @@ class AppViewModel(
         combine(tasks.observeTasks(), settings.observeSettings(), today.observeToday()) { t, s, day ->
             val now = LocalDateTime.now(clock)
             AppUiState(
-                isLoading = false, hasUser = s.hasUser, theme = s.theme, appTheme = s.appTheme, noteFont = s.noteFont,
+                isLoading = false, hasUser = s.hasUser, theme = s.theme, appTheme = s.appTheme, noteFont = s.noteFont, taskListLook = s.taskListLook,
                 needsNotifications = s.hasUser && alarms(t, day, s.reminderLead, s.summaryAt, s.eveningAt).any { it.at.isAfter(now) },
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUiState())
