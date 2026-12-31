@@ -6,7 +6,10 @@
 	import { isoDate, isoTime, parseIsoTime } from '$lib/logic/time';
 	import ConfirmDialog from '$lib/ui/components/ConfirmDialog.svelte';
 	import Icon from '$lib/ui/components/Icon.svelte';
+	import ContextMenu, { type ContextMenuState } from '$lib/ui/components/ContextMenu.svelte';
 	import Page from '$lib/ui/shell/Page.svelte';
+	import Face from '$lib/ui/you/Face.svelte';
+	import { profilePhoto } from '$lib/ui/you/profilePhoto.svelte';
 	import { shell } from '$lib/ui/context';
 	import { download, withoutPictures } from '$lib/ui/download';
 	import { importNoteFiles, NOTE_FILES } from '$lib/ui/notes/importNotes';
@@ -74,6 +77,23 @@
 		});
 	}
 
+	let photoInput = $state<HTMLInputElement>();
+	let photoMenu = $state.raw<ContextMenuState | null>(null);
+	/** The circle: with no photo it picks one, else there is what to do with it. */
+	function onPhoto(e: MouseEvent & { currentTarget: HTMLElement }) {
+		if (!profilePhoto.url) return photoInput?.click();
+		const r = e.currentTarget.getBoundingClientRect();
+		photoMenu = {
+			x: r.left,
+			y: r.bottom + 6,
+			label: 'Photo',
+			items: [
+				{ label: 'Change photo', icon: 'image', onclick: () => photoInput?.click() },
+				{ label: 'Remove photo', icon: 'trash', onclick: () => profilePhoto.remove() }
+			]
+		};
+	}
+
 	// read once asked for: few open them
 	let autoBackupsShown = $state(false);
 
@@ -90,11 +110,27 @@
 	<div class="sections">
 		<section>
 			<h2>You</h2>
+			<div class="me">
+			<button class="photo" type="button" aria-label={profilePhoto.url ? 'Change or remove the photo' : 'Add a photo'} title={profilePhoto.url ? 'Change or remove the photo' : 'Add a photo'} onclick={onPhoto}>
+				<Face />
+			</button>
+			<input
+				bind:this={photoInput}
+				type="file"
+				accept="image/*"
+				hidden
+				onchange={async (e) => {
+					const f = e.currentTarget.files?.[0];
+					e.currentTarget.value = '';
+					if (f && !(await profilePhoto.choose(f))) toast('Couldn’t read that picture');
+				}}
+			/>
 			<form class="name-form" onsubmit={saveName}>
 				<label>First name<input autocomplete="given-name" required maxlength={signedIn ? 100 : undefined} bind:value={firstName} /></label>
 				<label>Last name<input autocomplete="family-name" required={signedIn} maxlength={signedIn ? 100 : undefined} bind:value={lastName} /></label>
 				<button class="secondary" type="submit" disabled={!canSaveName}><Icon name="check" size={18} />Save name</button>
 			</form>
+			</div>
 			{#if nameError}<p class="help error" role="alert">{nameError}</p>{/if}
 		</section>
 
@@ -347,6 +383,8 @@
 	</div>
 </Page>
 
+<ContextMenu menu={photoMenu} onclose={() => (photoMenu = null)} />
+
 {#if autoBackupsShown}
 	{#await import('./AutoBackupsDialog.svelte') then { default: AutoBackupsDialog }}
 		<AutoBackupsDialog
@@ -451,6 +489,29 @@
 	input:not(.toggle):focus,
 	select:focus {
 		border-color: var(--muted);
+	}
+	.me {
+		display: flex;
+		align-items: flex-end;
+		gap: 18px;
+	}
+	.me form {
+		flex: 1;
+		min-width: 0;
+	}
+	.photo {
+		width: 56px;
+		height: 56px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--accent);
+		color: var(--on-accent);
+		font-size: 22px;
+		font-weight: 700;
+		display: grid;
+		place-items: center;
+		flex: none;
 	}
 	.name-form,
 	.row3 {
@@ -655,6 +716,13 @@
 		.row3,
 		.name-form {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		/* beside the first name, under what it is called */
+		.me {
+			align-items: flex-start;
+		}
+		.photo {
+			margin-top: 20px;
 		}
 	}
 </style>

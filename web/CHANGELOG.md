@@ -14,6 +14,7 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
   due. I backup `.json` di prima si importano come sempre.
 - **Backup automatici**: uno al giorno mentre usi Pallino, gli ultimi 7, in questo browser e senza immagini. In *Profile*,
   *Automatic backups…* ne rimette uno; l’interruttore accanto li spegne.
+- **Foto profilo**: in *Profile* tocca il cerchio con le iniziali per sceglierla, cambiarla o toglierla. Resta in questo browser.
 - **Due spazi con lo stesso nome**, fatti su due dispositivi, si possono unire: Pallino mostra che cosa si sposta e chiede. Se lo
   spazio che resta è condiviso, dice chi vedrebbe quelle cose.
 

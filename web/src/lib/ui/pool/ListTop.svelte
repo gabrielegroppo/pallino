@@ -9,6 +9,7 @@
 	import PageHead from '$lib/ui/shell/PageHead.svelte';
 	import PathHeader from '$lib/ui/shell/PathHeader.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
+	import Face from '$lib/ui/you/Face.svelte';
 
 	/**
 	 * What is over a list: where one is, with the search, the [views] and Add; then the [chips] the list follows, with its
@@ -37,7 +38,7 @@
 		<PageHead name={section === 'notes' ? 'Notes' : 'Tasks'} {space} {said}>
 			{#snippet end()}
 				{#if section === 'tasks'}
-					<a class="you" href="/you" data-cloud={vm.link} aria-label={`You: numbers, spaces and settings${vm.cloud ? ` · ${vm.cloud}` : ''}`}>{vm.initials}</a>
+					<a class="you" href="/you" data-cloud={vm.link} aria-label={`You: numbers, spaces and settings${vm.cloud ? ` · ${vm.cloud}` : ''}`}><Face /></a>
 				{/if}
 			{/snippet}
 		</PageHead>

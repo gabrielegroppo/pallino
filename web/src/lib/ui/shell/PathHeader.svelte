@@ -13,6 +13,7 @@
 	import { shell } from '$lib/ui/context';
 	import { phone } from '$lib/ui/phone.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
+	import Face from '$lib/ui/you/Face.svelte';
 
 	/**
 	 * Where one is, as a path of plain links ("~ / tasks / University / #Thesis"), with what there is in a few words. At the
@@ -41,7 +42,7 @@
 		{#if said}<p>{said}</p>{/if}
 	</div>
 	{@render actions?.()}
-	{#if phone.current}<a class="you" href="/you" data-cloud={vm.link} aria-label={`You: numbers, spaces and settings${vm.cloud ? ` · ${vm.cloud}` : ''}`}>{vm.initials}</a>{/if}
+	{#if phone.current}<a class="you" href="/you" data-cloud={vm.link} aria-label={`You: numbers, spaces and settings${vm.cloud ? ` · ${vm.cloud}` : ''}`}><Face /></a>{/if}
 </header>
 
 <style>

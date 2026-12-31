@@ -7,6 +7,7 @@
 	import { placeHref, type Section } from '$lib/ui/navigation';
 	import SpaceIcon from '$lib/ui/spaces/SpaceIcon.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
+	import Face from '$lib/ui/you/Face.svelte';
 
 	/**
 	 * Beside the page on a wide window: the two places, the spaces with what is in each, the projects of the one chosen, and
@@ -74,7 +75,7 @@
 	</div>
 
 	<a class="you" href="/you" aria-current={page.url.pathname === '/you' ? 'page' : undefined} title={folded ? youAre : undefined} aria-label={folded ? youAre : undefined}>
-		<span class="face" data-cloud={vm.link} aria-hidden="true">{vm.initials}</span>
+		<span class="face" data-cloud={vm.link} aria-hidden="true"><Face /></span>
 		<span class="who"><span class="name">{said}</span>{#if vm.cloud}<small>{vm.cloud}</small>{/if}</span>
 	</a>
 </nav>

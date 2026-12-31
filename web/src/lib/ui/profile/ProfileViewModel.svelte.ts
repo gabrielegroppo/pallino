@@ -3,6 +3,7 @@ import { forgetLocks } from '$lib/ui/notes/noteLocks';
 import type { AppContainer } from '$lib/app/AppContainer';
 import { DEFAULT_SETTINGS, type AppSettings } from '$lib/data/settings/AppSettings';
 import { pictureBytes } from '$lib/ui/notes/pictures';
+import { profilePhoto } from '$lib/ui/you/profilePhoto.svelte';
 import type { AutoBackupRepository } from '$lib/data/transfer/AutoBackups';
 import type { SavedFile } from '$lib/data/transfer/NoteBundle';
 import type { ImportSummary } from '$lib/data/transfer/TransferRepository';
@@ -122,6 +123,7 @@ export class ProfileViewModel {
 		// where its notes were left, and how they were shown, go with them
 		forgetPlaces();
 		forgetLocks();
+		profilePhoto.remove();
 		await this.app.transfer.eraseAll();
 		await this.app.attachments.forgetAll();
 	}
