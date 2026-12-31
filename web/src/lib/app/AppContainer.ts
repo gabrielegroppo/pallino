@@ -17,7 +17,9 @@ import type { TaskConflictRepository } from '$lib/data/tasks/TaskConflict';
 import { SqliteTaskRepository } from '$lib/data/tasks/local/SqliteTaskRepository';
 import { SyncedTaskConflicts } from '$lib/data/tasks/local/SyncedTaskConflicts';
 import { dayClock, systemClock, type Clock } from '$lib/data/time/Clock';
+import type { AutoBackupRepository } from '$lib/data/transfer/AutoBackups';
 import type { TransferRepository } from '$lib/data/transfer/TransferRepository';
+import { BrowserAutoBackups } from '$lib/data/transfer/local/BrowserAutoBackups';
 import { SqliteTransferRepository } from '$lib/data/transfer/local/SqliteTransferRepository';
 import type { TrashRepository } from '$lib/data/trash/TrashRepository';
 import { SqliteTrashRepository } from '$lib/data/trash/local/SqliteTrashRepository';
@@ -25,6 +27,7 @@ import { newSpaceId } from '$lib/data/ids';
 import type { OpenResult } from '$lib/data/local/protocol';
 import { parseIsoDate } from '$lib/logic/time';
 import { cloudContainer, type CloudContainer } from './CloudContainer';
+import { keepDailyBackup } from './dailyBackup';
 
 /**
  * One instance of each repository, the clock and the database, wired once (PallinoApp/AppContainer on Android).
@@ -43,6 +46,8 @@ export interface AppContainer {
 	settings: SettingsRepository;
 	trash: TrashRepository;
 	transfer: TransferRepository;
+	/** The full backups this browser makes by itself, one a day. */
+	autoBackups: AutoBackupRepository;
 	/** The pictures added to the notes in this browser. */
 	attachments: AttachmentRepository;
 	/** Pallino Cloud: the account, the sync, sharing, the versions of notes. */
@@ -105,6 +110,10 @@ export function app(): AppContainer {
 	notes.tasks = tasks;
 	forgetRemoved();
 	const cloud = cloudContainer(db, settings);
+	const transfer = new SqliteTransferRepository(store, notes, projects, attachments);
+	const autoBackups = new BrowserAutoBackups(store, transfer);
+	// in a window that can't keep data there is nothing to keep a copy of
+	void ready.then((info) => info.storage !== 'memory' && keepDailyBackup(db, autoBackups)).catch(() => {});
 	container = {
 		db,
 		clock,
@@ -116,7 +125,8 @@ export function app(): AppContainer {
 		projects,
 		settings,
 		trash,
-		transfer: new SqliteTransferRepository(store, notes, projects, attachments),
+		transfer,
+		autoBackups,
 		attachments,
 		cloud,
 		ready

@@ -3,9 +3,11 @@ import { forgetLocks } from '$lib/ui/notes/noteLocks';
 import type { AppContainer } from '$lib/app/AppContainer';
 import { DEFAULT_SETTINGS, type AppSettings } from '$lib/data/settings/AppSettings';
 import { pictureBytes } from '$lib/ui/notes/pictures';
+import type { AutoBackupRepository } from '$lib/data/transfer/AutoBackups';
+import type { SavedFile } from '$lib/data/transfer/NoteBundle';
 import type { ImportSummary } from '$lib/data/transfer/TransferRepository';
 import type { Space } from '$lib/data/spaces/Space';
-import { isoDate } from '$lib/logic/time';
+import { isoDate, type LocalDate } from '$lib/logic/time';
 import type { NoteFormat } from '$lib/data/transfer/NoteFiles';
 
 export interface StorageInfo {
@@ -65,13 +67,30 @@ export class ProfileViewModel {
 		return this.app.settings.update(change);
 	}
 
-	async backup(): Promise<{ name: string; text: string }> {
-		return { name: `pallino-backup-${isoDate(this.app.clock.today())}.json`, text: await this.app.transfer.exportBackup() };
+	/** Everything, with the pictures: those not here are asked of the account. */
+	backup(): Promise<SavedFile> {
+		return this.app.transfer.backupFile((space, file) => pictureBytes(this.app, space, file));
 	}
 
-	/** A backup added to what is here, as the phone's Import. */
-	restore(text: string): Promise<ImportSummary> {
-		return this.app.transfer.importBackup(text);
+	/** The backup in [file] added to what is here, as the phone's Import. */
+	async importBackup(file: File): Promise<ImportSummary> {
+		return this.app.transfer.importBackup(new Uint8Array(await file.arrayBuffer()));
+	}
+
+	get autoBackups(): AutoBackupRepository {
+		return this.app.autoBackups;
+	}
+
+	get today(): LocalDate {
+		return this.app.clock.today();
+	}
+
+	/** Everything here replaced with the automatic backup of [day]; false when it isn't there any more. */
+	async restoreAutoBackup(day: LocalDate): Promise<boolean> {
+		if (!(await this.app.autoBackups.restore(day))) return false;
+		// signed in, the account's comes again and joins it
+		void this.app.cloud.syncNow();
+		return true;
 	}
 
 	async loadDemo(): Promise<ImportSummary> {

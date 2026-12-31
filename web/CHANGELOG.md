@@ -10,6 +10,10 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 - **Sul telefono** il titolo della sezione che stai guardando (*Today*, *Tomorrow*, un progetto) resta in alto mentre scorri la lista.
 - Sul telefono le task fra più di un mese stanno insieme sotto *Later*, in fondo alla lista e chiuso finché non lo tocchi. Si apre da solo se ne aggiungi una lì.
 - Sul telefono un foglio si chiude tirandolo giù dalla maniglia, o toccandola.
+- **Il backup ha anche le immagini delle note**: se ce ne sono è uno `.zip`, lo stesso file di Android, e si importa da tutti e
+  due. I backup `.json` di prima si importano come sempre.
+- **Backup automatici**: uno al giorno mentre usi Pallino, gli ultimi 7, in questo browser e senza immagini. In *Profile*,
+  *Automatic backups…* ne rimette uno; l’interruttore accanto li spegne.
 - **Due spazi con lo stesso nome**, fatti su due dispositivi, si possono unire: Pallino mostra che cosa si sposta e chiede. Se lo
   spazio che resta è condiviso, dice chi vedrebbe quelle cose.
 

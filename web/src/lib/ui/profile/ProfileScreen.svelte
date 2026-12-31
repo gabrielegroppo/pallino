@@ -3,7 +3,7 @@
 	import type { SpaceId } from '$lib/data/ids';
 	import { DAY_PART_ORDER, NOTE_FONTS, type AppTheme, type DayPart, type ThemeMode } from '$lib/data/settings/AppSettings';
 	import { NOTE_FONT_LOOKS, THEME_LOOKS, offeredThemes } from '$lib/ui/theme/themes';
-	import { isoTime, parseIsoTime } from '$lib/logic/time';
+	import { isoDate, isoTime, parseIsoTime } from '$lib/logic/time';
 	import ConfirmDialog from '$lib/ui/components/ConfirmDialog.svelte';
 	import Icon from '$lib/ui/components/Icon.svelte';
 	import Page from '$lib/ui/shell/Page.svelte';
@@ -14,6 +14,7 @@
 	import { phone } from '$lib/ui/phone.svelte';
 	import { ProfileViewModel } from './ProfileViewModel.svelte';
 	import CloudSection from '$lib/ui/cloud/CloudSection.svelte';
+	import { holds } from './autoBackupWords';
 
 	const { app, toast, vm: shellVm } = shell();
 	const vm = new ProfileViewModel(app);
@@ -35,7 +36,7 @@
 	let confirm = $state<null | { title: string; message: string; label: string; action: () => void }>(null);
 	let backupInput = $state<HTMLInputElement>();
 	let notesInput = $state<HTMLInputElement>();
-	let notesSpace = $state<SpaceId | ''>('');
+	let notesSpace = $derived<SpaceId | ''>(vm.uiState.spaces[0]?.id ?? '');
 	let busy = $state(false);
 
 	const DAY_PART_LABEL: Record<DayPart, string> = { Morning: 'Morning', Afternoon: 'Afternoon', Evening: 'Evening' };
@@ -72,6 +73,9 @@
 			return signedIn ? 'Name saved in this browser' : 'Name saved';
 		});
 	}
+
+	// read once asked for: few open them
+	let autoBackupsShown = $state(false);
 
 	async function toggleReminders(on: boolean) {
 		if (on && !(await askNotificationPermission())) {
@@ -204,8 +208,8 @@
 					onclick={() =>
 						run('Backup', async () => {
 							const b = await vm.backup();
-							download(b.name, b.text, 'application/json');
-							return 'Backup saved';
+							download(b.name, b.data, b.name.endsWith('.zip') ? 'application/zip' : 'application/json');
+							return b.missing > 0 ? `Backup saved, ${withoutPictures(b.missing)}` : 'Backup saved';
 						})}><Icon name="download" size={18} />Save a backup</button
 				>
 				<button class="secondary" disabled={busy} onclick={() => backupInput?.click()}><Icon name="upload" size={18} />Import a backup…</button>
@@ -230,19 +234,28 @@
 				</span>
 			</div>
 			<p class="help">
-				A backup is the same file the phone writes (Profile → Backup there): it moves everything between the two. Notes import from .md,
-				.pallino and .zip files.
+				A backup is the same file the phone writes (Profile → Backup there), with the pictures of the notes: it moves everything between the
+				two. Notes import from .md, .pallino and .zip files.
 			</p>
+			<label class="switch">
+				Automatic backup
+				<input class="toggle" type="checkbox" checked={s.settings.autoBackup} onchange={(e) => vm.update((x) => ({ ...x, autoBackup: e.currentTarget.checked }))} />
+			</label>
+			<p class="help">
+				Once a day, as you use Pallino: everything but the pictures, kept in this browser, the last 7. For a mistake: for a copy elsewhere, save a backup.
+			</p>
+			<div class="buttons">
+				<button class="secondary" disabled={busy} onclick={() => (autoBackupsShown = true)}><Icon name="history" size={18} />Automatic backups…</button>
+			</div>
 			<input
 				bind:this={backupInput}
 				type="file"
-				accept=".json,application/json"
+				accept=".json,.zip,application/json,application/zip"
 				hidden
-				onchange={async (e) => {
+				onchange={(e) => {
 					const f = e.currentTarget.files?.[0];
 					e.currentTarget.value = '';
 					if (!f) return;
-					const text = await f.text();
 					confirm = {
 						title: 'Import this backup?',
 						message:
@@ -250,8 +263,8 @@
 							(signedIn ? ' Signed in, what it adds goes to your Pallino Cloud account too.' : ''),
 						label: 'Import',
 						action: () =>
-							run('Restore', async () => {
-								const r = await vm.restore(text);
+							run('Import', async () => {
+								const r = await vm.importBackup(f);
 								return `Added ${r.tasks} tasks and ${r.notes} notes`;
 							})
 					};
@@ -266,7 +279,7 @@
 				onchange={async (e) => {
 					const list = [...(e.currentTarget.files ?? [])];
 					e.currentTarget.value = '';
-					const space = (notesSpace || s.spaces[0]?.id) as SpaceId;
+					const space = notesSpace;
 					if (list.length === 0 || !space) return;
 					await run('Import', async () => {
 						return `Imported ${await importNoteFiles(app, list, space)}`;
@@ -333,6 +346,28 @@
 		{/if}
 	</div>
 </Page>
+
+{#if autoBackupsShown}
+	{#await import('./AutoBackupsDialog.svelte') then { default: AutoBackupsDialog }}
+		<AutoBackupsDialog
+			open
+			backups={vm.autoBackups}
+			today={vm.today}
+			onclose={() => (autoBackupsShown = false)}
+			onrestore={(b) => {
+				autoBackupsShown = false;
+				confirm = {
+					title: 'Restore this backup?',
+					message:
+						`${holds(b)} from ${isoDate(b.day)}, with their spaces and projects. What is in this browser now is replaced, preferences too.` +
+						(signedIn ? ' Then it joins your Pallino Cloud account again: what is there comes back, and wins where both have it.' : ''),
+					label: 'Restore',
+					action: () => run('Restore', async () => ((await vm.restoreAutoBackup(b.day)) ? 'Backup restored' : 'That backup isn’t here any more'))
+				};
+			}}
+		/>
+	{/await}
+{/if}
 
 {#if confirm}
 	<ConfirmDialog
