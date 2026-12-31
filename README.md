@@ -121,7 +121,7 @@ The [user docs](https://pallino.me/docs) are in English and Italian, the project
 - **Using it**: [every feature, screen by screen](docs/FEATURES.md) · [what you can write in notes](docs/MARKDOWN.md)
 - **Building it**: [repository, branches, releases and CI](docs/DEVELOPMENT.md) · [Android architecture](docs/MVVM.md) ·
   [server architecture](cloud/docs/architecture.md) · [web](web/docs/WEB.md)
-- **Talking to it**: [API](cloud/docs/API.md) · [sync](docs/SYNC.md)
+- **Talking to it**: [API](cloud/docs/API.md) · [sync](docs/SYNC.md) · [from another Android app](docs/OTHER-APPS.md)
 - **What changed**: [app](android/CHANGELOG.md) · [server](cloud/CHANGELOG.md) · [web](web/CHANGELOG.md)
 - **What's next**: [app](docs/BACKLOG.md) · [server](cloud/docs/BACKLOG.md)
 

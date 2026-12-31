@@ -24,7 +24,7 @@ import (
 //  5. cloudError for a refusal, logging what isDomainError does not know; otherwise the DTO.
 func (a *API) agentRoutes(mux *http.ServeMux) {
 	for pattern, handler := range a.agentHandlers() {
-		mux.HandleFunc(pattern, a.limited(a.apiLimiter, false, handler))
+		mux.HandleFunc(pattern, a.limitedByKey(handler))
 	}
 }
 

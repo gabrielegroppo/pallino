@@ -113,10 +113,11 @@ internal class CloudContentSyncRepository(private val session: CloudSession, pri
         return out
     }
 
-    /** [n] as it goes, declaring at most [noteBlobs] of its pictures (the account's limit). */
-    private fun writeOf(n: PendingNote, noteBlobs: Int) = NoteWrite(n.id, n.spaceId!!, n.projectId, n.updatedAt, n.baseRevision,
+    /** [n] as it goes, declaring at most as many of its pictures as the account takes. */
+    private fun writeOf(n: PendingNote, abilities: ServerCapabilities) = NoteWrite(n.id, n.spaceId!!, n.projectId, n.updatedAt, n.baseRevision,
         NoteDataCodec.write(n.header!!, n.raw?.let { runCatching { Json.parseToJsonElement(it) as JsonObject }.getOrNull() }),
-        if (n.withText) NoteText(n.title, n.body, n.textUpdatedAt, n.textBaseRevision, n.blobs.take(noteBlobs)) else null)
+        if (n.withText) NoteText(n.title, n.body, n.textUpdatedAt, n.textBaseRevision, n.blobs.take(abilities.limits.noteBlobs), abilities.ifUnchanged && n.textKnown) else null,
+        abilities.ifUnchanged && n.headerKnown)
 
     override suspend fun sync(): SyncSpacesResult = lock.withLock {
         val who = session.account.value as? CloudAccount.SignedIn ?: return@withLock SyncSpacesResult.NotSignedIn
@@ -199,10 +200,12 @@ internal class CloudContentSyncRepository(private val session: CloudSession, pri
                     ProjectWrite(p.remoteId, ids[project.space]!!, project.name, p.updatedAt, p.baseRevision, icon)
                 } },
                 deleted = pending.filter { it.deletedAt != null }.map { ProjectRemoval(it.remoteId, it.deletedAt!!, it.baseRevision) },
-                notes = notes.filter { it.deletedAt == null }.map { writeOf(it, abilities.limits.noteBlobs) },
+                notes = notes.filter { it.deletedAt == null }.map { writeOf(it, abilities) },
                 deletedNotes = notes.filter { it.deletedAt != null }.map { NoteRemoval(it.id, it.deletedAt!!, it.baseRevision) },
-                tasks = tasks.filter { it.deletedAt == null }.map { TaskWrite(it.id, it.spaceId!!, it.projectId, it.noteId, it.parentId, it.updatedAt, it.baseRevision, it.data!!) },
-                deletedTasks = tasks.filter { it.deletedAt != null }.map { TaskRemoval(it.id, it.deletedAt!!, it.baseRevision) },
+                tasks = tasks.filter { it.deletedAt == null }.map {
+                    TaskWrite(it.id, it.spaceId!!, it.projectId, it.noteId, it.parentId, it.updatedAt, it.baseRevision, it.data!!, abilities.ifUnchanged && it.known)
+                },
+                deletedTasks = tasks.filter { it.deletedAt != null }.map { TaskRemoval(it.id, it.deletedAt!!, it.baseRevision, abilities.ifUnchanged && it.known) },
                 // protocol 2 answers with every space whatever is sent: only what changed here goes
                 spaces = if (protocol >= 2) local.spaces.filter { it.pending } else local.spaces, deletedSpaces = deleted)
             when (val result = session.authorized { server, token -> api.sync(server, token, request) }) {

@@ -45,6 +45,8 @@ type Deletion struct {
 	ID           string
 	DeletedAt    time.Time
 	BaseRevision int64
+	// IfUnchanged: see TaskState. Only for notes and tasks.
+	IfUnchanged bool
 }
 
 // ContentDeletion is a deletion as the server holds it: the tombstone of a record in the space it was last in, or
@@ -61,6 +63,10 @@ type ContentDeletion struct {
 const (
 	// OutcomeSettled: accepted, or it lost to a later state. Either way the outcome carries the record as it is.
 	OutcomeSettled = "settled"
+	// OutcomeConflict (notes, tasks): the write asked for the record to be as it left it (IfUnchanged), and it is not:
+	// somebody else changed or deleted it. The write is not saved, and the outcome carries the record, or its deletion.
+	// Of a note, the part that was not held (header or text) is saved.
+	OutcomeConflict = "conflict"
 	// OutcomeInvalid: the record is unusable on its own; Reason names the field. Nothing was saved.
 	OutcomeInvalid = "invalid"
 	// OutcomeInvalidSpace: the caller is not a member of the record's space, or it does not exist.

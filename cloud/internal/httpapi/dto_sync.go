@@ -49,14 +49,19 @@ type roundRequest struct {
 	Deleted       []deletionInput `json:"deleted"`
 }
 
-// noteInput is a client's copy of a note. updated_at and base_revision are those of its header (space, project,
-// data); text is absent when the text did not change on this client.
+// noteInput is a client's copy of a note. updated_at, base_revision and if_unchanged are those of its header (space,
+// project, data); text is absent when the text did not change on this client.
+//
+// if_unchanged, here and below: save this only on the state it was made from, base_revision; if somebody else wrote
+// since, the outcome is "conflict" and time decides nothing. A client sends it only to a server that announces
+// sync.if_unchanged: an earlier one refuses a field it does not know.
 type noteInput struct {
 	ID           string          `json:"id"`
 	SpaceID      string          `json:"space_id"`
 	ProjectID    *string         `json:"project_id"`
 	UpdatedAt    time.Time       `json:"updated_at"`
 	BaseRevision int64           `json:"base_revision"`
+	IfUnchanged  bool            `json:"if_unchanged"`
 	Data         json.RawMessage `json:"data"`
 	Text         *noteTextInput  `json:"text"`
 }
@@ -68,6 +73,7 @@ type noteTextInput struct {
 	Body         string       `json:"body"`
 	UpdatedAt    time.Time    `json:"updated_at"`
 	BaseRevision int64        `json:"base_revision"`
+	IfUnchanged  bool         `json:"if_unchanged"`
 	Blobs        []blobRefDTO `json:"blobs"`
 }
 
@@ -88,16 +94,18 @@ type taskInput struct {
 	ParentID     *string         `json:"parent_id"`
 	UpdatedAt    time.Time       `json:"updated_at"`
 	BaseRevision int64           `json:"base_revision"`
+	IfUnchanged  bool            `json:"if_unchanged"`
 	Data         json.RawMessage `json:"data"`
 }
 
 // deletionInput is a deletion made on the client. kind is "project", "note" or "task"; absent, it is "project",
-// as before notes and tasks.
+// as before notes and tasks. if_unchanged is for notes and tasks only.
 type deletionInput struct {
 	Kind         string    `json:"kind"`
 	ID           string    `json:"id"`
 	DeletedAt    time.Time `json:"deleted_at"`
 	BaseRevision int64     `json:"base_revision"`
+	IfUnchanged  bool      `json:"if_unchanged"`
 }
 
 // roundResponse answers POST /v1/sync. Every list is present, empty when there is nothing; page is "" when more

@@ -5,6 +5,7 @@ import type { NotesViewModel } from './notes/NotesViewModel.svelte';
 import type { SearchViewModel } from './search/SearchViewModel.svelte';
 import type { ShellViewModel } from './shell/ShellViewModel.svelte';
 import type { TaskActions } from './tasks/TaskActions.svelte';
+import type { TaskConflictViewModel } from './tasks/TaskConflictViewModel.svelte';
 import type { TasksViewModel } from './tasks/TasksViewModel.svelte';
 
 /** What every screen gets from the frame: the repositories, what is shown, and the frame's own actions. */
@@ -16,6 +17,8 @@ export interface Shell {
 	search: SearchViewModel;
 	/** What can be done to a task, wherever it is. */
 	tasks: TaskActions;
+	/** What two people did to the same task, to settle. */
+	conflicts: TaskConflictViewModel;
 	/** The models of the two lists: each one for the app's life, made the first time it is shown. */
 	tasksList(): TasksViewModel;
 	notesList(): NotesViewModel;

@@ -45,4 +45,17 @@ class LeftOnAddTest {
         assertNull(drafts.draft)
         assertEquals(0, notes.notes.value.size)
     }
+
+    /** The words of a sheet that Android ended, or that a tap outside closed. */
+    @Test fun aTaskLeftHalfWrittenIsFoundOnceByTheNextSheet() = runTest {
+        settings.settings.value = settings.settings.value.copy(firstName = "Ada")
+        val (drafts, leftOnAdd) = left(null)
+        leftOnAdd.keep("Buy milk tom")
+        assertEquals("Buy milk tom", leftOnAdd()!!.task)
+        assertNull(leftOnAdd())
+        leftOnAdd.keep("Buy milk tomorrow")
+        leftOnAdd.keep(" ")
+        assertNull(drafts.draft)
+        assertEquals(0, notes.notes.value.size)
+    }
 }

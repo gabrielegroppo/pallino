@@ -37,8 +37,11 @@ type syncCapabilitiesDTO struct {
 	ProjectIcons bool `json:"project_icons"`
 	// SpaceLooks is true: a member's own icon and colour for a space travel with it (migration 017). An earlier
 	// server refuses `look`.
-	SpaceLooks bool      `json:"space_looks"`
-	Limits     limitsDTO `json:"limits"`
+	SpaceLooks bool `json:"space_looks"`
+	// IfUnchanged is true: a write of a note or a task may ask not to be decided by time (if_unchanged), and is told
+	// "conflict" when somebody else wrote since. An earlier server refuses the field.
+	IfUnchanged bool      `json:"if_unchanged"`
+	Limits      limitsDTO `json:"limits"`
 }
 
 // limitsDTO is cloud.Limits as it travels. Sizes are bytes, lengths are Unicode code points.

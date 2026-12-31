@@ -1311,15 +1311,15 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
     /**
      * Tasks deleted elsewhere (on the Pallino Cloud account), saved together: each into the trash with an entry of its
      * own. Its subtasks stay, as [deleteTask] leaves them: the link to it is emptied as the transaction ends, as the
-     * account did on its side, so they aren't changes of this phone to send. Returns the entries.
+     * account did on its side, so they aren't changes of this phone to send. Returns the entry of each.
      */
-    fun trashTasks(ids: Collection<TaskId>): List<Long> {
+    fun trashTasks(ids: Collection<TaskId>): Map<TaskId, Long> {
         val entries = ids.mapNotNull { id ->
             val i = tasks.indexOfFirst { it.id == id }
             if (i < 0) return@mapNotNull null
             val t = tasks[i]
-            intoTrash(Trashed("Task “${t.title}”", tasks = listOf(t), taskIndex = i)).also { tasks.removeAt(i); unlinkTaskBlocks(listOf(t)) }
-        }
+            id to intoTrash(Trashed("Task “${t.title}”", tasks = listOf(t), taskIndex = i)).also { tasks.removeAt(i); unlinkTaskBlocks(listOf(t)) }
+        }.toMap()
         if (entries.isEmpty()) return entries
         saveTrash()
         saveTasks()

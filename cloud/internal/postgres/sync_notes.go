@@ -66,6 +66,9 @@ func (st *syncState) touch(ctx context.Context, tx *sql.Tx, space string, revisi
 //     body, hash, blobs, text_updated_at become the client's, text_by the caller, text_accepted_at now;
 //     - not accepted → keepVersion(lost) for the client's text; its ID is the outcome's SavedVersion.
 //     A note being created takes its text whatever Decide says.
+//     Header and text ask on their own not to be decided by time (IfUnchanged): a part cloud.Held says is stale is
+//     left as it is on the server, and the outcome is "conflict" instead of "settled". A text that is held is not kept
+//     as a version: the client, which joins it, still has it.
 //  7. If steps 5 and 6 changed nothing, no revision is taken: a retry with the same data is free, and so is a
 //     text that lost (its version is saved; the note is as it was). Otherwise one revision: `revision` takes it,
 //     and `text_revision` too when the text changed OR the note changed space: who is only in the space it
@@ -73,7 +76,7 @@ func (st *syncState) touch(ctx context.Context, tx *sql.Tx, space string, revisi
 //     the note now is in is removed, a note that changed space leaves a tombstone in the one it left (leaveTrace,
 //     integrity.go) and is added to st.moved, and both spaces are touched.
 //  8. The outcome is "settled" with the note as it now is. Its Text is set only when the client sent a text and
-//     the server's is another one (it lost, at step 6): the client then takes the server's. MissingBlobs (the
+//     the server's is another one (it lost, or was held, at step 6): the client then takes the server's, or joins it. MissingBlobs (the
 //     images its text declares and its space does not hold) is set by sync.go, when the outcome is read again
 //     after the images of the notes that moved were copied.
 //
@@ -119,7 +122,11 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 		stored = cloud.Stored{Revision: look.gone.Revision, At: look.gone.DeletedAt}
 	}
 	headerWins, at := cloud.Decide(n.BaseRevision, n.UpdatedAt, stored, st.now)
+	headerHeld := cloud.Held(n.IfUnchanged, n.BaseRevision, stored)
 	if cur == nil {
+		if headerHeld {
+			headerWins, out.Code = false, cloud.OutcomeConflict
+		}
 		if !headerWins {
 			out.Deleted = look.gone
 			return out, nil
@@ -129,21 +136,24 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 
 	// 5. The header.
 	space, headerChanged := cur.SpaceID, false
+	var sameHeader bool
+	if err = tx.QueryRowContext(ctx, `SELECT data=$2::jsonb FROM notes WHERE id=$1`, n.ID, string(n.Data)).Scan(&sameHeader); err != nil {
+		return out, err
+	}
+	sameHeader = sameHeader && n.SpaceID == cur.SpaceID && n.ProjectID == cur.ProjectID
+	if headerHeld && !sameHeader {
+		headerWins, out.Code = false, cloud.OutcomeConflict
+	}
 	switch {
+	case sameHeader:
 	case headerWins:
-		var sameData bool
-		if err = tx.QueryRowContext(ctx, `SELECT data=$2::jsonb FROM notes WHERE id=$1`, n.ID, string(n.Data)).Scan(&sameData); err != nil {
+		headerChanged, space = true, n.SpaceID
+		if _, err = tx.ExecContext(ctx, `UPDATE notes SET space_id=$2,project_id=nullif($3,'')::uuid,data=$4::jsonb,updated_at=$5,updated_by=$6 WHERE id=$1`,
+			n.ID, n.SpaceID, n.ProjectID, string(n.Data), at, st.user); err != nil {
 			return out, err
 		}
-		if n.SpaceID != cur.SpaceID || n.ProjectID != cur.ProjectID || !sameData {
-			headerChanged, space = true, n.SpaceID
-			if _, err = tx.ExecContext(ctx, `UPDATE notes SET space_id=$2,project_id=nullif($3,'')::uuid,data=$4::jsonb,updated_at=$5,updated_by=$6 WHERE id=$1`,
-				n.ID, n.SpaceID, n.ProjectID, string(n.Data), at, st.user); err != nil {
-				return out, err
-			}
-		}
 	case n.SpaceID != cur.SpaceID && st.deletingSpaces[cur.SpaceID]:
-		// The edit lost, the move doesn't: it goes as it is now.
+		// The edit lost, or was held; the move isn't: it goes as it is now.
 		headerChanged, space = true, n.SpaceID
 		if _, err = tx.ExecContext(ctx, `UPDATE notes SET space_id=$2 WHERE id=$1`, n.ID, n.SpaceID); err != nil {
 			return out, err
@@ -151,12 +161,16 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 	}
 
 	// 6. The text.
-	textChanged, textLost := false, false
+	textChanged, textApart := false, false
 	if n.Text != nil {
 		hash := cloud.TextHash(n.Text.Title, n.Text.Body)
 		if !bytes.Equal(hash[:], cur.hash) {
-			accept, textAt := cloud.Decide(n.Text.BaseRevision, n.Text.UpdatedAt, cloud.Stored{Revision: cur.TextRevision, At: cur.Text.UpdatedAt}, st.now)
-			if accept {
+			storedText := cloud.Stored{Revision: cur.TextRevision, At: cur.Text.UpdatedAt}
+			accept, textAt := cloud.Decide(n.Text.BaseRevision, n.Text.UpdatedAt, storedText, st.now)
+			switch {
+			case cloud.Held(n.Text.IfUnchanged, n.Text.BaseRevision, storedText):
+				textApart, out.Code = true, cloud.OutcomeConflict
+			case accept:
 				writingOn := cur.textBy == st.user && n.Text.BaseRevision == cur.TextRevision && st.now.Sub(cur.acceptedAt) < st.limits.VersionWindow
 				if !writingOn {
 					if _, err = keepVersion(ctx, tx, st, cur, cloud.VersionOverwritten, cur.Text.Title, cur.Text.Body, cur.Text.UpdatedAt, cur.textBy, cur.Text.Blobs); err != nil {
@@ -167,12 +181,12 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 					return out, err
 				}
 				textChanged = true
-			} else {
+			default:
 				_, lostAt := cloud.Decide(0, n.Text.UpdatedAt, cloud.Stored{}, st.now)
 				if out.SavedVersion, err = keepVersion(ctx, tx, st, cur, cloud.VersionLost, n.Text.Title, n.Text.Body, lostAt, st.user, n.Text.Blobs); err != nil {
 					return out, err
 				}
-				textLost = true
+				textApart = true
 			}
 		}
 	}
@@ -209,7 +223,7 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 	if err != nil || now.note == nil {
 		return out, err
 	}
-	out.Note = now.note.public(textLost)
+	out.Note = now.note.public(textApart)
 	return out, nil
 }
 
@@ -253,7 +267,8 @@ func setText(ctx context.Context, tx *sql.Tx, id, title, body string, blobs []cl
 // Accepted: the note goes (its versions with it, by cascade), its tombstone stays in its space with one revision,
 // and the space is touched, so that settleLinks clears note_id on its tasks, which stay. The outcome is "settled"
 // with the tombstone, or with the note when the deletion lost; a note already deleted answers with its tombstone
-// and takes no revision; a note the server never saw answers "settled" with nothing, and no tombstone is written.
+// and takes no revision; a note the server never saw answers "settled" with nothing, and no tombstone is written. With
+// d.IfUnchanged, a note changed since is not deleted, whatever the clocks say: "conflict", with the note.
 func deleteNote(ctx context.Context, tx *sql.Tx, st *syncState, d cloud.Deletion) (cloud.SyncOutcome, error) {
 	out := cloud.SyncOutcome{Kind: cloud.KindNote, ID: d.ID, Code: cloud.OutcomeSettled}
 	if fault := deletionFault(d); fault != "" {
@@ -277,7 +292,11 @@ func deleteNote(ctx context.Context, tx *sql.Tx, st *syncState, d cloud.Deletion
 	if cur.Text.UpdatedAt.After(latest) {
 		latest = cur.Text.UpdatedAt
 	}
-	accept, at := cloud.Decide(d.BaseRevision, d.DeletedAt, cloud.Stored{Revision: cur.Revision, At: latest}, st.now)
+	stored := cloud.Stored{Revision: cur.Revision, At: latest}
+	accept, at := cloud.Decide(d.BaseRevision, d.DeletedAt, stored, st.now)
+	if cloud.Held(d.IfUnchanged, d.BaseRevision, stored) {
+		accept, out.Code = false, cloud.OutcomeConflict
+	}
 	if !accept {
 		out.Note = cur.public(false)
 		return out, nil

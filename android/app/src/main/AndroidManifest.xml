@@ -58,7 +58,27 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="pallino" android:host="invite" />
             </intent-filter>
-            <!-- Add for a task, at once (NewTask): the launcher's shortcut and the widget, and any app that sends it -->
+            <!-- the page of a task, for any app that has its id (OpenTask) -->
+            <intent-filter>
+                <action android:name="me.pallino.action.OPEN_TASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- the sheet for a task, at once, over what is on the screen (NewTask): the launcher's shortcut and the widget, and any
+             app that sends it. Away from the app, which stays as it was. Not singleInstance: with it Android refuses the
+             microphone without asking. Back asks the sheet at once: as a key, before Android 16, it would first take only the
+             cursor off the line -->
+        <activity
+            android:name=".QuickAddActivity"
+            android:exported="true"
+            android:label="@string/new_task"
+            android:theme="@style/Theme.Pallino.Over"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:enableOnBackInvokedCallback="true"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize"
+            tools:targetApi="33">
             <intent-filter>
                 <action android:name="com.gabriele.pallino.NEW_TASK" />
                 <category android:name="android.intent.category.DEFAULT" />

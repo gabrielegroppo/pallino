@@ -5,6 +5,20 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-31
+
+### Added
+
+- **Due persone sulla stessa task**: restano le modifiche di entrambi. Se avete cambiato tutti e due il titolo, il giorno, la
+  scadenza, la ricorrenza o l’assegnatario, *Conflicting change* mostra com’era, il tuo e il suo: *Keep mine*, *Use Anna’s* o
+  *Edit*. Se preferisci scegliere dopo, la domanda resta nella task e in Profile.
+- Elimini una task che un altro ha appena cambiato: torna, e scegli se eliminarla comunque. Se è l’altro a eliminare quella che
+  stavi cambiando, va nel cestino con le tue modifiche, e puoi rimetterla.
+
+### Changed
+
+- Tag, in evidenza, archivio e progetto di una nota cambiati in due posti si uniscono, invece di restare solo gli ultimi.
+
 ## [0.29.0] - 2026-12-27
 
 ### Added

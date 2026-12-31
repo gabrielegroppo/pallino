@@ -587,9 +587,15 @@ testo e sopra la tastiera.
 
 **New task dalla schermata Home**: tenendo premuta l'icona di Pallino c'è **New task** (si può anche trascinare sulla
 Home), e tra i widget di Pallino c'è **New task**, l'icona dell'app con un **+** bianco in un angolo (una cella, si può
-ingrandire). Tutti e due aprono Add per una task, nello spazio in cui si apre l'app e senza progetto, con il cursore nel
-campo e la tastiera su; se l'app era aperta la ritrovano com'era (Back torna lì), e quello che era già scritto su Add
-resta com'è. Anche un'altra app (un'automazione, per esempio) può aprirlo, con l'azione `com.gabriele.pallino.NEW_TASK`.
+ingrandire). Tutti e due aprono il riquadro della task con la tastiera su, **sopra quello che c'è sullo schermo**: la Home, o
+l'app in cui si è. Di Pallino non c'è altro, e se era aperto resta com'era. Si scrive, Invio aggiunge (con *Undo*) e il riquadro
+è pronto per un'altra; c'è anche Rambler. Un tocco fuori, o Indietro, e si è dove si era. Una task lasciata a metà si ritrova
+al prossimo **New task**, o sulla riga la prossima volta che l'app si apre da capo. Lì il nome di un progetto da solo non apre
+niente: non c'è una pagina da aprire.
+
+**Le altre app**: possono aprire la pagina di una task di cui hanno l'id, e Indietro torna a loro, come quando da un evento della
+Timeline si apre il calendario. Se la task non è ancora sul telefono Pallino si sincronizza e la cerca; se non c'è, dice perché.
+Possono aprire anche il riquadro di *New task*. Come si fa è in [OTHER-APPS.md](OTHER-APPS.md).
 
 **Progetti**: dentro uno spazio, senza sottoprogetti, **al massimo 10** per spazio. Arrivati a 10 un nuovo progetto non
 si crea (una task scritta con `&nome` si salva comunque, senza progetto, e una nota tiene `&nome` nel testo); import,
@@ -808,9 +814,22 @@ Gli **space** sono sincronizzati con l'account: nome, colore e prompt.
   Profilo → Pallino Cloud → *Pictures in advance* arrivano tutte prima, ma solo su Wi-Fi. Un'immagine oltre i 10 MB, o
   quando lo space non ha più posto (1 GB), resta solo su questo telefono. Serve un server con le immagini attive.
 - Anche le **task** vanno sull'account e tornano, con sottotask, collegamenti a note e progetti, promemoria,
-  ricorrenza e abitudine. Vince l'ultima modifica della task intera: se un telefono la completa offline e un altro la
-  rinomina dopo, resta la rinomina. Una task assegnata a te lo è anche sugli altri tuoi telefoni; in uno space
+  ricorrenza e abitudine. Se due persone, o due dispositivi, cambiano la stessa task, restano entrambe le modifiche: uno la
+  completa offline, un altro la rinomina, ed è rinominata e completata. Una task assegnata a te lo è anche sugli altri tuoi telefoni; in uno space
   condiviso i membri sono persone dello space, e una task assegnata a un membro arriva a lui come sua.
+- **Due modifiche in conflitto.** Quando un'altra persona ha cambiato proprio ciò che stavi cambiando tu, conta che cosa è:
+  - titolo, giorno e ora, scadenza, ricorrenza e assegnatario si chiedono. La finestra *Conflicting change* dice chi l'ha
+    cambiato e mostra com'era prima, il tuo valore e il suo: *Keep mine*, *Use Anna's* o *Edit*, che apre la task. Finché
+    non scegli, la task ha il valore dell'altra persona, e tutto il resto è già unito;
+  - descrizione, tag e promemoria tengono ciò che avete scritto entrambi (dei tag, non più di tre);
+  - priorità, progetto, space, durata, luogo, nota collegata e task padre prendono l'ultima modifica, senza chiedere.
+
+  Eliminare una task che un altro ha appena cambiato la riporta, con la sua modifica: *Delete it anyway* o *Keep it*. Se
+  invece l'altro ha eliminato quella che stavi cambiando, va nel cestino come l'avevi cambiata: *Put it back* o *Leave it
+  deleted*. La finestra aspetta che tu abbia finito di scrivere, e si può rimandare toccando fuori: la scelta resta nella
+  pagina della task e in Profilo → Pallino Cloud. Fra i tuoi dispositivi non si chiede: resta l'ultima modifica. Di una
+  nota si uniscono anche tag, in evidenza, archivio e progetto, senza chiedere. Con un server di prima vince l'ultima
+  modifica della task intera.
 - Le **chiavi API** sono per un programma che agisce per te, come un server MCP: Profilo → Pallino Cloud → *API
   keys*, con un server che le ha. Una chiave ha un nome, una scadenza (mai, 30 o 90 giorni, un anno) e, per ogni space
   del telefono che è già sull'account, che cosa può fare con task, note e progetti (leggere, creare, modificare,

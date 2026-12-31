@@ -16,16 +16,35 @@ import me.pallino.data.trash.TrashRepository
 import me.pallino.data.settings.SettingsRepository
 import me.pallino.data.spaces.AddSpaceResult
 import me.pallino.data.spaces.MAX_SPACES
+import me.pallino.data.spaces.SpaceEvent
 import me.pallino.data.spaces.SpaceRepository
+import me.pallino.data.spaces.SyncSpacesResult
+import me.pallino.data.sync.ContentSyncRepository
+import me.pallino.data.sync.RefusedProject
+import me.pallino.data.sync.SyncCheck
 import me.pallino.data.tasks.TaskRepository
 import me.pallino.data.time.TodayRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import me.pallino.logic.isYours
 
 /* Repositories in memory, for ViewModel tests: each keeps its data in a flow the test can set. */
+
+/** An account that answers a sync with [result], after [onSync]. */
+class FakeContentSyncRepository(var result: SyncSpacesResult = SyncSpacesResult.Synced, var onSync: suspend () -> Unit = {}) : ContentSyncRepository {
+    var syncs = 0
+    override suspend fun sync(): SyncSpacesResult { syncs++; onSync(); return result }
+    override suspend fun check() = SyncCheck.UpToDate
+    override suspend fun revision() = 0L
+    override fun observeRefused() = flowOf(emptyList<RefusedProject>())
+    override fun observePending() = flowOf(false)
+    override fun observeEvents() = emptyFlow<SpaceEvent>()
+    override suspend fun forgetAccount() = Unit
+}
 
 class FakeCaptureDraftRepository(var draft: CaptureDraft? = null) : CaptureDraftRepository {
     /** Until it completes, a reading waits: the app is still looking for its draft. */
@@ -323,6 +342,17 @@ class FakeAccountRepository(var onServer: CloudProfile? = null, var password: St
         signedIn()?.let { return it }
         onServer = onServer!!.copy(firstName = firstName.trim(), lastName = lastName.trim())
         return fetchProfile()
+    }
+}
+
+class FakeTaskConflictRepository(conflicts: List<me.pallino.data.tasks.TaskConflict> = emptyList()) : me.pallino.data.tasks.TaskConflictRepository {
+    val conflicts = MutableStateFlow(conflicts)
+    /** The conflicts settled, with whether what was done here stayed. */
+    val settled = mutableListOf<Pair<me.pallino.data.tasks.TaskConflict, Boolean>>()
+    override fun observeConflicts() = conflicts
+    override suspend fun settle(conflict: me.pallino.data.tasks.TaskConflict, mine: Boolean) {
+        conflicts.value -= conflict
+        settled += conflict to mine
     }
 }
 

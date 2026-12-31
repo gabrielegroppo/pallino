@@ -11,6 +11,7 @@ import me.pallino.data.sync.SyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 
 /**
@@ -145,6 +147,12 @@ class KeepInSync(
      * all that happens, one request and nothing written here.
      */
     suspend fun once(): SyncSpacesResult = runSync()
+
+    /** [once] while someone looks at the screen: null if it takes more than [millis], and it ends by itself. */
+    suspend fun onceWithin(millis: Long): SyncSpacesResult? {
+        val sync = scope.async { once() }
+        return withTimeoutOrNull(millis) { sync.await() }
+    }
 
     /**
      * Whether something here still waits to go after a sync: a note's text written moments ago rests a little before

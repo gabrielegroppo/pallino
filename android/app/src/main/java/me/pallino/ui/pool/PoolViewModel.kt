@@ -251,8 +251,10 @@ class PoolViewModel(
     private val saved: SavedStateHandle,
     private val clock: Clock = Clock.systemDefaultZone(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
-    leftOnAdd: LeftOnAdd? = null,
+    private val leftOnAdd: LeftOnAdd? = null,
     cloud: Flow<CloudLink> = flowOf(CloudLink.Off),
+    /** There is only the sheet for a task, over another app: a place written alone has no page to open here. */
+    private val onlyAdds: Boolean = false,
 ) : ViewModel() {
     val draft = PoolDraft()
 
@@ -341,8 +343,8 @@ class PoolViewModel(
     /** One change at a time: what follows starts from what the one before it saved. */
     private val writing = Mutex()
 
-    private fun change(block: suspend (Data) -> Unit) {
-        viewModelScope.launch { writing.withLock { block(data.first { it != null }!!) } }
+    private fun change(scope: CoroutineScope = viewModelScope, block: suspend (Data) -> Unit) {
+        scope.launch { writing.withLock { block(data.first { it != null }!!) } }
     }
 
     fun onAction(action: PoolAction) {
@@ -427,7 +429,7 @@ class PoolViewModel(
         when {
             '\n' !in value.text -> draft.line = value
             // a text pasted is a list of tasks, one to a line
-            lines.size > 1 -> { clear(); change { d -> addAll(d, lines) } }
+            lines.size > 1 -> { clear(); change(appScope) { d -> addAll(d, lines) } }
             // Enter on a keyboard that has no "Done"
             else -> { draft.line = written(lines.firstOrNull().orEmpty()); enter() }
         }
@@ -436,6 +438,17 @@ class PoolViewModel(
     private fun clear() {
         draft.line = TextFieldValue("")
         page.value = page.value.copy(picked = null)
+    }
+
+    /** Whether what is written now is kept for another sheet, if this one doesn't come back. */
+    private var kept = false
+
+    /** The sheet is no longer on the screen, and Android may end it there. */
+    fun left() {
+        val text = draft.line.text
+        if (text.isBlank() && !kept) return
+        kept = text.isNotBlank()
+        appScope.launch { leftOnAdd?.keep(text) }
     }
 
     private fun go(to: PoolPlace) {
@@ -448,12 +461,13 @@ class PoolViewModel(
     private fun enter() {
         val text = draft.line.text
         if (text.isBlank()) return
-        change { d ->
+        // the app's: closed at once after it, the task is added all the same
+        change(appScope) { d ->
             // tapped twice: it is added already
             if (draft.line.text != text) return@change
             val line = PoolLine(text, now(), d.capture.dayParts)
             val at = here(d)
-            d.pool.placeNamed(line)?.takeIf { it != at }?.let { return@change go(it) }
+            if (!onlyAdds) d.pool.placeNamed(line)?.takeIf { it != at }?.let { return@change go(it) }
             if (line.title.isEmpty()) return@change
             val picked = page.value.picked
             clear()
@@ -589,7 +603,7 @@ class PoolViewModel(
         val cards = rambler.spoken.value?.takeIf { !it.reading }?.cards ?: return
         rambler.close()
         clear()
-        change { d ->
+        change(appScope) { d ->
             val added = mutableListOf<Added>()
             cards.forEach { (t, shown, _) ->
                 // the space can be gone since it was shown
@@ -679,7 +693,7 @@ class PoolViewModel(
         private const val TAG = "pool.tag"
         private const val NO_ROOM = "$PROJECTS_FULL. Saved without it"
 
-        fun factory(container: AppContainer) = viewModelFactory {
+        fun factory(container: AppContainer, onlyAdds: Boolean = false) = viewModelFactory {
             initializer {
                 PoolViewModel(
                     container.tasks, container.notes, container.spaces, container.projects, container.settings, container.today,
@@ -687,7 +701,7 @@ class PoolViewModel(
                     ReadSpokenTasks(container.settings, container.ai, container.clock),
                     container.appScope, createSavedStateHandle(), container.clock,
                     leftOnAdd = container.drafts?.let { LeftOnAdd(it, container.notes, container.spaces, container.settings) },
-                    cloud = container.observeCloudLink?.invoke() ?: flowOf(CloudLink.Off),
+                    cloud = container.observeCloudLink?.invoke() ?: flowOf(CloudLink.Off), onlyAdds = onlyAdds,
                 )
             }
         }

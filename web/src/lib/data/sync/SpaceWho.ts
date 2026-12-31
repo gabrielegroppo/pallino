@@ -52,6 +52,20 @@ export class SpaceWho {
 		return wire;
 	}
 
+	/**
+	 * The name of the member who wrote a record ([membership], its `updated_by`), "" when it isn't known; null when it
+	 * is this account, or when nobody can say.
+	 */
+	other(membership: string | null | undefined): string | null {
+		if (!membership || this.membership == null || membership.toLowerCase() === this.membership.toLowerCase()) return null;
+		return this.members.find((m) => m.id.toLowerCase() === membership.toLowerCase())?.name ?? '';
+	}
+
+	/** Whether others are in the space now. */
+	get shared(): boolean {
+		return this.members.some((m) => m.role !== LEFT && m.id.toLowerCase() !== this.membership?.toLowerCase());
+	}
+
 	/** [local] as it travels: this account's membership for "me" (null while unknown), a member's for their name. */
 	wire(local: string): string | null {
 		if (local === '') return '';

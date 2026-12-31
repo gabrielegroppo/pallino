@@ -315,6 +315,38 @@ class PallinoDatabaseMigrationTest {
         } finally { db.close() }
     }
 
+    @Test fun version19KnowsWhereTheAccountHasWhatWaitsForNothing() {
+        helper.createDatabase(FILE, 18).apply {
+            execSQL("INSERT INTO spaces(id,position,name,palette,prompt) VALUES('s1',0,'Uni',0,'')")
+            execSQL("INSERT INTO space_sync(space_id,remote_id,updated_at,deleted_at,pending) VALUES('s1','S','2026-12-24T10:00:00Z',NULL,0)")
+            execSQL("INSERT INTO projects(id,space_id,position,name) VALUES('p1','s1',0,'Thesis')")
+            execSQL("INSERT INTO project_sync(project_id,remote_id,updated_at,deleted_at,base_revision,pending) VALUES('p1','P','2026-12-24T10:00:00Z',NULL,2,0)")
+            for (id in listOf("n1", "waits")) {
+                execSQL("INSERT INTO notes(id,space_id,position,title,pinned,project_id,type,archived) VALUES('$id','s1',0,'$id',0,'p1','note',0)")
+                execSQL("INSERT INTO note_sync(note_id,base_revision,text_base_revision,updated_at,text_updated_at,pending,text_pending) VALUES('$id',3,3,'u','u',${if (id == "waits") 1 else 0},0)")
+            }
+            for ((id, links) in listOf("t1" to "NULL,NULL,NULL", "t2" to "'n1','t1','p1'", "never" to "NULL,NULL,NULL")) {
+                execSQL(
+                    """INSERT INTO tasks(id,space_id,position,title,description,time,deadline_time,priority,who,location,done,started,note_id,parent_id,project_id,habit,source)
+                       VALUES('$id','s1',0,'$id','','','',4,'','',0,0,$links,'{}','')""",
+                )
+                execSQL("INSERT INTO task_sync(task_id,base_revision,updated_at,pending) VALUES('$id',${if (id == "never") 0 else 4},'u',0)")
+            }
+            execSQL("INSERT INTO task_sync(task_id,base_revision,updated_at,deleted_at,pending) VALUES('gone',6,'u','d',0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(FILE, 19, true, MIGRATION_9_10).close()
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), PallinoDatabase::class.java, FILE).addMigrations(MIGRATION_9_10)
+            .allowMainThreadQueries().build()
+        try {
+            assertEquals(mapOf("n1" to "S P", "waits" to null), db.data().noteSync(listOf("n1", "waits")).associate { it.noteId to it.baseLinks })
+            assertEquals(
+                mapOf("t1" to "S   ", "t2" to "S P n1 t1", "never" to null, "gone" to null),
+                db.data().taskSync(listOf("t1", "t2", "never", "gone")).associate { it.taskId to it.baseLinks },
+            )
+        } finally { db.close() }
+    }
+
     @Test fun version17MakesTheListsAndBookmarksNotesAndKeepsTheirText() {
         helper.createDatabase(FILE, 16).apply {
             listOf("n1" to "list", "n2" to "bookmark", "n3" to "template", "n4" to "note").forEachIndexed { i, (id, type) ->

@@ -13,9 +13,13 @@ import androidx.room.PrimaryKey
  * never had. [updatedAt] and [textUpdatedAt] are when each part last changed here, or as received. [pending] and
  * [textPending]: a change the account hasn't got yet. [deletedAt]: deleted here, kept so that the account hears of
  * it (the row outlives the note). [raw]: the header's `data` as last received, so that what this app doesn't know of it
- * goes back unchanged. [error]: why the account refused the note as it is (an `invalid` outcome's reason); it isn't
+ * goes back unchanged, as it was at [baseRevision]. [error]: why the account refused the note as it is (an `invalid` outcome's reason); it isn't
  * sent again until it changes. [textBase] (version 18): while the text waits to go, the one it was changed from, which
  * is the account's at [textBaseRevision]; with it, a text that comes meanwhile is joined to this one. Null: not known.
+ *
+ * [baseLinks] (version 19): where the account had it at [baseRevision], its space and project by their ids there with a
+ * space between (nothing for no project). With [raw] it is the header a change here was made from, which joins it to one
+ * made elsewhere; null (a row from before) when [raw] can't be trusted to be that.
  */
 @Entity(tableName = "note_sync")
 data class NoteSyncEntity(
@@ -30,6 +34,7 @@ data class NoteSyncEntity(
     val raw: String? = null,
     val error: String? = null,
     @ColumnInfo(name = "text_base") val textBase: String? = null,
+    @ColumnInfo(name = "base_links") val baseLinks: String? = null,
 ) {
     /** The account has had it: deleting it here has to be told. */
     val onAccount: Boolean get() = baseRevision > 0

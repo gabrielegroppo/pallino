@@ -22,10 +22,28 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-31
+
 ### Added
 
+- Two people changing the same task or note no longer undo each other's work. A write in `POST /v1/sync` may ask to be saved
+  only if nobody changed the record meanwhile (`if_unchanged`, beside `base_revision`): if somebody did, the outcome is
+  `conflict`, with the record as it is, and the client joins the two. `sync.if_unchanged` in `/v1/capabilities` announces it.
+  A client that doesn't ask is served as before: the latest change wins.
 - `deploy/db`: a PostgreSQL for the release on its own host, with encrypted backups to the disk and to a bucket (Databasus),
   and commands to go back to any instant or to rebuild the server. `docs/RUNBOOK.md` says how. A managed PostgreSQL still works.
+- `CLIENT_IP_HEADER`: the header in which a proxy in front of the server names the client. Without it, behind a proxy or a
+  tunnel all the clients share one rate limit, sign-in included. **Behind Cloudflare set it to `CF-Connecting-IP`** in the
+  server's environment (`/etc/pallino/pallino.env`); with nothing in front, leave it out.
+- `palette` in `GET /v1/agent/spaces`: the icon and colour of a space as the key's account sees it.
+- `GET /v1/theme/spaces` and `GET /v1/theme/spaces/{palette}`: what each `palette` looks like (its name, its colour, its icon as
+  SVG), for any program that shows Pallino's spaces. No sign-in, and any page may read them.
+
+### Changed
+
+- The rate limits count an IPv6 address by its `/64` network, not one by one.
+- The routes of an API key (`/v1/agent/…` and `/mcp`) allow 300 requests a minute to each key, not to all those that ask from
+  one address: a server with the keys of many accounts doesn't make them wait for each other. Without a key nothing changes.
 
 ## [0.28.0] - 2026-12-26
 

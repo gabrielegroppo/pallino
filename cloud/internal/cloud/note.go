@@ -29,7 +29,9 @@ type NoteState struct {
 	// UpdatedAt and BaseRevision are those of the header: space, project and Data.
 	UpdatedAt    time.Time
 	BaseRevision int64
-	Data         []byte
+	// IfUnchanged is the header's: see TaskState.
+	IfUnchanged bool
+	Data        []byte
 	// Text is nil when the text did not change on this client since it last synchronized it.
 	Text *NoteText
 }
@@ -40,7 +42,10 @@ type NoteText struct {
 	Title, Body  string
 	UpdatedAt    time.Time
 	BaseRevision int64
-	Blobs        []BlobRef
+	// IfUnchanged is the text's, against the note's TextRevision: a text that is held is not kept as a version
+	// either, because the client still has it.
+	IfUnchanged bool
+	Blobs       []BlobRef
 }
 
 // Note is a note as the server holds it.

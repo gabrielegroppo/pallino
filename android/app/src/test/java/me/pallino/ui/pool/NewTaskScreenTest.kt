@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The real app, opened by the launcher's New task shortcut or the widget. */
+/** The real app, opened by a New task shortcut pinned before the sheet had an activity of its own. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w400dp-h900dp")
 class NewTaskScreenTest {
@@ -24,7 +24,7 @@ class NewTaskScreenTest {
 
     @Test fun theSheetIsReadyToWriteTheTask() {
         app.store.firstName = "Ada"
-        ActivityScenario.launch<MainActivity>(NewTask.intent(app)).use {
+        ActivityScenario.launch<MainActivity>(NewTask.inTheApp(app)).use {
             rule.waitUntil(10_000) { rule.onAllNodes(hasContentDescription("The new task") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
         }
     }

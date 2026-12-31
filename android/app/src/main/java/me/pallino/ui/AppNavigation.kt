@@ -23,6 +23,12 @@ class AppNavigation {
     val taskTrail = mutableStateListOf<TaskId>()
     var openSpace by mutableStateOf(NEW_SPACE)
 
+    /** The task's page was opened by another app. */
+    private var outside by mutableStateOf(false)
+
+    /** Back leaves Pallino, for the app that opened the task on the page. */
+    val backLeaves: Boolean get() = outside && screen == Screen.Task && taskTrail.isEmpty()
+
     /** Opens note [id], from the notes: Back goes to them. */
     fun showNote(id: NoteId, edit: Boolean = false) {
         openNote = id
@@ -30,9 +36,13 @@ class AppNavigation {
         screen = Screen.Note
     }
 
-    /** Opens task [id] from the page [from]: the pool, Focus, or the note it is in, which stays as it was for Back. */
-    fun showTask(from: Screen, id: TaskId) {
+    /**
+     * Opens task [id] from the page [from]: the pool, Focus, or the note it is in, which stays as it was for Back. Opened by
+     * another app ([outside]), Back goes there ([backLeaves]).
+     */
+    fun showTask(from: Screen, id: TaskId, outside: Boolean = false) {
         taskTrail.clear()
+        this.outside = outside
         openTask = id
         taskBack = from
         screen = Screen.Task

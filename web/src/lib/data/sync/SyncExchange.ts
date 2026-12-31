@@ -22,6 +22,8 @@ export interface Removal {
 	id: string;
 	deletedAt: string;
 	baseRevision: number;
+	/** See [TaskWrite.ifUnchanged]. */
+	ifUnchanged?: boolean;
 }
 
 /** A picture a note's text shows, as the text declares it: "<sha256>.<ext>", pixels and bytes (0: not known here). */
@@ -37,6 +39,8 @@ export interface NoteText {
 	body: string;
 	updatedAt: string;
 	baseRevision: number;
+	/** See [TaskWrite.ifUnchanged]: of the text alone. */
+	ifUnchanged?: boolean;
 	blobs: NoteBlob[];
 }
 
@@ -46,6 +50,8 @@ export interface NoteWrite {
 	projectId: string | null;
 	updatedAt: string;
 	baseRevision: number;
+	/** See [TaskWrite.ifUnchanged]: of the header alone. */
+	ifUnchanged?: boolean;
 	data: Json;
 	/** Only when the text changed here, or the account doesn't have the note. */
 	text: NoteText | null;
@@ -86,10 +92,20 @@ export interface TaskWrite {
 	parentId: string | null;
 	updatedAt: string;
 	baseRevision: number;
+	/**
+	 * Only on what it was made from: when somebody else changed the record since, the account keeps theirs and answers
+	 * `conflict` with it, and the two are joined here. Only to a server with sync.if_unchanged, which rejects the field
+	 * otherwise.
+	 */
+	ifUnchanged?: boolean;
 	data: Json;
 }
 
-export type RemoteTask = Omit<TaskWrite, 'baseRevision'> & { revision: number };
+export type RemoteTask = Omit<TaskWrite, 'baseRevision' | 'ifUnchanged'> & {
+	revision: number;
+	/** The membership, in its space, of who last changed it; null when not known. */
+	updatedBy?: string | null;
+};
 
 /** [icon] null leaves the choice here alone (a server or a project from before icons); "" takes it off. */
 export interface RemoteProject {
@@ -257,6 +273,9 @@ export interface PendingNote {
 	textBaseRevision: number;
 	deletedAt: string | null;
 	withText: boolean;
+	/** What the header, and the text, were changed from is known here: they may go only on that (see [TaskWrite.ifUnchanged]). */
+	headerKnown: boolean;
+	textKnown: boolean;
 	blobs: NoteBlob[];
 	/** About what it weighs in a request. */
 	bytes: number;
@@ -278,6 +297,8 @@ export interface PendingTask {
 	deletedAt: string | null;
 	waitsForNote: string | null;
 	waitsForParent: string | null;
+	/** What it was changed from is known here: it may go only on that (see [TaskWrite.ifUnchanged]). */
+	known: boolean;
 	bytes: number;
 }
 

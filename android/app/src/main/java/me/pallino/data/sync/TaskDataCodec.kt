@@ -7,6 +7,8 @@ import me.pallino.data.RepeatUnit
 import me.pallino.data.Task
 import me.pallino.data.decodeReminder
 import me.pallino.data.encode
+import me.pallino.logic.sync.TaskVersion
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -76,8 +78,31 @@ object TaskDataCodec {
         source = data.text("source"),
     )
 
+    /** [task] as the shared rules compare it, at [links]; every version goes through here, so that equal things look equal. */
+    internal fun version(task: Task, links: RecordLinks) = TaskVersion(
+        links.space, links.project, links.note, links.parent, task.title, task.desc, iso(task.day), task.time, iso(task.deadline), task.deadlineTime,
+        repeat = task.recurrence?.let { recurrence(it.copy(anchorDay = null)).toString() }.orEmpty(), anchorDay = task.recurrence?.anchorDay ?: 0,
+        who = task.who, prio = task.prio, minutes = task.duration?.toMinutes()?.toInt() ?: 0, location = task.location, tags = task.tags,
+        reminders = task.reminders.map { it.encode() }, done = task.done, started = task.started, habit = habit(task.habit).toString(), source = task.source,
+    )
+
+    /** The task [v] is, in [envelope]: what [version] made of it, back. */
+    internal fun read(v: TaskVersion, envelope: Task): Task = envelope.copy(
+        title = v.title, desc = v.desc, day = day(v.due), time = v.time, deadline = day(v.deadline), deadlineTime = v.deadlineTime, prio = v.prio,
+        duration = v.minutes.takeIf { it > 0 }?.let { Duration.ofMinutes(it.toLong()) }, tags = v.tags, who = v.who, location = v.location,
+        done = v.done, started = v.started, reminders = v.reminders.mapNotNull(::decodeReminder),
+        recurrence = json(v.repeat)?.let(::readRecurrence)?.copy(anchorDay = v.anchorDay.takeIf { it > 0 }),
+        habit = json(v.habit)?.let(::readHabit) ?: HabitProgress(), source = v.source,
+    )
+
+    /** [raw] as an object, or null: what can't be read is as if nothing had come. */
+    internal fun json(raw: String?): JsonObject? = raw?.let { runCatching { Json.parseToJsonElement(it) as JsonObject }.getOrNull() }
+
     /** `who` as `data` has it, or empty. */
     fun who(data: JsonObject): String = data.text("who")
+
+    private fun iso(day: LocalDate?) = day?.toString().orEmpty()
+    private fun day(iso: String?) = iso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     private fun date(day: LocalDate?): JsonElement = day?.let { JsonPrimitive(it.toString()) } ?: JsonNull
 
@@ -109,6 +134,6 @@ object TaskDataCodec {
 
     private fun JsonObject.primitive(key: String) = this[key] as? JsonPrimitive
     private fun JsonObject.text(key: String) = primitive(key)?.takeIf { it.isString }?.contentOrNull.orEmpty()
-    private fun JsonObject.day(key: String) = primitive(key)?.contentOrNull?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    private fun JsonObject.day(key: String) = day(primitive(key)?.contentOrNull)
     private fun JsonObject.strings(key: String) = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull }.orEmpty()
 }

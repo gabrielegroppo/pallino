@@ -30,6 +30,9 @@ tabelle qui sotto la colonna «Stato» dice `fatto`, con ciò che una fase ha de
   scrive i campi di DATA.md, ricorrenze e abitudini comprese, con le regole dell'app.
 - **Vince l'ultima modifica, e niente va perso.** Una sola regola di conflitto per ogni tipo (`cloud.Decide`); il
   testo di una nota che perde o viene sostituito resta come versione.
+- **Chi vuole unire, lo chiede.** Con `if_unchanged` una scrittura su una base superata non è decisa dal tempo: è
+  fermata (`cloud.Held`) e torna con il record com'è. A unire è il client, che conosce lo stato da cui era partito e sa
+  leggere `data` ([DATA.md](DATA.md#due-modifiche-dello-stesso-record)). È un lock ottimistico: nessuno blocca un record.
 - **Un contratto, più client.** Android, web e desktop applicano lo stesso algoritmo sullo stesso JSON.
 
 ## 2. I tre livelli
@@ -115,7 +118,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `task.go` | `TaskState`, `Task`, `MaxTaskLevels`; `TaskFault` | fatto |
 | `blob.go` | `BlobRef`, `BlobInfo`, tipi di immagine accettati; `ValidBlobFile`, `SniffBlobType` | fatto |
 | `sync.go` | `SyncRequest`, `SyncDelta`, `SyncOutcome` e i codici d'esito, `Deletion`, `Kind`; le tappe di un giro (`Stages`) e il cursore `Page` | fatto |
-| `conflict.go` | `Decide`: l'unica regola di conflitto | fatto |
+| `conflict.go` | `Decide`: l'unica regola di conflitto; `Held`: la scrittura che chiede di valere solo sullo stato da cui è partita | fatto |
 | `limits.go` | `Limits` e `DefaultLimits`: i numeri annunciati ai client | fatto |
 | `apikey.go` | Le azioni di una chiave per tipo (`KeyActions`), `KeyGrant`, `GrantsFault`, `APIKey`; `KeyAccess`: che cosa può una chiave in uno space (`Check`, `Sees`); i filtri degli elenchi | fatto |
 | `content.go` | Ciò che le chiavi leggono e scrivono in `data` (DATA.md): `ReadNote`, `ReadTask`, `NoteChange`, `TaskChange` con le azioni che chiedono (`Needs`) e i loro difetti (`Fault`); `ChangeTask`, `CompleteTask`, `FollowParent`, `ReopenTask`; `Recurrence.Next` e `Habit.Completed`, portate dall'app | fatto |
@@ -128,7 +131,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `store.go` | Che cosa ogni area nuova chiede allo store: `SharingStore`, `ContentStore`, `VersionStore`, `BlobIndex` | fatto (interfacce) |
 | `respond.go` | Leggere un body JSON entro un limite; scrivere JSON ed errori; `refusals`: come ogni rifiuto del dominio diventa stato e codice | fatto |
 | `auth.go` | Bearer token, `authenticated`, forma di UUID e segreti | fatto |
-| `limit.go` | Limiti per IP e per route, posti per l'hashing delle password | fatto |
+| `limit.go` | Limiti per IP, per route e, con una chiave API, per chiave (`limitedByKey`); `clientIP`, di chi è una richiesta anche dietro un proxy; posti per l'hashing delle password | fatto |
 | `account.go` | Registrazione, login, logout, refresh, password dimenticata, profilo, password, eliminazione dell'account | fatto |
 | `spaces.go` | REST degli space e `POST /v1/spaces/sync` | fatto |
 | `members.go` | Inviti e membri | fatto |
@@ -145,6 +148,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `mcp.go` | `POST /mcp`: il protocollo MCP (versioni, intestazioni, errori) e la chiamata di un tool, cioè del gestore di `agent.go` nello stesso processo | fatto |
 | `mcp_tools.go` | I tool: nome, descrizione, argomenti e route di ciascuno; le istruzioni per il modello | fatto |
 | `openapi.go`, `openapi.json` | `GET /v1/api`: il contratto come documento OpenAPI 3.0, incorporato nel binario, con la versione del server | fatto |
+| `theme.go`, `theme_spaces.json` | `GET /v1/theme/spaces`: nome, colore e forma di ogni `palette`, uguali a quelli dell'app web | fatto |
 | `dto_keys.go` | DTO delle chiavi e dei record come li vede una chiave; `optional`, il campo assente, nullo o valorizzato; conversione verso `cloud.NoteChange` e `cloud.TaskChange` | fatto |
 
 ### `internal/postgres` — lo stato
@@ -210,13 +214,13 @@ Anche `Execute` passa da lì: un comando di sola lettura (`readOnlyOps`) da `rea
 
 `POST /v1/sync` di un membro che ha modificato una nota:
 
-1. `httpapi/api.go`: intestazioni comuni e scadenza; `limit.go`: limite per IP.
+1. `httpapi/api.go`: intestazioni comuni e scadenza; `limit.go`: limite per IP (con una chiave API, per chiave).
 2. `httpapi/sync.go`: token dall'intestazione; body JSON entro `Limits.BodyBytes` in `roundRequest`; errori di
    protocollo (ID che non sono UUID o ripetuti, troppe scritture, `kind` sconosciuto) → `400` per l'intera
    richiesta; conversione in `cloud.SyncRequest`.
 3. `postgres/sync.go`, `Store.Sync`, dentro `write` (`tx.go`): lock, principal, epoca e cursore (`reset_required`).
 4. Le scritture nell'ordine di `sync.go`; la nota passa da `sync_notes.go`: forma (`cloud.NoteFault`), membership
-   dello space, che cosa c'è già per quell'ID, `cloud.Decide` per l'intestazione e per il testo, versione
+   dello space, che cosa c'è già per quell'ID, `cloud.Held` se lo chiede, `cloud.Decide` per l'intestazione e per il testo, versione
    (`keepVersion`), una revisione (`revisions.go`) e `touchSpace`: la testa di ogni membro avanza.
 5. `integrity.go`, `settleLinks`: i collegamenti rotti dallo stato finale della richiesta vengono svuotati.
 6. `pull.go`: la pagina di ciò che è nuovo per chi chiama e l'istantanea dei suoi space, dalla stessa transazione.
@@ -295,7 +299,8 @@ Il modello è in [API.md](API.md#condivisione); qui le responsabilità.
 Il testo (titolo e corpo) è una parte a sé della nota, con revisione e istante propri: fissare una nota non rimanda
 il suo testo e non entra in conflitto con chi lo sta scrivendo. Lo decide la stessa `cloud.Decide`; in più, ciò che
 viene sostituito o perde resta in `note_versions` (`sync_notes.go`, `keepVersion`), leggibile e ripristinabile
-(`notes.go`). Le versioni non viaggiano nella sincronizzazione: si chiedono quando qualcuno le vuole guardare.
+(`notes.go`). Un testo fermato da `if_unchanged` non è una versione: il client ce l'ha ancora, e lo rimanda unito.
+Le versioni non viaggiano nella sincronizzazione: si chiedono quando qualcuno le vuole guardare.
 
 ## 10. Immagini
 
@@ -364,9 +369,10 @@ Il contratto è in [API.md](API.md#chiavi-api); qui le responsabilità. Su di es
 - Un solo owner per space, che non cambia: nessun trasferimento di proprietà.
 - Membri con account sullo stesso server: nessun ospite senza account, nessuna federazione fra server.
 - Nessuna modifica collaborativa in tempo reale e nessuna fusione dei testi: vince l'ultima modifica, con le versioni.
-- Una task è un'unità sola: due modifiche concorrenti a campi diversi non si fondono.
+- Il server non fonde niente: una task per lui è un'unità sola. Due modifiche concorrenti le unisce il client, se chiede
+  che la sua valga solo sullo stato da cui è partita ([DATA.md](DATA.md#due-modifiche-dello-stesso-record)).
 - L'ordine manuale di task e note, il cestino, le preferenze, i luoghi e le persone senza account restano per
   dispositivo.
 - Nessuna potatura delle tombstone, nessuna compressione, nessuna cifratura end-to-end.
 - L'indirizzo email non è verificato: chi si registra con uno sbagliato non recupera la password. Prima di
-  più repliche esposte configurare limiti condivisi all'edge: quelli applicativi sono per processo e IP remoto.
+  più repliche esposte configurare limiti condivisi all'edge: quelli applicativi sono per processo, e per IP remoto o chiave API.

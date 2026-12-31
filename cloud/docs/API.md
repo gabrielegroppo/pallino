@@ -28,6 +28,7 @@ di uno dei due: va corretto, non interpretato.
 | `GET /v1/events` | Avviso che qualcosa è cambiato (SSE) | fatto |
 | `GET /v1/capabilities` | Che cosa sa fare questo server | fatto |
 | `GET /v1/api` | Questa API come documento OpenAPI | fatto |
+| `GET /v1/theme/spaces`; `GET …/{palette}` | [Stile degli space](#stile-degli-space): l'icona e il colore di ogni `palette` | fatto |
 | `PUT`, `DELETE /v1/devices/me` | Registrazione per le push | fatto |
 | `POST`, `GET /v1/keys`; `PATCH`, `DELETE /v1/keys/{key}` | Chiavi API dell'account, con la sessione | fatto |
 | `GET /v1/agent/spaces`; `GET`, `POST /v1/agent/spaces/{space}/projects`, `…/notes`, `…/tasks` | Ciò che una chiave raggiunge; elenchi e creazioni | fatto |
@@ -43,7 +44,7 @@ di uno dei due: va corretto, non interpretato.
 - Gli ID sono UUID. Si accettano in maiuscolo o minuscolo e si restituiscono in minuscolo.
 - Gli istanti sono RFC 3339 in UTC, con al più i microsecondi.
 - Un collegamento che non c'è è `null`, mai una stringa vuota.
-- Ogni risposta ha `Cache-Control: no-store`, tranne le immagini.
+- Ogni risposta ha `Cache-Control: no-store`, tranne le immagini e lo [stile degli space](#stile-degli-space).
 
 ### Errori
 
@@ -324,7 +325,7 @@ Body fino a 4 MiB. Ogni lista può mancare.
   }],
   "tasks": [{
     "id": "…", "space_id": "…", "project_id": null, "note_id": "…", "parent_id": null,
-    "updated_at": "2026-11-16T10:01:00.000Z", "base_revision": 0,
+    "updated_at": "2026-11-16T10:01:00.000Z", "base_revision": 88, "if_unchanged": true,
     "data": {"schema": 1, "title": "Scrivere il capitolo 2", "done": false}
   }],
   "deleted": [{"kind": "task", "id": "…", "deleted_at": "2026-11-16T10:02:00Z", "base_revision": 88}]
@@ -336,6 +337,8 @@ Body fino a 4 MiB. Ogni lista può mancare.
 - `page`: il `page` della risposta precedente finché il suo `more` era vero; assente alla prima richiesta di un giro.
 - `base_revision`: la revisione del record che il client aveva quando ha fatto la modifica; 0 per un record che il
   server non ha mai visto.
+- `if_unchanged` (note, testo delle note, task, e le loro eliminazioni): «salva solo se il record è ancora quello da cui
+  sono partito». Assente vale `false`. Vedi [Se nessuno ha cambiato il record](#se-nessuno-ha-cambiato-il-record).
 - `kind` in `deleted`: `project`, `note` o `task`; assente vale `project`.
 - `spaces` e `deleted_spaces` seguono le regole di [`/v1/spaces/sync`](#sincronizzazione-dei-soli-space): al massimo
   100 e 1000. Uno space può portare il `look` di chi lo manda
@@ -347,7 +350,7 @@ Body fino a 4 MiB. Ogni lista può mancare.
 Sono errori dell'intera richiesta (`400 invalid_input`, nulla viene scritto): un ID o un collegamento che non è un
 UUID; lo stesso ID due volte per lo stesso tipo, fra scritture ed eliminazioni; un `kind` sconosciuto o che non è
 in `sync.kinds`; più di 200 scritture; `since` negativo; un `page` che il server non ha emesso, o rimandato con un
-`since` oltre il suo `until`; campi degli space non validi. Un `epoch` che non è un UUID è `400`.
+`since` oltre il suo `until`; campi degli space non validi; `if_unchanged` sull'eliminazione di un progetto. Un `epoch` che non è un UUID è `400`.
 
 ### Risposta
 
@@ -447,8 +450,32 @@ vince ogni modifica successiva. Un invio ripetuto con gli stessi dati non avanza
 corrente nell'esito. Per un record eliminato «ciò che il server ha» è la sua tombstone: rimandarlo a partire dalla
 revisione della tombstone lo ripristina.
 
-Non c'è fusione di campi. Per il testo delle note la regola è la stessa, e in più ciò che non vince viene
-conservato: vedi [Versioni](#versioni).
+Il server non fonde campi: `data` per lui è opaco. Per il testo delle note la regola è la stessa, e in più ciò che non
+vince viene conservato: vedi [Versioni](#versioni).
+
+#### Se nessuno ha cambiato il record
+
+È il **lock ottimistico** della sincronizzazione: nessuno blocca un record per modificarlo, ma chi scrive può chiedere
+che la sua modifica valga solo sullo stato da cui è partita. Lo chiede con `if_unchanged: true` accanto a
+`base_revision`, un record alla volta. Con `if_unchanged` il punto 2 qui sopra non si applica: se la base è superata non
+decide il tempo, la modifica **non è salvata** e l'esito è `conflict`, con il record com'è (o la sua eliminazione). Il
+client, che conosce lo stato da cui era partito, unisce le due modifiche (che cosa si unisce da solo e che cosa si chiede
+alla persona è in [DATA.md](DATA.md#due-modifiche-dello-stesso-record)) e rimanda il risultato con la nuova base.
+
+- **Non è un conflitto** una scrittura uguale a ciò che il server ha già (la stessa rimandata, o lo stesso valore messo
+  da un altro): `settled`, senza nuova revisione. Né lo è un record che il server non ha mai visto, né eliminare ciò
+  che è già eliminato.
+- Vale anche fra modifica ed eliminazione, in entrambi i sensi: eliminare una task cambiata nel frattempo riporta la
+  task; cambiare una task eliminata nel frattempo riporta la tombstone. Chi vuole insistere rimanda dalla revisione che
+  l'esito gli ha dato.
+- Di una nota, intestazione e testo chiedono ciascuno per sé: `if_unchanged` della nota riguarda la sua `revision`,
+  quello di `text` la `text_revision`. L'esito è `conflict` se almeno una delle due parti è stata fermata; l'altra è
+  salvata. Un testo fermato non diventa una versione: il client ce l'ha ancora.
+- Una scrittura fermata che porta il record fuori da uno space eliminato dalla stessa richiesta lo sposta com'è, come
+  una che ha perso: l'esito resta `conflict`.
+- Un client che non manda `if_unchanged` non cambia: per lui decide il tempo. Se scrive su ciò che un altro sta
+  modificando, è l'altro ad accorgersene.
+- Il client lo manda solo a un server che annuncia `sync.if_unchanged` ([Capacità](#capacità)).
 
 ### Esiti
 
@@ -461,6 +488,7 @@ Ogni scrittura ha un esito, con il record com'è sul server dopo la richiesta.
 | `code` | Tipi | Significato | Che cosa fa il client |
 | --- | --- | --- | --- |
 | `settled` | tutti | Accettata, oppure ha perso contro uno stato più recente. Porta il record, o `deleted` se è eliminato | Prende il record restituito, se non ha cambiato la riga dopo l'invio |
+| `conflict` | note, task | Con `if_unchanged`: qualcun altro ha cambiato o eliminato il record dopo `base_revision`, e la modifica non è stata salvata (di una nota, almeno una delle due parti). Porta il record, o `deleted` | Unisce la propria modifica a ciò che ha ricevuto e rimanda con la nuova base |
 | `invalid` | tutti | Il record da solo non è accettabile; `reason` dice il campo. Nulla è stato salvato, e gli altri record proseguono | Lo segna come non sincronizzabile e non lo rimanda finché non cambia |
 | `invalid_space` | tutti | Chi chiama non è membro dello space del record, o lo space non esiste | Lo space è sparito per lui: vedi l'istantanea |
 | `id_taken` | note, task | L'ID è di un record che chi chiama non può vedere, oppure la scrittura creerebbe un record il cui ID vive in un altro space | Dà al proprio record un nuovo UUID, aggiorna i collegamenti locali e lo rimanda |
@@ -589,7 +617,7 @@ Una nota ha tre parti:
 - **Nel pull**: una nota porta `text` quando `text_revision`, o la revisione della membership di chi chiama,
   supera `since`. Altrimenti porta solo `text_revision`, che il client ha già.
 - **In un esito**: la nota porta `text` solo quando il client ha mandato un testo e quello del server è un altro
-  (ha perso): il client prende quello del server. Se ha scritto ancora mentre la risposta viaggiava, non applica
+  (ha perso, o è stato fermato da `if_unchanged`): il client prende quello del server, o lo unisce al proprio. Se ha scritto ancora mentre la risposta viaggiava, non applica
   nulla: il giro successivo ripete il confronto.
 - **Nel ripristino di una versione**: sempre.
 
@@ -607,11 +635,12 @@ scrivendo, non sul server.
 ### Task
 
 Una task è **un'unità sola**: `id`, `space_id`, i tre collegamenti e `data`, con un `updated_at` e una
-`base_revision`. Vince l'ultima modifica del record intero.
+`base_revision`. Per il server vince l'ultima modifica del record intero, a meno che il client non chieda di unire
+lui le due.
 
-- Punto debole noto: un dispositivo completa una task non in linea, un altro la rinomina dopo e sincronizza per
-  primo; il completamento, più vecchio e con base superata, perde. È raro, visibile e rimediabile a mano. Dividere
-  la task in gruppi di campi è un'evoluzione possibile, da decidere con dati d'uso.
+- Un dispositivo completa una task non in linea, un altro la rinomina dopo e sincronizza per primo. Senza
+  `if_unchanged` il completamento, più vecchio e con base superata, perde. Con `if_unchanged` nessuno dei due si perde:
+  il client riceve la task rinominata in un `conflict`, la segna completata e la rimanda.
 - `reason` di `invalid`, il primo che vale: `updated_at`; `base_revision`; `data` (non è un oggetto JSON, supera
   16 KiB, o contiene `\u0000` o un surrogato spaiato, come per le note); `parent_id` (la task stessa).
 - Un collegamento a qualcosa che non c'è non è un errore: la task è salvata senza (vedi [Integrità](#integrità)).
@@ -820,10 +849,14 @@ Che cosa risponde una chiave che non può:
 Uno space come lo vede una chiave:
 
 ```json
-{"id": "…", "name": "Casa", "role": "owner", "membership_id": "…",
+{"id": "…", "name": "Casa", "palette": 2, "role": "owner", "membership_id": "…",
  "members": [{"id": "…", "name": "Gabriele", "role": "owner"}, {"id": "…", "name": "Anna", "role": "member"}],
  "actions": {"note": ["read", "create"], "task": ["read", "complete"]}}
 ```
+
+`palette` è l'icona e il colore dello space come li vede l'account, compresa la sua
+[scelta personale](#icona-e-colore-di-ciascuno): un numero, che lo [stile degli space](#stile-degli-space) traduce in
+colore e disegno. Le task e le note non lo ripetono: hanno `space_id`.
 
 `membership_id` è l'account in quello space: è ciò che va in `who` per assegnargli una task; gli altri `id` di
 `members` sono gli altri membri.
@@ -953,7 +986,7 @@ sta ancora scrivendo.
   "password_reset": true,
   "sync": {
     "protocol": 2, "kinds": ["project", "note", "task"], "sharing": true, "versions": true, "blobs": true,
-    "project_icons": true, "space_looks": true,
+    "project_icons": true, "space_looks": true, "if_unchanged": true,
     "limits": {
       "body_bytes": 4194304, "writes": 200, "page_records": 500, "page_bytes": 2097152,
       "note_title_chars": 500, "note_text_bytes": 1048576, "note_data_bytes": 4096, "task_data_bytes": 16384,
@@ -976,14 +1009,39 @@ sta ancora scrivendo.
   senza il campo non la conosce e rifiuta `icon`.
 - `space_looks` è vero: ogni membro sceglie per sé l'icona e il colore di uno space (`look`, vedi
   [Icona e colore di ciascuno](#icona-e-colore-di-ciascuno)). Un server senza il campo rifiuta `look`.
+- `if_unchanged` è vero: una scrittura può chiedere di essere salvata solo se nessuno ha cambiato il record
+  ([Se nessuno ha cambiato il record](#se-nessuno-ha-cambiato-il-record)). Un server senza il campo rifiuta `if_unchanged`.
 - Il client manda solo i tipi in `kinds`, mostra inviti e membri solo con `sharing`, versioni solo con `versions`,
-  l'icona dei progetti solo con `project_icons`, `look` solo con `space_looks`, e rispetta i limiti prima di inviare.
+  l'icona dei progetti solo con `project_icons`, `look` solo con `space_looks`, `if_unchanged` solo con il campo omonimo, e
+  rispetta i limiti prima di inviare.
 - `push_project_id` è vuoto se FCM non è configurato.
 - `password_reset` è vero quando il server manda email (`SMTP_HOST`): solo allora il client offre di recuperare una
   [password dimenticata](#password-dimenticata). Un server senza il campo non ha quelle route.
 - `agent`: le [chiavi API](#chiavi-api). `keys` è quante ne può avere un account, `page` quanti record al massimo
   dà un elenco, `actions` il vocabolario dei permessi per tipo, nell'ordine in cui mostrarli. Un server senza
   `agent` non ha chiavi.
+
+## Stile degli space
+
+Uno space porta un numero, `palette`. Che aspetto ha quel numero lo dicono due route senza autenticazione, per
+qualsiasi programma che voglia mostrare uno space come lo mostra Pallino:
+
+- `GET /v1/theme/spaces`: `200 {"spaces": […]}`, tutte, in ordine di `palette`;
+- `GET /v1/theme/spaces/{palette}`: `200` con quella sola; `404 not_found` se nessuna ha quel numero.
+
+```json
+{"palette": 7, "name": "Slate", "color": "#505866", "path": "M8.04 23A7.04 7.04 0 0 1 1 15.96L…Z",
+ "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"#505866\" …/></svg>"}
+```
+
+- `name` è il nome del colore, in inglese; `color` è `#RRGGBB`, lo stesso nel tema chiaro e in quello scuro.
+- `svg` è l'icona pronta, nel suo colore. `path` è la stessa forma per chi la disegna da sé: il `d` di un `<path>` in un
+  riquadro 24 × 24, da riempire con la regola `evenodd` (la 2 ha un foro).
+- Ciò che un numero significa non cambia con l'account né con lo space. Una pagina di un'altra origine può leggerle
+  (`Access-Control-Allow-Origin: *`), e si possono tenere per un giorno (`Cache-Control: public, max-age=86400`).
+
+I valori (`internal/httpapi/theme_spaces.json`) sono quelli dell'app web: un suo test (`themeApi.test.ts`) fallisce se i
+due non coincidono più, e dice come riscriverli.
 
 ## Documento OpenAPI
 
@@ -1054,9 +1112,16 @@ non è una garanzia temporale.
 
 ## Limiti e operatività
 
-- Refresh: 20 richieste/minuto per IP. Route con Bearer: 300 richieste/minuto per IP, condivise. Registrazione,
+- Refresh: 20 richieste/minuto per IP. Route con il token di una sessione: 300 richieste/minuto per IP, condivise. Registrazione,
   login, cambio password e scelta di una nuova da un link hanno il proprio limite; `POST /v1/auth/password/forgot` ne
   ha uno suo, di 20 richieste/minuto per IP. Tutti i limiti sono per processo; `429` include `Retry-After: 60`.
+- Route di una chiave API (`/v1/agent/…` e `/mcp`): **300 richieste/minuto per chiave**, da qualunque IP arrivino. Un
+  programma che tiene le chiavi di più account su un server solo ha quindi un limite per ciascuna. La prima richiesta di
+  una chiave in un minuto conta anche per l'IP, prima che la chiave sia cercata; quelle senza chiave, o con una che non
+  esiste, è scaduta o è stata revocata, contano solo per l'IP.
+- L'IP è quello da cui arriva la richiesta. Dietro un proxy è quello che il proxy scrive nell'intestazione nominata da
+  `CLIENT_IP_HEADER` (README, «Dietro un proxy»); senza, tutti i client contano come uno. Un indirizzo IPv6 vale per la
+  sua rete `/64`.
 - Scadenze: 10 secondi per richiesta; 60 secondi per `/v1/sync` e per le immagini.
 - Le scritture e le revoche sono serializzate da un advisory lock transazionale; le letture non lo acquisiscono.
 - Le tombstone vengono conservate: nessuna potatura in questa versione.
@@ -1076,6 +1141,10 @@ non la manda e non la legge, e le sue scritture tengono quella che c'è; un clie
 L'icona e il colore di ciascuno (`look`, migrazione `017`) si aggiungono allo stesso modo. Un client di prima non manda
 `look` e ignora quello che riceve, ma mostra già la scelta fatta altrove, perché la legge in `palette`; la copia che
 rimanda non la cambia.
+
+Il lock ottimistico (`if_unchanged`, l'esito `conflict`) si aggiunge senza toccare il protocollo né il database: un client
+di prima non lo chiede, non riceve mai `conflict`, e per lui decide ancora il tempo; un client nuovo contro un server di
+prima non lo manda, e unisce ciò che può quando riceve le modifiche degli altri. Nello stesso space possono convivere.
 
 Il recupero di una [password dimenticata](#password-dimenticata) (migrazione `018`) è fatto di due route nuove e di
 `password_reset` nelle capacità: un client di prima non le conosce e non cambia nulla per lui.

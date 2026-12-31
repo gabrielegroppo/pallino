@@ -9,7 +9,7 @@
 	import ConfirmDialog from '$lib/ui/components/ConfirmDialog.svelte';
 	import Toasts, { type Toast } from '$lib/ui/components/Toasts.svelte';
 	import { provideShell } from '$lib/ui/context';
-	import { noteHref, placeFrom, placeHref, sectionOf } from '$lib/ui/navigation';
+	import { noteHref, placeFrom, placeHref, sectionOf, taskHref } from '$lib/ui/navigation';
 	import { NotesViewModel } from '$lib/ui/notes/NotesViewModel.svelte';
 	import { recoverNoteDrafts } from '$lib/ui/notes/recoverDrafts';
 	import { startReminders } from '$lib/ui/notify/reminders';
@@ -21,6 +21,7 @@
 	import Sidebar from '$lib/ui/shell/Sidebar.svelte';
 	import UpdatePrompt from '$lib/ui/shell/UpdatePrompt.svelte';
 	import { TaskActions } from '$lib/ui/tasks/TaskActions.svelte';
+	import { TaskConflictViewModel } from '$lib/ui/tasks/TaskConflictViewModel.svelte';
 	import { TasksViewModel } from '$lib/ui/tasks/TasksViewModel.svelte';
 	import Welcome from '$lib/ui/welcome/Welcome.svelte';
 
@@ -63,6 +64,7 @@
 	const add = new AddViewModel(container, vm, toast);
 	const search = new SearchViewModel(container, vm);
 	const tasks = new TaskActions(container, vm, toast);
+	const conflicts = new TaskConflictViewModel(container.conflicts);
 	let tasksList: TasksViewModel | null = null;
 	let notesList: NotesViewModel | null = null;
 	/**
@@ -78,6 +80,7 @@
 	onDestroy(() => {
 		roots.forEach((stop) => stop());
 		vm.dispose();
+		conflicts.dispose();
 		notesList?.dispose();
 		stopReminders();
 		stopDrafts();
@@ -135,11 +138,13 @@
 			else void import('$lib/ui/add/AddDialog.svelte').then((m) => (AddDialog = m.default));
 		});
 	});
-	// New space and the shortcuts, loaded the first time they open, then kept
+	// New space, the shortcuts and the conflicts, loaded the first time they open, then kept
 	let NewSpaceDialog = $state<typeof import('$lib/ui/spaces/NewSpaceDialog.svelte').default | null>(null);
+	let TaskConflictDialog = $state<typeof import('$lib/ui/tasks/TaskConflictDialog.svelte').default | null>(null);
 	let ShortcutsDialog = $state<typeof import('$lib/ui/shell/ShortcutsDialog.svelte').default | null>(null);
 	$effect(() => {
 		if (newSpaceOpen && !NewSpaceDialog) void import('$lib/ui/spaces/NewSpaceDialog.svelte').then((m) => (NewSpaceDialog = m.default));
+		if (conflicts.current && !TaskConflictDialog) void import('$lib/ui/tasks/TaskConflictDialog.svelte').then((m) => (TaskConflictDialog = m.default));
 		if (shortcutsOpen && !ShortcutsDialog) void import('$lib/ui/shell/ShortcutsDialog.svelte').then((m) => (ShortcutsDialog = m.default));
 	});
 
@@ -149,6 +154,7 @@
 		add,
 		search,
 		tasks,
+		conflicts,
 		tasksList: () => (tasksList ??= lasting(() => new TasksViewModel(container, vm))),
 		notesList: () => (notesList ??= lasting(() => new NotesViewModel(container, vm))),
 		openAdd: (words) => void openAdd(words),
@@ -271,6 +277,22 @@
 		if (!welcome) untrack(() => (key === '/' ? openSearch() : void openAdd()));
 	});
 
+	// a conflict to settle waits for a free moment: not over another dialog, nor over what is being written
+	let settling = $state(false);
+	$effect(() => {
+		if (!conflicts.current) {
+			settling = false;
+			return;
+		}
+		if (untrack(() => settling)) return;
+		const look = () => {
+			if (conflicts.wanted || (!document.querySelector('dialog[open]') && !typing(document.activeElement))) settling = true;
+		};
+		look();
+		const again = setInterval(look, 1000);
+		return () => clearInterval(again);
+	});
+
 	let pendingG = false;
 	function onKeydown(e: KeyboardEvent) {
 		if (!vm.loaded && !e.ctrlKey && !e.metaKey && !e.altKey && ['n', '/'].includes(e.key.toLowerCase())) early = e.key;
@@ -332,6 +354,20 @@
 
 {#if tasks.asked}
 	<ConfirmDialog open title={tasks.asked.title} message={tasks.asked.message} choices={tasks.asked.choices} onclose={() => (tasks.asked = null)} />
+{/if}
+{#if TaskConflictDialog && !welcome}
+	<TaskConflictDialog
+		conflict={settling ? conflicts.current : null}
+		others={conflicts.all.length - 1}
+		today={vm.today}
+		busy={conflicts.busy}
+		onsettle={(c, mine) => void conflicts.settle(c, mine)}
+		onedit={(c) => {
+			conflicts.putOff();
+			void goto(taskHref({ space: null, tag: null }, c.task));
+		}}
+		onclose={() => conflicts.putOff()}
+	/>
 {/if}
 {#if phone.current}
 	{#if AddSheet}<AddSheet />{/if}
