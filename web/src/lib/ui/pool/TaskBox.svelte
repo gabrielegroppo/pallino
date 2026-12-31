@@ -80,6 +80,17 @@
 	.done:hover .tick {
 		stroke: #fff;
 	}
+	/* on a phone, as on Android, that it is in progress is said inside the task */
+	@media (max-width: 860px) {
+		.half {
+			display: none;
+		}
+	}
+	@media (hover: none) {
+		.box:not(.done):hover .tick {
+			stroke: transparent;
+		}
+	}
 	:global(:root[data-theme='dark']) .shape {
 		stroke: color-mix(in srgb, var(--main) 72%, white);
 	}

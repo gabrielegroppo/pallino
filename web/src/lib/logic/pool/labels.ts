@@ -1,7 +1,7 @@
 import type { Task } from '$lib/data/tasks/Task';
 import { timeOf } from '$lib/logic/tasks/reminders';
 import { prioLabel } from '$lib/logic/tasks/TaskLanguage';
-import { clockLabel, dateLabel, mondayOf, partsOf, plusMonths, yearDateLabel, type LocalDate, type LocalTime } from '$lib/logic/time';
+import { clockLabel, dateLabel, monthName, partsOf, plusMonths, weekdayName, yearDateLabel, type LocalDate, type LocalTime } from '$lib/logic/time';
 import type { NoteWhen } from './noteWhen';
 import { firstDay } from './order';
 import type { PoolSection, PoolStats, TaskGrouping } from './sections';
@@ -10,7 +10,6 @@ import { timeWordFor } from './taskLine';
 /* What the pool says in words. Port of ui/pool/PoolLabels.kt. */
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /** Whether this computer tells the hours up to 24. */
 let hours24: boolean | null = null;
@@ -31,7 +30,7 @@ export function monthLabel(month: number, today: LocalDate): string {
 	return MONTHS[month % 12] + (year === partsOf(today).year ? '' : ` ${year}`);
 }
 
-const WHEN = { overdue: 'Overdue', today: 'Today', tomorrow: 'Tomorrow', thisWeek: 'This week', nextWeek: 'Next week', month: '', noDate: 'No date', done: 'Done' };
+const WHEN = { overdue: 'Overdue', today: 'Today', tomorrow: 'Tomorrow', thisWeek: 'This week', nextWeek: 'Next week', month: '', noDate: 'No date', later: 'Later', done: 'Done' };
 
 /** What a section is called: "Today", "#Thesis", "!!! Urgent", "Luca". */
 export function sectionLabel({ group: g }: PoolSection, today: LocalDate): string {
@@ -51,6 +50,20 @@ export function sectionLabel({ group: g }: PoolSection, today: LocalDate): strin
 export function sectionDate({ group: g }: PoolSection, today: LocalDate): string | null {
 	if (g.by !== 'when') return null;
 	return g.time === 'today' ? dateLabel(today) : g.time === 'tomorrow' ? dateLabel(today + 1) : null;
+}
+
+/** A [day] in full, as the top of a phone's tasks says today: "Wednesday 23 December". */
+export function daySaid(day: LocalDate): string {
+	const { month, dayOfMonth } = partsOf(day);
+	return `${weekdayName(day, true)} ${dayOfMonth} ${monthName(month, true)}`;
+}
+
+/** The [day] a note was last written, short as a card wants it: "Today", "Tue" in the last week, "18 Dec", "Dec 2025" once the year is another. */
+export function writtenOn(day: LocalDate, today: LocalDate): string {
+	if (day >= today) return 'Today';
+	if (day > today - 7) return weekdayName(day);
+	const { year, month, dayOfMonth } = partsOf(day);
+	return year === partsOf(today).year ? `${dayOfMonth} ${monthName(month)}` : `${monthName(month)} ${year}`;
 }
 
 /** When the notes of a section were written. */

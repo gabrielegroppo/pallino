@@ -5,7 +5,7 @@
 	import type { TaskId } from '$lib/data/ids';
 	import { personInitials } from '$lib/data/spaces/Space';
 	import { ME, type Task } from '$lib/data/tasks/Task';
-	import { GROUPING_LABELS, sectionDate, sectionLabel, statsSaid, tasksSaid } from '$lib/logic/pool/labels';
+	import { daySaid, GROUPING_LABELS, sectionDate, sectionLabel, statsSaid, tasksSaid } from '$lib/logic/pool/labels';
 	import { daysOffered } from '$lib/logic/pool/offered';
 	import { isDone, type PoolSection } from '$lib/logic/pool/sections';
 	import { NO_TASK_FILTERS, prioName } from '$lib/logic/tasks/TaskFilters';
@@ -101,15 +101,17 @@
 	let drawn = $state<ReturnType<typeof VirtualLines<TaskLine>>>();
 	/** How tall the lines are; on a phone, a task with something in small under it. */
 	const size = $derived.by(() => {
-		const [title, task] = phone.current ? [49, 71] : [53, 45];
+		const [title, task] = phone.current ? [46, 75] : [53, 45];
 		return (l: TaskLine) => (l.kind === 'title' ? title : l.kind === 'nothing' ? 300 : task);
 	});
+	const isTitle = (l: TaskLine) => l.kind === 'title';
 
 	// a task just added comes into sight, and shows where it went
 	let shown = $state<TaskId | null>(null);
 	$effect(() => {
 		const id = add.added;
 		if (!id || list.board) return;
+		list.unfoldFor(id);
 		const i = list.indexOf(id);
 		if (i < 0) return;
 		add.added = null;
@@ -120,6 +122,13 @@
 
 	/** A section's title leads to the project it is of, unless it is the one shown. */
 	const leads = (s: PoolSection) => (s.group.by === 'project' && s.group.tag ? placeHref('tasks', { space: place.space, tag: s.group.tag.key }) : null);
+
+	/** On a phone a project's title, and what is left in it, have the colour of its space, when there are more. */
+	function inkOf(s: PoolSection): string | undefined {
+		const spaces = s.group.by === 'project' ? s.group.tag?.spaces : null;
+		const space = phone.current && vm.pool.spaces.length > 1 && spaces?.length === 1 ? vm.pool.space(spaces[0]) : null;
+		return space ? spaceStyle(space) : undefined;
+	}
 
 	// ---- the board: a task put in another column ----
 	async function moveTo(t: Task, c: BoardColumn) {
@@ -314,28 +323,49 @@
 
 {#snippet empty()}
 	<div class="nothing-here">
-		<p>Nothing that the filters let through.</p>
+		<p>{phone.current ? 'No task is like that here.' : 'Nothing that the filters let through.'}</p>
 		<button class="pill" onclick={() => (list.filters = NO_TASK_FILTERS)}>Take the filters off</button>
 	</div>
 {/snippet}
 
+{#snippet top()}
+	<ListTop
+		section="tasks"
+		said={phone.current ? daySaid(vm.today) : statsSaid(list.here)}
+		views={switcher}
+		chipsLabel="Grouped by"
+		filtering={list.filtering}
+		onfilters={() => (filtersOpen = true)}
+	>
+		{#snippet chips()}
+			{#each groupings as g (g.value)}
+				<button class="pill" aria-pressed={g.value === grouping} onclick={() => groupBy(g.value)}>{g.label}</button>
+			{/each}
+		{/snippet}
+	</ListTop>
+{/snippet}
+
+{#snippet title(s: PoolSection)}
+	{@const label = sectionLabel(s, vm.today)}
+	{@const date = sectionDate(s, vm.today)}
+	{@const href = leads(s)}
+	{@const ink = inkOf(s)}
+	{@const count = s.tasks.length}
+	<h2 class:late={label === 'Overdue'} class:ink={ink != null} style={ink}>
+		{#if list.folds(s)}
+			<button aria-expanded={list.shows(s)} onclick={() => list.fold(s)}>{label}<Icon name={list.shows(s) ? 'chevronUp' : 'chevronDown'} size={phone.current ? 18 : 17} /></button>
+		{:else if href}<a {href}>{label}{#if phone.current}<Icon name="chevronRight" size={18} />{/if}</a>
+		{:else}{label}{/if}
+		{#if date}<small>{date}</small>{/if}
+		{#if phone.current}
+			<b role="img" aria-label={`${count} ${isDone(s) ? 'done' : 'to do'}`}>{#if isDone(s)}<Icon name="check" size={15} />{:else}<i></i>{/if}{count}</b>
+		{:else}<span aria-label={tasksSaid(count)}>{count}</span>{/if}
+	</h2>
+{/snippet}
+
 <div class="page" bind:clientWidth={width}>
 	<div class="column">
-		<ListTop
-			section="tasks"
-			said={statsSaid(list.here)}
-			views={phone.current ? undefined : switcher}
-			chipsLabel="Grouped by"
-			filtering={list.filtering}
-			onfilters={() => (filtersOpen = true)}
-		>
-			{#snippet chips()}
-				{#each groupings as g (g.value)}
-					<button class="pill" aria-pressed={g.value === grouping} onclick={() => groupBy(g.value)}>{g.label}</button>
-				{/each}
-			{/snippet}
-		</ListTop>
-
+		{#if !phone.current}{@render top()}{/if}
 		{#if list.board}
 			<TaskBoard
 				columns={list.columns}
@@ -354,22 +384,12 @@
 				oncontextmenu={onContextMenu}
 			/>
 		{:else}
-			<VirtualLines bind:this={drawn} lines={list.lines} {size} label="Tasks" role="listbox" {empty} oncontextmenu={onContextMenu}>
+			<VirtualLines bind:this={drawn} lines={list.lines} {size} top={phone.current ? top : undefined} stays={phone.current ? isTitle : undefined} label="Tasks" role="listbox" {empty} oncontextmenu={onContextMenu}>
 				{#snippet row(l)}
 					{#if l.kind === 'nothing'}
 						<EmptyDesert />
 					{:else if l.kind === 'title'}
-						{@const label = sectionLabel(l.section, vm.today)}
-						{@const date = sectionDate(l.section, vm.today)}
-						{@const href = leads(l.section)}
-						<h2 class:late={label === 'Overdue'}>
-							{#if isDone(l.section)}
-								<button aria-expanded={list.doneShown} onclick={() => (list.doneShown = !list.doneShown)}>{label}<Icon name={list.doneShown ? 'chevronUp' : 'chevronDown'} size={17} /></button>
-							{:else if href}<a {href}>{label}</a>
-							{:else}{label}{/if}
-							{#if date}<small>{date}</small>{/if}
-							<span aria-label={tasksSaid(l.section.tasks.length)}>{l.section.tasks.length}</span>
-						</h2>
+						{@render title(l.section)}
 					{:else}
 						{@const t = l.task}
 						{@const space = vm.pool.space(t.space)}
@@ -463,6 +483,53 @@
 		display: flex;
 		align-items: center;
 		gap: 5px;
+	}
+	@media (max-width: 860px) {
+		h2.ink {
+			color: var(--ink);
+		}
+		h2 a,
+		h2 button {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			/* the whole line is its title's, for a finger */
+			position: relative;
+			min-width: 0;
+		}
+		h2 a::after,
+		h2 button::after {
+			content: '';
+			position: absolute;
+			inset: -16px -100vw -6px -24px;
+		}
+		h2 {
+			overflow: hidden;
+		}
+		h2 a :global(.ico),
+		h2 button :global(.ico) {
+			color: var(--muted);
+		}
+		b {
+			margin-left: auto;
+			color: var(--muted);
+			font-size: 15px;
+			font-weight: 700;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		.late b,
+		.ink b,
+		b :global(.ico) {
+			color: inherit;
+		}
+		i {
+			width: 11px;
+			height: 11px;
+			border: 2px solid;
+			border-radius: 50%;
+		}
 	}
 	.shown {
 		border-radius: 10px;

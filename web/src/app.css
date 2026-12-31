@@ -79,6 +79,8 @@
 	--screen: 100dvh;
 	--shadow-float: 0 1px 2px rgba(34, 26, 19, 0.08), 0 6px 20px rgba(34, 26, 19, 0.14);
 	--shadow-menu: 0 0 0 1px rgba(34, 26, 19, 0.06), 0 12px 36px rgba(34, 26, 19, 0.26);
+	/* what floats over a phone's lists */
+	--shadow-bar: 0 1px 3px rgba(34, 26, 19, 0.12), 0 3px 8px rgba(34, 26, 19, 0.12);
 	font-family: var(--ui-font);
 	font-size: 14px;
 	line-height: 1.4;
@@ -112,6 +114,7 @@
 	--on-accent: #2b2019;
 	--shadow-float: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.45);
 	--shadow-menu: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 36px rgba(0, 0, 0, 0.6);
+	--shadow-bar: 0 1px 3px rgba(0, 0, 0, 0.3), 0 3px 8px rgba(0, 0, 0, 0.3);
 	--tint: var(--neutral-container);
 	--tint-faint: var(--elevated);
 	--ink: var(--text);
@@ -283,6 +286,16 @@ html {
 		overflow: hidden;
 		overscroll-behavior: none;
 	}
+	/* the app's text has its letters a little apart (Material's body), but for what is written */
+	html {
+		letter-spacing: 0.5px;
+	}
+	button {
+		letter-spacing: inherit;
+	}
+	.cm-editor {
+		letter-spacing: normal;
+	}
 	button,
 	a,
 	label,
@@ -436,8 +449,10 @@ input[type='checkbox'].toggle:checked::after {
 	gap: 7px;
 	flex: none;
 }
-.pill:hover {
-	background: var(--neutral-container);
+@media (hover: hover) {
+	.pill:hover {
+		background: var(--neutral-container);
+	}
 }
 .pill[aria-pressed='true'] {
 	background: var(--accent);
@@ -446,9 +461,11 @@ input[type='checkbox'].toggle:checked::after {
 }
 @media (max-width: 860px) {
 	.pill {
-		height: 40px;
-		padding: 0 16px;
-		font-size: 14.5px;
+		height: 38px;
+		font-size: 15px;
+	}
+	.pill[aria-pressed='true'] {
+		font-weight: 500;
 	}
 }
 
@@ -464,6 +481,16 @@ input[type='checkbox'].toggle:checked::after {
 }
 .nothing-here p {
 	margin: 0 0 4px;
+}
+@media (max-width: 860px) {
+	.nothing-here {
+		padding: 28px 24px 12px;
+		gap: 12px;
+		font-size: 16px;
+	}
+	.nothing-here p {
+		margin: 0;
+	}
 }
 
 .visually-hidden {

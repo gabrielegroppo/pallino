@@ -5,6 +5,20 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ## [Unreleased]
 
+### Added
+
+- **Sul telefono** il titolo della sezione che stai guardando (*Today*, *Tomorrow*, un progetto) resta in alto mentre scorri la lista.
+- Sul telefono le task fra più di un mese stanno insieme sotto *Later*, in fondo alla lista e chiuso finché non lo tocchi. Si apre da solo se ne aggiungi una lì.
+- Sul telefono un foglio si chiude tirandolo giù dalla maniglia, o toccandola.
+
+### Changed
+
+- **Sul telefono Pallino Web ha l’aspetto dell’app Android**: gli stessi titoli, colori, spazi e misure, in chiaro e in scuro. Sul computer non cambia niente.
+- Sul telefono la barra in basso è sospesa sulla pagina: gli spazi a sinistra, *Tasks* e *Notes* in mezzo, la ricerca a destra. Con uno spazio scelto il suo colore si vede in cima alla pagina e sul pulsante.
+- Sul telefono le note sono schede su due colonne, le più recenti in alto, ognuna con il suo testo, il suo spazio e il giorno in cui è stata scritta.
+- Sul telefono la ricerca si scrive in basso, dov’è la barra, e la pagina si vede dietro finché non scrivi. Il foglio di una nuova task si chiude toccando fuori.
+- Sul telefono ogni altra pagina ha in alto la freccia per tornare indietro e il suo nome; in una nota lo spazio e il progetto sono un pulsante solo.
+
 ## [0.29.0] - 2026-12-27
 
 ### Added

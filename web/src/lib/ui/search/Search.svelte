@@ -9,8 +9,9 @@
 	import Found from './Found.svelte';
 
 	/**
-	 * Looking for something: over the page, or on a phone in its place. As it is typed, what there is like it; Enter opens
-	 * the first one. The words of the last time are there, chosen, to be written over.
+	 * Looking for something: over the page, or on a phone where its bar is, the page seen behind until something is written.
+	 * As it is typed, what there is like it; Enter opens the first one. The words of the last time are there, chosen, to be
+	 * written over.
 	 */
 	let { open, section, onclose }: { open: boolean; section: Section | null; onclose: () => void } = $props();
 	const { vm, search } = shell();
@@ -35,50 +36,66 @@
 	}
 </script>
 
-<Dialog {open} label="Search" {onclose} width={720} radius={20} full high>
-	<div class="search">
-		<div class="line">
-			{#if phone.current}
-				<button class="round" aria-label="Back" onclick={onclose}><Icon name="back" size={21} /></button>
-			{:else}
-				<Icon name="search" size={20} />
-			{/if}
-			<!-- svelte-ignore a11y_autofocus (asked for, to write in it) -->
-			<input
-				bind:this={field}
-				bind:value={search.text}
-				type="text"
-				role="searchbox"
-				aria-label="Search"
-				placeholder="Tasks, notes, #projects, @people"
-				autocomplete="off"
-				spellcheck="false"
-				enterkeyhint="search"
-				autofocus
-				use:focusIn
-				{onkeydown}
-			/>
-			{#if search.text !== ''}
-				<button
-					class="round"
-					aria-label="Clear"
-					onclick={() => {
-						search.text = '';
-						field?.focus();
-					}}><Icon name="close" size={19} /></button
-				>
-			{/if}
-			{#if !phone.current}<button class="esc kbd" aria-label="Close" onclick={onclose}>Esc</button>{/if}
+{#snippet where()}
+	{#if search.narrow}
+		<div class="where" role="group" aria-label="Where">
+			<button class="pill" class:tinted={space} style={space ? spaceStyle(space) : undefined} aria-pressed={!search.everywhere} onclick={() => ((search.everywhere = false), field?.focus())}
+				>{#if space}<SpaceIcon {space} size={15} />{/if}{here}</button
+			>
+			<button class="pill" aria-pressed={search.everywhere} onclick={() => ((search.everywhere = true), field?.focus())}>Everywhere</button>
 		</div>
-		{#if search.narrow}
-			<div class="where" role="group" aria-label="Where">
-				<button class="pill" class:tinted={space} style={space ? spaceStyle(space) : undefined} aria-pressed={!search.everywhere} onclick={() => ((search.everywhere = false), field?.focus())}
-					>{#if space}<SpaceIcon {space} size={15} />{/if}{here}</button
-				>
-				<button class="pill" aria-pressed={search.everywhere} onclick={() => ((search.everywhere = true), field?.focus())}>Everywhere</button>
-			</div>
+	{/if}
+{/snippet}
+
+{#snippet found()}
+	{#if search.asking}<Found section={section ?? 'tasks'} onback={() => field?.focus()} />{/if}
+{/snippet}
+
+<Dialog {open} label="Search" {onclose} width={720} radius={20} full plain={phone.current && !search.asking} high>
+	<div class="search">
+		{#if phone.current}
+			{@render found()}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Back, Esc and × close it too) -->
+			{#if !search.asking}<div class="page" onclick={onclose}></div>{/if}
 		{/if}
-		{#if search.asking}<Found section={section ?? 'tasks'} onback={() => field?.focus()} />{/if}
+		<div class="foot">
+			{#if phone.current}{@render where()}{/if}
+			<div class="line">
+				{#if !phone.current}<Icon name="search" size={20} />{/if}
+				<!-- svelte-ignore a11y_autofocus (asked for, to write in it) -->
+				<input
+					bind:this={field}
+					bind:value={search.text}
+					type="text"
+					role="searchbox"
+					aria-label="Search"
+					placeholder="Tasks, notes, #projects, @people"
+					autocomplete="off"
+					spellcheck="false"
+					enterkeyhint="search"
+					autofocus
+					use:focusIn
+					{onkeydown}
+				/>
+				{#if phone.current}
+					<button class="round" aria-label="Close search" onclick={onclose}><Icon name="close" size={20} /></button>
+				{:else if search.text !== ''}
+					<button
+						class="round"
+						aria-label="Clear"
+						onclick={() => {
+							search.text = '';
+							field?.focus();
+						}}><Icon name="close" size={19} /></button
+					>
+				{/if}
+				{#if !phone.current}<button class="esc kbd" aria-label="Close" onclick={onclose}>Esc</button>{/if}
+			</div>
+		</div>
+		{#if !phone.current}
+			{@render where()}
+			{@render found()}
+		{/if}
 	</div>
 </Dialog>
 
@@ -154,21 +171,46 @@
 	}
 	@media (max-width: 860px) {
 		.search {
+			position: relative;
 			max-height: 100%;
 			padding-top: var(--safe-top);
 		}
+		.page {
+			flex: 1;
+		}
+		/* where the bar is, and as it is (NavBar) */
+		.foot {
+			position: absolute;
+			inset: auto 0 0;
+			padding: 10px 12px calc(10px + var(--safe-bottom));
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+			background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 92%, transparent) 55%, var(--surface));
+		}
 		.line {
-			padding: 0 8px 0 6px;
+			min-height: 56px;
+			padding: 0 4px 0 18px;
 			gap: 6px;
-			border-bottom: 1px solid var(--line);
+			border: 1.5px solid var(--outline);
+			border-radius: 28px;
+			background: var(--elevated);
+		}
+		input {
+			height: 53px;
+			font-size: 17px;
 		}
 		.round {
-			width: 44px;
-			height: 44px;
+			width: 48px;
+			height: 48px;
 			color: var(--text);
 		}
+		.round:hover {
+			background: none;
+		}
 		.where {
-			padding: 10px 14px 4px;
+			padding: 0;
+			gap: 8px;
 		}
 	}
 </style>

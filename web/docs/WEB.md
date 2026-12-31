@@ -1,6 +1,6 @@
-# Versione web: stato (24 dicembre 2026)
+# Versione web: stato (31 dicembre 2026)
 
-## Com'è adesso (24 dicembre 2026)
+## Com'è adesso (31 dicembre 2026)
 
 **Questa sezione dice com'è l'app oggi; quelle sotto sono la storia di come ci è arrivata.** Dove si contraddicono vale
 questa: Home, Timeline, calendario, Focus, Pomodoro, Go to folder, Tidy, template, archivio, formule, Mermaid, callout,
@@ -15,19 +15,42 @@ il disegno è lo stesso, disposto per il computer.
 
 | Cosa | Dove | Note |
 | :--- | :--- | :--- |
-| Cornice | `routes/+layout.svelte`, `ui/shell/` | Barra laterale (anche a sole icone); sotto 860 px barra in basso, `NavBar.svelte` |
+| Cornice | `routes/+layout.svelte`, `ui/shell/` | Barra laterale (anche a sole icone); sotto 860 px l'aspetto di Android (sotto, *Sul telefono*) |
 | Tasks | `ui/tasks/TasksScreen.svelte` | Lista e board; `TasksViewModel` divide e filtra |
-| Notes | `ui/notes/NotesScreen.svelte`, `NoteScreen.svelte` | Elenco, e la nota a pagina intera al suo posto |
+| Notes | `ui/notes/NotesScreen.svelte`, `NoteScreen.svelte` | Elenco, o schede sul telefono; e la nota a pagina intera al suo posto |
 | Add | `ui/add/AddDialog.svelte`, e il foglio sul telefono | Una bozza sola per i due (`AddViewModel`) |
-| Ricerca | `ui/search/` | Cerca e basta; sopra la pagina, o al suo posto sul telefono |
+| Ricerca | `ui/search/` | Cerca e basta; sopra la pagina, sul telefono dalla barra in basso |
 | Spazi | `ui/spaces/` | Con l'aspetto personale di quelli condivisi |
 
 Le regole sono in `logic/pool/`, portate da Android con i loro test: che cosa si legge in una riga (`PoolLine`), dove va
 una task, che cosa somiglia a ciò che si cerca (`Pool.find`), le sezioni (`sections.ts`).
 
+### Sul telefono
+
+Fino a 860 px (`ui/phone.svelte.ts`, e le media query con la stessa misura) la grafica è quella dell'app Android 0.35:
+stessi caratteri, misure, colori e parole. Il riferimento di ogni parte è il file Kotlin che il suo commento nomina; quando
+là cambia un disegno, si cambia anche qui. Sopra gli 860 px il disegno resta quello per il computer.
+
+| Cosa | Web | Android |
+| :--- | :--- | :--- |
+| Testata, con il colore dello spazio dietro, e i chip | `ui/pool/ListTop.svelte`, `ui/shell/PageHead.svelte` | `PageHead.kt`, `PoolScreen.kt` in `ui/pool/` |
+| Barra sospesa, colonna degli spazi, **+** | `NavBar`, `SpaceButton`, `NewButton` in `ui/shell/` | `PoolNavBar.kt`, `SpaceSwitch.kt`, `PoolLineBar.kt` |
+| Titoli delle sezioni fermi in alto | `VirtualLines` (`stays`) | `stickyHeader` in `PoolScreen.kt` |
+| Note a schede, su due colonne | `NoteCard.svelte`, `VirtualLines` (`columns`) | `PoolNoteCard.kt`, `PoolNoteUi.kt` |
+| Fogli, con la maniglia | `ui/components/Dialog.svelte` (`handle`, `paper`) | `PoolSheet.kt`, `PoolTaskSheet.kt`, `PoolFilters.kt` |
+| Pagine con la freccia e il nome | `ui/shell/Page.svelte` | `PageTitle.kt` |
+
+- **Later**: le task fra più di un mese stanno insieme, chiuse, solo sul telefono (`sectionsIn(…, later)`); sul computer
+  restano divise per mese.
+- La barra e il **+** stanno sopra la lista: `VirtualLines` tiene conto del posto che lasciano sotto (`paddingEnd`), o in
+  fondo sbaglierebbe la sezione in vista.
+- La maniglia di un foglio si tira. È l'unica cosa che si trascina: le righe e le schede restano senza gesture, e gli
+  spazi si ordinano con le frecce (su Android con una maniglia).
+- Da Android restano fuori, su richiesta, la **Timeline** e **Rambler** (la voce).
+
 ### Differenze volute da Android
 
-- Niente Focus, niente Timeline e niente gesture; sul telefono una barra in basso con Tasks e Notes.
+- Niente Focus, niente Timeline e niente gesture sulle righe.
 - Sul computer la board (kanban) e Add a finestra; sul telefono il foglio della nuova task.
 - Una nota sta in un progetto solo (`logic/notes/noteProjects.ts`): quello scelto, o il primo che un suo `#tag` chiama. Su
   Android gli altri tag sono altri suoi progetti; qui restano scritti e non contano.

@@ -1,16 +1,19 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { openIn } from '$lib/logic/pool/Pool';
 	import Icon from '$lib/ui/components/Icon.svelte';
 	import { shell } from '$lib/ui/context';
-	import type { Section } from '$lib/ui/navigation';
+	import { placeHref, type Section } from '$lib/ui/navigation';
 	import { phone } from '$lib/ui/phone.svelte';
 	import { crumbsOf } from '$lib/ui/shell/crumbs';
+	import PageHead from '$lib/ui/shell/PageHead.svelte';
 	import PathHeader from '$lib/ui/shell/PathHeader.svelte';
-	import SpaceButton from '$lib/ui/shell/SpaceButton.svelte';
+	import { spaceStyle } from '$lib/ui/theme/palettes';
 
 	/**
-	 * What is over a list: where one is, with the search and, on a wide window, the [views] and Add; then the [chips] the
-	 * list follows, with its filters at the end.
+	 * What is over a list: where one is, with the search, the [views] and Add; then the [chips] the list follows, with its
+	 * filters at the end. On a phone, as on Android: the page's name and what is [said] of it, over the colour of the space
+	 * chosen, and the project it is narrowed to is the first chip. The rest is at the bottom (NavBar).
 	 */
 	let {
 		section,
@@ -23,26 +26,52 @@
 	}: { section: Section; said: string; views?: Snippet; chips: Snippet; chipsLabel: string; filtering: boolean; onfilters: () => void } = $props();
 	const { vm, openAdd, openSearch } = shell();
 	const adds = $derived(section === 'notes' ? 'New note' : 'New task');
+	const space = $derived(vm.pool.space(vm.place.space) ?? null);
+	const tag = $derived(vm.pool.tag(vm.place.tag));
+	/** What is to do in the project: a note is not something to do. */
+	const open = $derived(tag && section === 'tasks' ? openIn(tag, vm.place.space) : 0);
 </script>
 
-<div class="top">
-	<PathHeader crumbs={crumbsOf(section, vm.place, vm.pool)} {said}>
-		{#snippet before()}
-			{#if phone.current && vm.pool.spaces.length > 1}<SpaceButton {section} />{/if}
-		{/snippet}
-		{#snippet actions()}
-			<button class="search" aria-label="Search" title="Search (/)" aria-keyshortcuts="/ Control+K" onclick={openSearch}><Icon name="search" size={20} /></button>
-			{@render views?.()}
-			{#if !phone.current}
-				<button class="add" aria-label={adds} title={`${adds} (N)`} aria-keyshortcuts="N" onclick={() => openAdd()}><Icon name="plus" size={18} strokeWidth={2.4} /><span>Add</span></button>
-			{/if}
-		{/snippet}
-	</PathHeader>
-	<div class="tools">
-		<div class="scroll-row" role="group" aria-label={chipsLabel}>{@render chips()}</div>
-		<button class="pill filter" class:on={filtering} aria-label={`Filters: ${filtering ? 'on' : 'off'}`} title="Filters" onclick={onfilters}><Icon name="filters" size={17} /><span>Filters</span></button>
+{#if phone.current}
+	<div class="phone" class:glows={space} style={space ? spaceStyle(space) : undefined}>
+		<PageHead name={section === 'notes' ? 'Notes' : 'Tasks'} {space} {said}>
+			{#snippet end()}
+				{#if section === 'tasks'}
+					<a class="you" href="/you" data-cloud={vm.link} aria-label={`You: numbers, spaces and settings${vm.cloud ? ` · ${vm.cloud}` : ''}`}>{vm.initials}</a>
+				{/if}
+			{/snippet}
+		</PageHead>
+		<div class="tools">
+			<div class="scroll-row" role="group" aria-label={chipsLabel}>
+				{#if tag}
+					<a
+						class="pill tag"
+						href={placeHref(section, { space: vm.place.space, tag: null })}
+						style={spaceStyle(vm.pool.space(tag.spaces.length === 1 ? tag.spaces[0] : null))}
+						class:plain={tag.spaces.length !== 1}
+						aria-label={`Only #${tag.slug}${section === 'tasks' ? `, ${open} to do` : ''}. Show everything`}>#{tag.slug}{#if open > 0}<small>{open}</small>{/if}<Icon name="close" size={16} strokeWidth={2.4} /></a
+					>
+				{/if}
+				{@render chips()}
+			</div>
+			<button class="round" class:on={filtering} aria-label={`Filters: ${filtering ? 'on' : 'off'}`} onclick={onfilters}><Icon name="filter" size={20} /></button>
+		</div>
 	</div>
-</div>
+{:else}
+	<div class="top">
+		<PathHeader crumbs={crumbsOf(section, vm.place, vm.pool)} {said}>
+			{#snippet actions()}
+				<button class="search" aria-label="Search" title="Search (/)" aria-keyshortcuts="/ Control+K" onclick={openSearch}><Icon name="search" size={20} /></button>
+				{@render views?.()}
+				<button class="add" aria-label={adds} title={`${adds} (N)`} aria-keyshortcuts="N" onclick={() => openAdd()}><Icon name="plus" size={18} strokeWidth={2.4} /><span>Add</span></button>
+			{/snippet}
+		</PathHeader>
+		<div class="tools">
+			<div class="scroll-row" role="group" aria-label={chipsLabel}>{@render chips()}</div>
+			<button class="pill filter" class:on={filtering} aria-label={`Filters: ${filtering ? 'on' : 'off'}`} title="Filters" onclick={onfilters}><Icon name="filters" size={17} /><span>Filters</span></button>
+		</div>
+	</div>
+{/if}
 
 <style>
 	.top {
@@ -113,31 +142,64 @@
 			padding: 0;
 			justify-content: center;
 		}
-		/* the ways to divide the list are all in sight, beside the filters */
-		.tools .scroll-row {
-			gap: 5px;
-		}
-		.tools .scroll-row > :global(.pill) {
-			padding-inline: 11px;
-		}
 	}
-	@container top (max-width: 379px) {
-		.tools .scroll-row {
-			gap: 4px;
-		}
-		.tools .scroll-row > :global(.pill) {
-			padding-inline: 9px;
-			font-size: 13.5px;
-		}
+
+	/* ---- on a phone ---- */
+	.phone {
+		padding: var(--safe-top) 0 var(--over, 0);
 	}
-	@media (max-width: 860px) {
-		.top {
-			gap: 10px;
-			padding-top: calc(6px + var(--safe-top));
-		}
-		.search {
-			width: 44px;
-			height: 44px;
-		}
+	/* the space chosen is behind the top of the page, and goes away before the list begins */
+	.glows {
+		background: linear-gradient(var(--tint), var(--surface));
+	}
+	.you {
+		width: 38px;
+		height: 38px;
+		margin: 7px 5px 3px;
+		border-radius: 50%;
+		background: var(--neutral-container);
+		color: var(--text);
+		font-size: 14px;
+		font-weight: 700;
+		text-decoration: none;
+		display: grid;
+		place-items: center;
+		flex: none;
+	}
+	.phone .tools {
+		padding: 0 14px 4px 0;
+		gap: 4px;
+	}
+	.phone .scroll-row {
+		gap: 8px;
+		/* a chip's row is as tall as a finger */
+		padding: 5px 8px 5px 16px;
+	}
+	.tag {
+		background: var(--tint);
+		color: var(--ink);
+	}
+	.tag.plain {
+		background: var(--neutral-container);
+		color: var(--text);
+	}
+	.tag small {
+		font-size: 13px;
+		opacity: 0.72;
+	}
+	.round {
+		width: 40px;
+		height: 40px;
+		border: 0;
+		border-radius: 50%;
+		background: var(--chip);
+		color: var(--text);
+		display: grid;
+		place-items: center;
+		flex: none;
+	}
+	.round.on {
+		background: var(--accent);
+		color: var(--on-accent);
 	}
 </style>

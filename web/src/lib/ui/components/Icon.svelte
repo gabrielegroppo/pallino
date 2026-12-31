@@ -11,6 +11,11 @@
 		menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
 		home: '<path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/>',
 		search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+		// as Android draws them (Icons.kt), for what a phone has as the app does
+		lens: '<path d="M16.5 10.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM15 15l5 5"/>',
+		filter: '<path d="M3 6h18M6 12h12M10 18h4"/>',
+		flagLine: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+		plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
 		tasks: '<path d="M3 6l2 2 3-3M3 13l2 2 3-3M11 6h10M11 13h10M11 19h10"/>',
 		notes: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>',
 		lists: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',

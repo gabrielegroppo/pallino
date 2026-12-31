@@ -22,6 +22,7 @@
 	import UpdatePrompt from '$lib/ui/shell/UpdatePrompt.svelte';
 	import { TaskActions } from '$lib/ui/tasks/TaskActions.svelte';
 	import { TasksViewModel } from '$lib/ui/tasks/TasksViewModel.svelte';
+	import { spaceStyle } from '$lib/ui/theme/palettes';
 	import Welcome from '$lib/ui/welcome/Welcome.svelte';
 
 	/** Where this browser keeps the theme and the notes' typeface, for the first paint of the next visit. */
@@ -159,8 +160,6 @@
 
 	// a link to a new password may open in a browser that has never seen Pallino: the welcome waits until it has been used
 	const welcome = $derived(vm.loaded && vm.settings.firstName.trim() === '' && page.url.pathname !== '/reset');
-	/** A note on a phone is the whole screen. */
-	const noteAlone = $derived(phone.current && page.url.pathname.startsWith('/note/'));
 
 	// the sidebar as it was left on this computer; on a small window it starts folded
 	const FOLDED = 'pallino.sidebar';
@@ -207,16 +206,24 @@
 
 	// the browser's bar (the phone's status bar, installed) goes with the page
 	let frameEl = $state<HTMLDivElement>();
+	/** A phone's list is at its top, where the space chosen is seen behind the page's name (ListTop). */
+	let atTop = $state(true);
+	const glows = $derived(phone.current && list && atTop ? vm.pool.space(vm.place.space) : null);
+	$effect.pre(() => {
+		void page.url;
+		atTop = true;
+	});
 	$effect(() => {
 		// what the frame's colour comes from
 		void [vm.settings.appTheme, vm.settings.theme, phone.current];
+		const space = glows;
 		const el = frameEl;
 		if (!el) return;
 		const media = matchMedia('(prefers-color-scheme: dark)');
 		const paint = () =>
 			requestAnimationFrame(() => {
 				const probe = document.createElement('span');
-				probe.style.cssText = 'position:absolute;visibility:hidden;background:var(--surface)';
+				probe.style.cssText = `position:absolute;visibility:hidden;${space ? `${spaceStyle(space)};background:var(--tint)` : 'background:var(--surface)'}`;
 				el.append(probe);
 				const colour = getComputedStyle(probe).backgroundColor;
 				document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour);
@@ -310,7 +317,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="frame" bind:this={frameEl}>
+<div class="frame" bind:this={frameEl} onscrollcapture={(e) => phone.current && (e.target as HTMLElement).hasAttribute?.('data-page-scroll') && (atTop = (e.target as HTMLElement).scrollTop < 40)}>
 	{#if !phone.current && vm.loaded}<Sidebar {section} {list} {folded} onfold={fold} />{/if}
 	<main>
 		{#if vm.error}
@@ -325,9 +332,11 @@
 		{:else if !vm.error}
 			<div class="loading" aria-busy="true"></div>
 		{/if}
-		{#if phone.current && list && vm.loaded}<NewButton section={section ?? 'tasks'} />{/if}
+		{#if phone.current && list && vm.loaded && !(searching && Search)}
+			<NewButton section={section ?? 'tasks'} />
+			<NavBar section={section ?? 'tasks'} />
+		{/if}
 	</main>
-	{#if phone.current && !noteAlone}<NavBar {section} page={list} />{/if}
 </div>
 
 {#if tasks.asked}
@@ -385,14 +394,13 @@
 			top: var(--app-top, 0);
 			height: var(--app-height, var(--screen));
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: minmax(0, 1fr) auto;
 			--workspace-gutter: 14px;
 		}
 		main {
 			grid-column: 1;
 		}
 		/* while something is being written, the keyboard has the bottom */
-		:global(.frame:has(main input:not([type='checkbox']):focus, main textarea:focus) > .bottom),
+		:global(.frame:has(main input:not([type='checkbox']):focus, main textarea:focus) .bottom),
 		:global(.frame:has(main input:not([type='checkbox']):focus, main textarea:focus) .round-new) {
 			display: none;
 		}

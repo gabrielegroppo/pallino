@@ -3,7 +3,7 @@ import type { TaskId } from '$lib/data/ids';
 import { SAVED_TASK_FILTERS, savedTaskFilters } from '$lib/data/settings/SavedFilters';
 import type { Task } from '$lib/data/tasks/Task';
 import { EVERYWHERE, samePlace, type Pool } from '$lib/logic/pool/Pool';
-import { groupingsIn, isDone, readGrouping, sectionsIn, statsIn, type PoolSection, type TaskGrouping } from '$lib/logic/pool/sections';
+import { groupingsIn, isDone, isLater, readGrouping, sectionsIn, statsIn, type PoolSection, type TaskGrouping } from '$lib/logic/pool/sections';
 import { NO_TASK_FILTERS, anyTaskFilter, taskMatches, type TaskFilters } from '$lib/logic/tasks/TaskFilters';
 import { phone } from '$lib/ui/phone.svelte';
 import type { ShellViewModel } from '$lib/ui/shell/ShellViewModel.svelte';
@@ -22,6 +22,8 @@ export class TasksViewModel {
 	filters = $state.raw<TaskFilters>(NO_TASK_FILTERS);
 	/** What is done is folded until it is asked for. */
 	doneShown = $state(false);
+	/** So is what is more than a month away, which a phone keeps apart. */
+	laterShown = $state(false);
 
 	filtering = $derived(anyTaskFilter(this.filters));
 	kept = $derived.by(() => savedTaskFilters.read(this.shell.values[SAVED_TASK_FILTERS]));
@@ -39,14 +41,14 @@ export class TasksViewModel {
 		return this.filtering ? pool.only((t) => taskMatches(filters, t, today, now)) : pool;
 	});
 	here = $derived.by(() => (this.filtering || !samePlace(this.shell.place, EVERYWHERE) ? statsIn(this.pool, this.shell.today, this.shell.place) : this.shell.stats));
-	private sections: PoolSection[] = $derived.by(() => sectionsIn(this.pool, this.shell.place, this.grouping, this.shell.today));
+	private sections: PoolSection[] = $derived.by(() => sectionsIn(this.pool, this.shell.place, this.grouping, this.shell.today, phone.current));
 	lines: TaskLine[] = $derived.by(() => {
 		const lines: TaskLine[] = [];
 		// what is done stays under it; what the filters hide is said in words
 		if (this.sections.every(isDone) && !(this.filtering && this.sections.length === 0)) lines.push({ kind: 'nothing', key: 'nothing' });
 		for (const section of this.sections) {
 			lines.push({ kind: 'title', key: section.key, section });
-			if (isDone(section) && !this.doneShown) continue;
+			if (!this.shows(section)) continue;
 			for (const task of section.tasks) lines.push({ kind: 'task', key: task.id, task, section });
 		}
 		return lines;
@@ -57,6 +59,26 @@ export class TasksViewModel {
 		private readonly app: AppContainer,
 		private readonly shell: ShellViewModel
 	) {}
+
+	/** Whether a tap on the title of [s] folds it. */
+	folds(s: PoolSection): boolean {
+		return isDone(s) || isLater(s);
+	}
+
+	/** Whether the tasks of [s] are under its title. */
+	shows(s: PoolSection): boolean {
+		return isDone(s) ? this.doneShown : isLater(s) ? this.laterShown : true;
+	}
+
+	fold(s: PoolSection) {
+		if (isDone(s)) this.doneShown = !this.doneShown;
+		else this.laterShown = !this.laterShown;
+	}
+
+	/** Opens Later when [id] is there: a task just added is seen. */
+	unfoldFor(id: TaskId) {
+		if (!this.laterShown && this.sections.some((s) => isLater(s) && s.tasks.some((t) => t.id === id))) this.laterShown = true;
+	}
 
 	passes(t: Task): boolean {
 		return taskMatches(this.filters, t, this.shell.today, this.shell.now);

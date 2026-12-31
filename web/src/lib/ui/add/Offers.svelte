@@ -26,18 +26,18 @@
 <style>
 	.row {
 		display: flex;
-		gap: 7px;
+		gap: 8px;
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
 	button {
-		height: 42px;
+		height: 38px;
 		padding: 0 14px;
 		border: 0;
 		border-radius: 999px;
 		background: var(--chip);
 		font-size: 15px;
-		font-weight: 600;
+		font-weight: 500;
 		white-space: nowrap;
 		flex: none;
 	}

@@ -32,7 +32,7 @@
 	/>
 {/if}
 
-<Page title="Trash" crumbs={[{ label: 'you', href: '/you' }, { label: 'trash' }]} said={`The last ${TRASH_DAYS} days`}>
+<Page title="Trash" crumbs={[{ label: 'you', href: '/you' }, { label: 'trash' }]} said={`The last ${TRASH_DAYS} days`} before="/profile">
 	{#snippet actions()}
 		{#if entries.length > 0}<button class="pill danger" onclick={() => (confirmEmpty = true)}>Empty the trash</button>{/if}
 	{/snippet}

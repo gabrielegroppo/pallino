@@ -6,6 +6,7 @@
 	import { isoDate, isoTime, parseIsoDate, parseIsoTime, type LocalDate, type LocalDateTime } from '$lib/logic/time';
 	import Icon from '$lib/ui/components/Icon.svelte';
 	import { MARK_HUES, taskParts, type PartChoice, type TaskPart } from './taskParts';
+	import { phone } from '$lib/ui/phone.svelte';
 	import SmallMenu, { type SmallChoice } from '$lib/ui/pool/SmallMenu.svelte';
 
 	/**
@@ -33,6 +34,9 @@
 	} = $props();
 
 	const parts = $derived(taskParts(line, tags, space, today, now));
+	/** Those Android has another icon for (TaskChips.kt). */
+	const ON_PHONES: Record<string, string> = { flag: 'flagLine', hash: 'folder' };
+	const iconOf = (p: TaskPart) => (phone.current && ON_PHONES[p.icon]) || p.icon;
 	let row = $state<HTMLDivElement>();
 	let open = $state<{ label: string; anchor: HTMLElement; keys: boolean } | null>(null);
 	let picking = $state<{ label: string; pick: NonNullable<PartChoice['pick']> } | null>(null);
@@ -140,7 +144,7 @@
 				onpointerdown={(e) => e.preventDefault()}
 				onclick={(e) => toggle(p, e)}
 			>
-				<Icon name={p.icon} size={16} />{p.said ?? p.label}
+				<Icon name={iconOf(p)} size={16} />{p.said ?? p.label}
 			</button>
 		{/if}
 	{/each}
@@ -199,5 +203,24 @@
 		background: none;
 		outline: none;
 		font-size: 14px;
+	}
+	/* on a phone, one row that goes along under a finger: the sheet stays low, over the keyboard */
+	@media (max-width: 860px) {
+		.chips {
+			flex-wrap: nowrap;
+			gap: 8px;
+			overflow-x: auto;
+			scrollbar-width: none;
+			overscroll-behavior-x: contain;
+		}
+		.chip,
+		.picker {
+			padding: 0 14px;
+			gap: 7px;
+			font-size: 15px;
+		}
+		.said {
+			font-weight: 500;
+		}
 	}
 </style>

@@ -8,6 +8,7 @@
 	import { prioLabel, prioMarks, projectSlug } from '$lib/logic/tasks/TaskLanguage';
 	import type { LocalDate, LocalDateTime } from '$lib/logic/time';
 	import Icon from '$lib/ui/components/Icon.svelte';
+	import { phone } from '$lib/ui/phone.svelte';
 	import Marked from '$lib/ui/pool/Marked.svelte';
 	import TaskBox from '$lib/ui/pool/TaskBox.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
@@ -81,7 +82,7 @@
 		if (e.key === 'Enter' && e.target === e.currentTarget) onopen();
 	}}
 >
-	<TaskBox task={t} {space} {now} {ontoggle} />
+	<TaskBox task={t} {space} {now} size={phone.current ? 26 : 22} {ontoggle} />
 	<div class="body">
 		<span class="title"><Marked text={t.title} {words} /></span>
 		<span class="small">
@@ -226,23 +227,43 @@
 		box-shadow: inset 0 0 0 2px var(--main);
 	}
 	@media (max-width: 860px) {
+		/* the box is in the middle of a finger's room, the title from its end */
 		.row {
-			gap: 12px;
-			padding-right: 4px;
+			gap: 11px;
+			padding: 0 0 0 17px;
 			border-radius: 0;
 		}
 		.row :global(.box) {
-			margin-top: 12px;
+			margin-top: 11px;
 		}
 		.body {
-			padding: 12px 0 13px;
+			gap: 3px 12px;
+			padding: 12px 16px 12px 0;
 		}
 		.title {
 			font-size: 16px;
 		}
-		.row.selected {
+		.small {
+			gap: 3px 9px;
+			line-height: 24px;
+			font-weight: 400;
+		}
+		.time,
+		.name {
+			font-weight: 500;
+		}
+		.face {
+			width: 24px;
+			height: 24px;
+			font-size: 11px;
+		}
+		/* its sheet is over the list: the row needs nothing to be told by */
+		.row.selected:not(.armed):not(:focus-visible) {
 			background: none;
 			box-shadow: none;
+		}
+		.row.selected:not(:focus-visible) .body {
+			border-color: var(--line);
 		}
 		.row:active {
 			background: var(--chip);
