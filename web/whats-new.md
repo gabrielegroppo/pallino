@@ -8,6 +8,8 @@ same format as Android's (`android/app/src/main/assets/whats-new.md`), read by t
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-31
+
 ### On your phone
 - Pallino looks like the Android app: the same titles, colours, spaces and sheets.
 - Notes are cards in two columns, each with the day it was written.
