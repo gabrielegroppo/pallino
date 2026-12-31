@@ -182,8 +182,9 @@
 				</select></label
 			>
 			<p class="help">
-				Browsers show notifications only while they are open. The reminders you can count on stay on the phone; with an account, the server
-				will send them here too.
+				{phone.current
+					? 'A page rings only while it is on the screen: in the background a phone soon puts it to sleep, and what it missed rings when you are back.'
+					: 'Browsers show them only while a Pallino tab is open, in the background too.'} The reminders you can count on are the Android app’s.
 			</p>
 		</section>
 

@@ -12,7 +12,7 @@
 	import { noteHref, placeFrom, placeHref, sectionOf, taskHref } from '$lib/ui/navigation';
 	import { NotesViewModel } from '$lib/ui/notes/NotesViewModel.svelte';
 	import { recoverNoteDrafts } from '$lib/ui/notes/recoverDrafts';
-	import { startReminders } from '$lib/ui/notify/reminders';
+	import { onReminderOpened, startReminders } from '$lib/ui/notify/reminders';
 	import { phone } from '$lib/ui/phone.svelte';
 	import { SearchViewModel } from '$lib/ui/search/SearchViewModel.svelte';
 	import NavBar from '$lib/ui/shell/NavBar.svelte';
@@ -47,6 +47,7 @@
 	const container = app();
 	const vm = new ShellViewModel(container);
 	const stopReminders = startReminders(container);
+	const stopOpened = onReminderOpened((url) => void goto(url));
 	// what a note page wrote down and never saved (a tab closed at once) goes into its note
 	const stopDrafts = recoverNoteDrafts(container);
 
@@ -84,6 +85,7 @@
 		conflicts.dispose();
 		notesList?.dispose();
 		stopReminders();
+		stopOpened();
 		stopDrafts();
 	});
 
