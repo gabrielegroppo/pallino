@@ -35,6 +35,7 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
   ne restano senza; quelle nel progetto della task prendono quello che ha nel nuovo spazio.
 - I promemoria non arrivavano mai su Chrome per Android. Ora arrivano, finché Pallino è aperto.
 - Un clic su un promemoria apre la task nella scheda già aperta, senza ricaricare la pagina.
+- *About* dice la versione vera di Pallino Web, e non più sempre 0.1.0.
 
 ## [0.30.0] - 2026-12-31
 
