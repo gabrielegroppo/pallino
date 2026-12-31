@@ -119,6 +119,8 @@ object Ink {
     val Faint get() = you?.let { lerp(it.onSurfaceVariant, it.outline, 0.5f) } ?: n.faint
     val Line get() = you?.surfaceContainerHighest ?: n.line
     val Chip get() = you?.surfaceContainerHigh ?: n.chip
+    /** Behind a task of the list, barely there: between the page and [Chip], so it is of the theme and what reads on both reads on it. */
+    val Card get() = lerp(Surface, Chip, 0.7f)
     /** The outline of options that aren't chosen (3:1 on the page). */
     val Outline get() = you?.outline ?: n.outline
     /** Sheet handles and light borders. */

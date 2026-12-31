@@ -6,6 +6,9 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+### Tasks
+- Every task is on a card of its own, in the colours of your theme.
+
 ## [0.36.0] - 2026-12-31
 
 ### Tasks

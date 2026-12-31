@@ -62,6 +62,20 @@ class AppearanceTest {
         }
     }
 
+    /** The card of a task is barely there, but it is there, and all a task says reads on it: also one that is done, or late. */
+    @Test
+    fun aTaskReadsOnItsCardInEveryTheme() = AppTheme.entries.forEach { theme ->
+        Appearance.wallpaper = wallpaper
+        Appearance.appTheme = theme
+        for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
+            Appearance.theme = mode
+            assertTrue("a card, $theme $mode", Ink.Card != Ink.Surface)
+            assertTrue("Text, $theme $mode", contrast(Ink.Text, Ink.Card) >= 7f)
+            for (c in listOf(Ink.Muted, Ink.Faint, Ink.Danger)) assertTrue("$c, $theme $mode", contrast(c, Ink.Card) >= 4.5f)
+            Palettes.indices.forEach { assertTrue("project, palette $it, $theme $mode", contrast(Space("S", it).ink, Ink.Card) >= 4.5f) }
+        }
+    }
+
     @Test
     fun eachThemeHasItsTypefacesAndNotesFollowItUnlessAnotherIsChosen() {
         Appearance.noteFont = NoteFont.Theme

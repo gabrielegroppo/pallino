@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,10 +79,14 @@ private const val SIDEWAYS = 2f
  * A row that does [right] when swiped to the right and [left] when swiped to the left ([SwipeAction.Off]: that way
  * doesn't move). Only a clearly sideways drag moves it: a slanted one is the list scrolling. Past [SWIPE_AT] of the
  * width the action's colour fills in, with a tick; let go there and [onSwipe] runs, and the row comes back. A quick
- * flick that stops short does nothing. With TalkBack the two actions are in the row's actions menu.
+ * flick that stops short does nothing. With TalkBack the two actions are in the row's actions menu. A row that is a card
+ * says its [background] and [shape].
  */
 @Composable
-fun SwipeRow(right: SwipeAction, left: SwipeAction, color: Color, onSwipe: (SwipeAction) -> Unit, content: @Composable () -> Unit) {
+fun SwipeRow(
+    right: SwipeAction, left: SwipeAction, color: Color, onSwipe: (SwipeAction) -> Unit, background: Color = Ink.Surface, shape: Shape = RectangleShape,
+    content: @Composable () -> Unit,
+) {
     val run by rememberUpdatedState(onSwipe)
     val r by rememberUpdatedState(right)
     val l by rememberUpdatedState(left)
@@ -151,7 +157,7 @@ fun SwipeRow(right: SwipeAction, left: SwipeAction, color: Color, onSwipe: (Swip
             }
         }
         // opaque, so the action shows only where the row has moved away
-        Box(Modifier.offset { IntOffset(dx.roundToInt(), 0) }.background(Ink.Surface)) { content() }
+        Box(Modifier.offset { IntOffset(dx.roundToInt(), 0) }.clip(shape).background(background)) { content() }
     }
 }
 

@@ -191,20 +191,22 @@ fun PoolScreen(
     // [section] is null for what is found, which can be of any day and from anywhere
     val row: @Composable (PoolUiState, Task, PoolSection?) -> Unit = { s, t, section ->
         s.spaces.firstOrNull { it.id == t.space }?.let { space ->
-            SwipeRow(SwipeAction.Off, if (t.done) SwipeAction.Off else s.swipeLeft, space.main, onSwipe = { a ->
-                when (a) {
-                    SwipeAction.Complete -> toggle(t)
-                    SwipeAction.Day, SwipeAction.Deadline -> picking = t to a
-                    else -> onAction(PoolAction.Swiped(t.id, a))
+            Box(Modifier.aroundTaskCard()) {
+                SwipeRow(SwipeAction.Off, if (t.done) SwipeAction.Off else s.swipeLeft, space.main, onSwipe = { a ->
+                    when (a) {
+                        SwipeAction.Complete -> toggle(t)
+                        SwipeAction.Day, SwipeAction.Deadline -> picking = t to a
+                        else -> onAction(PoolAction.Swiped(t.id, a))
+                    }
+                }, background = Ink.Card, shape = TaskCardShape) {
+                    PoolRow(
+                        t, space, time = if (t.done) "" else whenOf(t, today, hours24, withDay = section?.time != PoolTime.Today && section?.time != PoolTime.Tomorrow),
+                        name = s.names[t.id].takeIf { s.tag == null || section == null }, progress = s.progress[t.id], onToggle = { toggle(t) },
+                        onOpen = { focusManager.clearFocus(); onAction(PoolAction.Opened(t.id)) },
+                        words = if (section == null) s.reading?.finding?.words.orEmpty() else emptyList(),
+                        late = section != null && !t.done && t.firstDay()?.isBefore(today) == true, under = section?.group, card = true,
+                    )
                 }
-            }) {
-                PoolRow(
-                    t, space, time = if (t.done) "" else whenOf(t, today, hours24, withDay = section?.time != PoolTime.Today && section?.time != PoolTime.Tomorrow),
-                    name = s.names[t.id].takeIf { s.tag == null || section == null }, progress = s.progress[t.id], onToggle = { toggle(t) },
-                    onOpen = { focusManager.clearFocus(); onAction(PoolAction.Opened(t.id)) },
-                    words = if (section == null) s.reading?.finding?.words.orEmpty() else emptyList(),
-                    late = section != null && !t.done && t.firstDay()?.isBefore(today) == true, under = section?.group,
-                )
             }
         }
     }

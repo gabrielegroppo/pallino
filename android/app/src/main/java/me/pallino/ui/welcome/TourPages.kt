@@ -156,10 +156,12 @@ internal fun TourPages(
                                 SectionLine(section.label(today)) { TasksLeft(section.tasks.size, Ink.Muted, section.isDone) }
                                 for (t in section.tasks) {
                                     val withDay = section.time != PoolTime.Today && section.time != PoolTime.Tomorrow
-                                    PoolRow(
-                                        t, spaces.first { it.id == t.space }, whenOf(t, today, hours24, withDay),
-                                        project.takeIf { t.id == task.id }, null, onToggle = { toggle(t.id) }, onOpen = { open(t.id) },
-                                    )
+                                    Box(Modifier.aroundTaskCard().clip(TaskCardShape).background(Ink.Card)) {
+                                        PoolRow(
+                                            t, spaces.first { it.id == t.space }, whenOf(t, today, hours24, withDay),
+                                            project.takeIf { t.id == task.id }, null, onToggle = { toggle(t.id) }, onOpen = { open(t.id) }, card = true,
+                                        )
+                                    }
                                 }
                             }
                         }

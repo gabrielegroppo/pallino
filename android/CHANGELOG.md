@@ -19,6 +19,11 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Changed
+
+- Every task of the list is on a card of its own, with round corners and a background that is barely there, in the colours of the
+  theme: one task is told from the next at a glance, with no lines between them. So are the tasks one looks for.
+
 ## [0.36.0] - 2026-12-31
 
 ### Added

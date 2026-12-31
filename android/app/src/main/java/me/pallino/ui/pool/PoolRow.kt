@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,6 +116,12 @@ internal fun SectionLine(title: String, modifier: Modifier = Modifier, ink: Colo
     left()
 }
 
+/** What a task of the list is on: a card of its own, which tells it from the one before and the one after. */
+internal val TaskCardShape = RoundedCornerShape(16.dp)
+
+/** Around the card of a task: its box is under the first letter of the section's title. */
+internal fun Modifier.aroundTaskCard() = padding(horizontal = 12.dp, vertical = 3.dp)
+
 /** Where the first line of a row has its middle: half the box to tick, which is as tall as a finger. */
 private val FirstLine = 24.dp
 
@@ -137,9 +144,11 @@ internal fun PoolRow(
     late: Boolean = false,
     /** What the section it is in says already, which the row doesn't again. */
     under: PoolGroup? = null,
+    /** It is on a card ([TaskCardShape]), which tells it from the others without the line under it. */
+    card: Boolean = false,
 ) {
     val quiet = Ink.Muted
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open", onClick = onOpen).padding(start = 6.dp)) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open", onClick = onOpen).padding(start = if (card) 0.dp else 6.dp)) {
         TaskBox(task, space, onToggle)
         Column(Modifier.weight(1f)) {
             TitleAndDetails(
@@ -163,7 +172,7 @@ internal fun PoolRow(
                     if (task.who.isNotEmpty() && task.who != ME && under !is PoolGroup.For) Face(task.who, 24.dp)
                 }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.Line))
+            if (!card) Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.Line))
         }
     }
 }
