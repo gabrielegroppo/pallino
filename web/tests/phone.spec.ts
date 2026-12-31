@@ -107,8 +107,8 @@ test('+ is the only thing that adds: a task on its sheet, a note on its page', a
 	await field.fill('Buy bread today');
 	await sheet.getByRole('button', { name: 'Add task' }).click();
 	await expect(field).toHaveValue('');
-	// as on Android, a tap out of the sheet closes it
-	await page.touchscreen.tap(WIDTH / 2, 60);
+	// as on Android, a tap out of the sheet closes it: lower than what says the task was added, there or not yet
+	await page.touchscreen.tap(WIDTH / 2, 200);
 	await expect(sheet).toBeHidden();
 	await expect(row(page, 'Buy bread')).toBeVisible();
 
