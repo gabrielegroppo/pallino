@@ -1,0 +1,31 @@
+{
+  "days": [
+    {"file": "pallino-auto-2026-10-27.json", "day": "2026-10-27"},
+    {"file": "pallino-auto-2026-10-27.json.tmp", "day": null},
+    {"file": "pallino-backup-2026-10-27.json", "day": null},
+    {"file": "pallino-auto-yesterday.json", "day": null}
+  ],
+  "due": [
+    {"name": "the first of the day", "on": true, "hasUser": true, "hasOwnData": true, "made": ["pallino-auto-2026-10-26.json"], "today": "2026-10-27", "expected": true},
+    {"name": "the first of all", "on": true, "hasUser": true, "hasOwnData": true, "made": [], "today": "2026-10-27", "expected": true},
+    {"name": "made already today", "on": true, "hasUser": true, "hasOwnData": true, "made": ["pallino-auto-2026-10-26.json", "pallino-auto-2026-10-27.json"], "today": "2026-10-27", "expected": false},
+    {"name": "off", "on": false, "hasUser": true, "hasOwnData": true, "made": [], "today": "2026-10-27", "expected": false},
+    {"name": "nobody has started yet", "on": true, "hasUser": false, "hasOwnData": true, "made": [], "today": "2026-10-27", "expected": false},
+    {"name": "nothing to keep, as after Erase data", "on": true, "hasUser": true, "hasOwnData": false, "made": ["pallino-auto-2026-10-26.json"], "today": "2026-10-27", "expected": false}
+  ],
+  "old": [
+    {"name": "seven stay", "files": ["pallino-auto-2026-10-21.json", "pallino-auto-2026-10-22.json", "pallino-auto-2026-10-23.json", "pallino-auto-2026-10-24.json", "pallino-auto-2026-10-25.json", "pallino-auto-2026-10-26.json", "pallino-auto-2026-10-27.json"], "expected": []},
+    {"name": "of ten the three oldest go, in whatever order they are", "files": ["pallino-auto-2026-10-18.json", "pallino-auto-2026-10-20.json", "pallino-auto-2026-10-22.json", "pallino-auto-2026-10-24.json", "pallino-auto-2026-10-26.json", "pallino-auto-2026-10-19.json", "pallino-auto-2026-10-21.json", "pallino-auto-2026-10-23.json", "pallino-auto-2026-10-25.json", "pallino-auto-2026-10-27.json"], "expected": ["pallino-auto-2026-10-20.json", "pallino-auto-2026-10-19.json", "pallino-auto-2026-10-18.json"]},
+    {"name": "what isn't one is let be", "files": ["notes.json", "pallino-auto-2026-10-20.json", "pallino-auto-2026-10-21.json", "pallino-auto-2026-10-22.json", "pallino-auto-2026-10-23.json", "pallino-auto-2026-10-24.json", "pallino-auto-2026-10-25.json", "pallino-auto-2026-10-26.json", "pallino-auto-2026-10-27.json"], "expected": ["pallino-auto-2026-10-20.json"]}
+  ],
+  "entries": [
+    {"entry": "img/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.webp", "picture": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.webp"},
+    {"entry": "pallino-backup/img/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.jpeg", "picture": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.jpeg"},
+    {"entry": "img/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.svg", "picture": null},
+    {"entry": "img/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde.png", "picture": null},
+    {"entry": "img/0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF.png", "picture": null},
+    {"entry": "img/../0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.png", "picture": null},
+    {"entry": "pictures/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.png", "picture": null},
+    {"entry": "backup.json", "picture": null}
+  ]
+}

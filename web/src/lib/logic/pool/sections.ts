@@ -1,7 +1,7 @@
 import type { SpaceId } from '$lib/data/ids';
 import type { Space } from '$lib/data/spaces/Space';
 import { ME, type Task } from '$lib/data/tasks/Task';
-import { mondayOf, partsOf, type LocalDate } from '$lib/logic/time';
+import { mondayOf, partsOf, plusMonths, type LocalDate } from '$lib/logic/time';
 import { firstDay, inTime } from './order';
 import { EVERYWHERE, type Pool, type PoolPlace, type PoolTag } from './Pool';
 
@@ -17,10 +17,10 @@ export function readGrouping(key: string | undefined): TaskGrouping {
 	return TASK_GROUPINGS.find((g) => g === key) ?? 'day';
 }
 
-/** When the tasks of a section are, in the order the list shows them. */
-export type PoolTime = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'nextWeek' | 'month' | 'noDate' | 'done';
+/** When the tasks of a section are, in the order the list shows them. 'later' is more than a month away, where it is kept apart. */
+export type PoolTime = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'nextWeek' | 'month' | 'noDate' | 'later' | 'done';
 
-const TIMES: PoolTime[] = ['overdue', 'today', 'tomorrow', 'thisWeek', 'nextWeek', 'month', 'noDate', 'done'];
+const TIMES: PoolTime[] = ['overdue', 'today', 'tomorrow', 'thisWeek', 'nextWeek', 'month', 'noDate', 'later', 'done'];
 
 /** What the tasks of a section have in common. */
 export type PoolGroup =
@@ -40,6 +40,7 @@ export interface PoolSection {
 }
 
 export const isDone = (s: PoolSection) => s.group.by === 'when' && s.group.time === 'done';
+export const isLater = (s: PoolSection) => s.group.by === 'when' && s.group.time === 'later';
 
 export const monthOf = (day: LocalDate): number => {
 	const { year, month } = partsOf(day);
@@ -85,19 +86,22 @@ const withDone = (sections: PoolSection[], done: Task[]): PoolSection[] =>
 
 /**
  * [tasks] by when they are, all in one list: the first of a task's day and its deadline says where it goes, so nothing due
- * is left out for having no day. Weeks end on Sunday.
+ * is left out for having no day. Weeks end on Sunday. What is more than a month away is by its month, or [later] all
+ * together, as on Android.
  */
-export function poolSections(tasks: Task[], today: LocalDate): PoolSection[] {
+export function poolSections(tasks: Task[], today: LocalDate, later = false): PoolSection[] {
 	return whenSections(
 		inTime(tasks.filter((t) => !t.done)),
 		tasks.filter((t) => t.done),
-		today
+		today,
+		later
 	);
 }
 
 /** [toDo], which is in time already, by when it is; then what is [done]. */
-function whenSections(toDo: Task[], done: Task[], today: LocalDate): PoolSection[] {
+function whenSections(toDo: Task[], done: Task[], today: LocalDate, later: boolean): PoolSection[] {
 	const sunday = mondayOf(today) + 6;
+	const inAMonth = later ? plusMonths(today, 1) : Infinity;
 	const when = (time: PoolTime, month: number | null = null): PoolGroup => ({ by: 'when', time, month });
 	const at = (day: LocalDate | null): PoolGroup => {
 		if (day == null) return when('noDate');
@@ -106,7 +110,7 @@ function whenSections(toDo: Task[], done: Task[], today: LocalDate): PoolSection
 		if (day === today + 1) return when('tomorrow');
 		if (day <= sunday) return when('thisWeek');
 		if (day <= sunday + 7) return when('nextWeek');
-		return when('month', monthOf(day));
+		return day <= inAMonth ? when('month', monthOf(day)) : when('later');
 	};
 	const place = (g: PoolGroup) => (g.by === 'when' ? TIMES.indexOf(g.time) * 1e6 + (g.month ?? 0) : 0);
 	return withDone(
@@ -127,11 +131,12 @@ export function groupingsIn(pool: Pool, place: PoolPlace): TaskGrouping[] {
 /**
  * The tasks of [place] divided by [grouping], all of them whatever it is, each section by when its tasks are: the projects
  * with most to do first, the most urgent first, the user's before the others'. What has none of it, and what is done, last.
+ * [later]: of [poolSections].
  */
-export function sectionsIn(pool: Pool, place: PoolPlace, grouping: TaskGrouping, today: LocalDate): PoolSection[] {
+export function sectionsIn(pool: Pool, place: PoolPlace, grouping: TaskGrouping, today: LocalDate, later = false): PoolSection[] {
 	const toDo = pool.toDoIn(place);
 	const done = pool.doneIn(place);
-	if (grouping === 'day') return whenSections(toDo, done, today);
+	if (grouping === 'day') return whenSections(toDo, done, today, later);
 	const order = new Map(pool.tagsIn(place).map((t, i) => [t.key, i]));
 	const sections =
 		grouping === 'project'

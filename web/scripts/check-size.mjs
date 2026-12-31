@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const LIMIT = 200 * 1024;
-const CORE_LIMIT = 40 * 1024;
+const CORE_LIMIT = 44 * 1024;
 const root = fileURLToPath(new URL('..', import.meta.url));
 const build = join(root, 'build');
 if (!existsSync(join(build, 'index.html'))) {

@@ -25,7 +25,7 @@ export const SPACE_LOOKS = 'sync_space_looks';
  * "pending"}}; pending until the account has it. The space's row has the palette that is seen, as for any space.
  */
 export const LOOKS = 'space_looks';
-/** In `meta`: the spaces that had to take a number (the phone asks what to do with them; the web just says so). */
+/** In `meta`: the spaces that had to take a number, waiting for this account to say if they are one (a list of StoredSpaceConflict). */
 export const SPACE_CONFLICTS = 'space_conflicts';
 
 /**

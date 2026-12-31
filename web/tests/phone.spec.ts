@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { noteRow, openSpace, start, TODAY } from './helpers';
 
-/* On a phone: Tasks and Notes at the bottom, a + that adds, a button that searches. Everything is a tap: no gestures. */
+/* On a phone it looks as the Android app does: the spaces, Tasks and Notes and the search at the bottom, a + that adds. Everything is a tap: no gestures. */
 
 const WIDTH = 390;
 const HEIGHT = 844;
@@ -41,7 +41,61 @@ test('Tasks and Notes are at the bottom, keeping the space and the project; ther
 	await page.getByRole('group', { name: 'Notes' }).getByRole('link', { name: '#Paperwork' }).click();
 	await expect(noteRow(page, 'Passport renewal')).toBeVisible();
 	await bottom(page).getByRole('link', { name: 'Tasks' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('#Paperwork');
+	const only = page.getByRole('link', { name: 'Only #Paperwork, 1 to do. Show everything' });
+	await expect(only).toBeVisible();
+	await expect(page.locator('[data-task]')).toHaveCount(1);
+	await only.click();
+	await expect(only).toHaveCount(0);
+	await expect(row(page, 'Buy a birthday gift for Marta')).toBeVisible();
+});
+
+test('the name of the section in sight stays at the top while the list goes by', async ({ page }) => {
+	await page.setViewportSize({ width: WIDTH, height: 560 });
+	await start(page);
+	const list = page.locator('[data-page-scroll]');
+	const today = page.getByRole('heading', { level: 2, name: /^Today/ });
+	const tomorrow = page.getByRole('heading', { level: 2, name: /^Tomorrow/ });
+	const top = async (h: Locator) => Math.round((await h.boundingBox())!.y);
+	const start0 = await top(today);
+	const next = await top(tomorrow);
+	const line = Math.round((await today.boundingBox())!.height);
+	await list.evaluate((el, y) => el.scrollTo(0, y), start0 + 60);
+	await expect.poll(() => top(today)).toBeLessThan(line);
+	const stays = await top(today);
+	expect(await top(tomorrow)).toBe(next - start0 - 60);
+	// the next one takes its place, and gives it back
+	await list.evaluate((el, y) => el.scrollTo(0, y), next + 20);
+	await expect.poll(() => top(tomorrow)).toBe(stays);
+	await list.evaluate((el, y) => el.scrollTo(0, y), start0 + 60);
+	await expect.poll(() => top(today)).toBe(stays);
+	await list.evaluate((el) => el.scrollTo(0, 0));
+	await expect.poll(() => top(today)).toBe(start0);
+});
+
+test('what is more than a month away is under Later, closed until it is wanted', async ({ page }) => {
+	await start(page);
+	const add = async (words: string) => {
+		await page.getByRole('button', { name: 'New task' }).click();
+		const field = page.getByRole('dialog', { name: 'New task' }).getByRole('textbox');
+		await field.fill(words);
+		await field.press('Enter');
+		await expect(field).toHaveValue('');
+		await page.keyboard.press('Escape');
+		await expect(field).toBeHidden();
+	};
+	// one that is added is seen, wherever it goes
+	await add('Book the summer house 20/2/2027');
+	await expect(row(page, 'Book the summer house')).toBeInViewport();
+	const later = page.getByRole('button', { name: /^Later/ });
+	await expect(later).toHaveAttribute('aria-expanded', 'true');
+	await later.click();
+	await expect(row(page, 'Book the summer house')).toHaveCount(0);
+	await page.reload();
+	await expect(page.locator('[data-task]').first()).toBeVisible();
+	await page.locator('[data-page-scroll]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+	await expect(later).toHaveAttribute('aria-expanded', 'false');
+	await later.click();
+	await expect(row(page, 'Book the summer house')).toBeVisible();
 });
 
 test('+ is the only thing that adds: a task on its sheet, a note on its page', async ({ page }) => {
@@ -53,7 +107,9 @@ test('+ is the only thing that adds: a task on its sheet, a note on its page', a
 	await field.fill('Buy bread today');
 	await sheet.getByRole('button', { name: 'Add task' }).click();
 	await expect(field).toHaveValue('');
-	await sheet.getByRole('button', { name: 'Close' }).click();
+	// as on Android, a tap out of the sheet closes it
+	await page.touchscreen.tap(WIDTH / 2, 60);
+	await expect(sheet).toBeHidden();
 	await expect(row(page, 'Buy bread')).toBeVisible();
 
 	await bottom(page).getByRole('link', { name: 'Notes' }).click();
@@ -85,6 +141,50 @@ test('the search button only searches, and Back leaves it', async ({ page }) => 
 	await expect(row(page, 'quite unheard of')).toHaveCount(0);
 });
 
+test('until something is searched the page is behind, and a tap on it goes back there', async ({ page }) => {
+	await start(page);
+	await page.getByRole('button', { name: 'Search' }).click();
+	const search = page.getByRole('dialog', { name: 'Search' });
+	await expect(search.getByRole('searchbox')).toBeFocused();
+	await expect(page.locator('[data-task]').first()).toBeVisible();
+	await page.touchscreen.tap(WIDTH / 2, 300);
+	await expect(search).toBeHidden();
+	await expect(page).not.toHaveURL(/task=/);
+	await expect(bottom(page)).toBeVisible();
+});
+
+test('a sheet with a handle closes with a tap on it, or pulled down by it', async ({ page }) => {
+	await start(page);
+	const sheet = page.getByRole('dialog', { name: 'Filters' });
+	const handle = sheet.locator('.handle');
+	const filters = page.getByRole('button', { name: 'Filters: off' });
+	/** All of it in sight, at the bottom. */
+	const isUp = () =>
+		expect
+			.poll(async () => {
+				const box = await sheet.boundingBox();
+				return box && Math.round(box.y + box.height);
+			})
+			.toBe(HEIGHT);
+	await filters.click();
+	await isUp();
+	await handle.click();
+	await expect(sheet).toBeHidden();
+	await filters.click();
+	await isUp();
+	const pull = async (by: number) => {
+		await handle.hover();
+		const { x, y, width, height } = (await handle.boundingBox())!;
+		await page.mouse.down();
+		await page.mouse.move(x + width / 2, y + height / 2 + by, { steps: 6 });
+		await page.mouse.up();
+	};
+	await pull(40);
+	await isUp();
+	await pull(160);
+	await expect(sheet).toBeHidden();
+});
+
 test('a task opens over the list with everything on it, and closes with its button or Back', async ({ page }) => {
 	await start(page);
 	await row(page, 'Submit Machine Learning assignment').click();
@@ -109,6 +209,13 @@ test('a note is the whole screen, and Back goes to its list', async ({ page }) =
 	await expect(note).toBeVisible();
 	await expect(bottom(page)).toBeHidden();
 	await expect(page.getByRole('button', { name: 'New note' })).toHaveCount(0);
+	// its space and its project are one button
+	const place = page.getByRole('button', { name: 'Project: #Thesis, in University' });
+	await place.click();
+	const choices = page.getByRole('menu', { name: 'Project' });
+	await expect(choices.getByRole('menuitemradio')).toHaveText(['University', 'Personal', 'Rotaract', 'No project', '#Thesis', '#Exams']);
+	await choices.getByRole('menuitemradio', { name: '#Exams' }).click();
+	await expect(page.getByRole('button', { name: 'Project: #Exams, in University' })).toBeVisible();
 	expect((await note.boundingBox())!.width).toBe(WIDTH);
 	await page.goBack();
 	await expect(bottom(page)).toBeVisible();
@@ -127,6 +234,24 @@ test('the initials lead to everything else; no page is wider or taller than the 
 		expect(width, path).toBeLessThanOrEqual(WIDTH);
 		expect(height, path).toBeLessThanOrEqual(HEIGHT);
 	}
+});
+
+test('a page of these has the way back to the one before it, and no bar', async ({ page }) => {
+	await start(page);
+	await page.getByRole('link', { name: /^You: / }).click();
+	await page.getByRole('link', { name: /^Spaces and people/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Spaces');
+	await expect(bottom(page)).toHaveCount(0);
+	const back = page.getByRole('link', { name: 'Back', exact: true });
+	await back.click();
+	await expect(page).toHaveURL(/\/you$/);
+	await back.click();
+	await expect(page).toHaveURL(/\/tasks/);
+	await expect(bottom(page)).toBeVisible();
+	// opened by its address, it has it too
+	await page.goto('/about');
+	await back.click();
+	await expect(page).toHaveURL(/\/you$/);
 });
 
 test('the spaces are put in order with their arrows', async ({ page }) => {

@@ -1,12 +1,13 @@
 import type { AppContainer } from '$lib/app/AppContainer';
 import { DEFAULT_SETTINGS, type AppSettings } from '$lib/data/settings/AppSettings';
+import type { Task } from '$lib/data/tasks/Task';
 import type { ReminderCore } from '$lib/logic/core/TaskCore';
 import { loadTaskCore } from '$lib/logic/core/sharedCore';
 import { reminderWindow } from '$lib/logic/tasks/reminderWindow';
 
 /*
- * Reminders while Pallino is open (docs/WEB.md, phase 2): the Notification API, from the leader tab only, so two
- * tabs don't both ring. The ones that go off with the browser closed need Web Push from the server (phase 4).
+ * Reminders while Pallino is open: from the leader tab only, so two tabs don't both ring. What it would take to have them
+ * with the browser closed is in docs/DIFFERENZE.md («Promemoria»).
  */
 
 const CHECK_MS = 20_000;
@@ -55,10 +56,7 @@ function watchReminders(app: AppContainer, core: ReminderCore): () => void {
 		}
 		const due = dueIn(core, settings.reminderLead, since, now);
 		since = now;
-		for (const t of due) {
-			// one notification per task: a new one replaces the one before
-			new Notification(t.title, { body: t.time ? `${t.time}${t.desc ? ` · ${t.desc}` : ''}` : t.desc || 'Reminder', tag: t.id, icon: '/icons/icon-192.png' });
-		}
+		for (const t of due) void ring(t);
 	};
 	const timer = setInterval(check, CHECK_MS);
 	return () => {
@@ -66,6 +64,36 @@ function watchReminders(app: AppContainer, core: ReminderCore): () => void {
 		stopSettings();
 		stopTasks?.();
 	};
+}
+
+/**
+ * Shows [t]'s reminder, one a task: a new one replaces the one before. The service worker shows it where there is one: on a
+ * phone it is the only way (there `new Notification` fails), and a click on it opens the task ([onReminderOpened]).
+ */
+async function ring(t: Task) {
+	const options: NotificationOptions = {
+		body: t.time ? `${t.time}${t.desc ? ` · ${t.desc}` : ''}` : t.desc || 'Reminder',
+		tag: t.id,
+		icon: '/icons/icon-192.png',
+		data: { taskId: t.id }
+	};
+	const worker = await navigator.serviceWorker?.getRegistration?.().catch(() => undefined);
+	try {
+		if (worker?.active) await worker.showNotification(t.title, options);
+		else new Notification(t.title, options);
+	} catch {
+		// refused by the browser, or a phone whose service worker isn't there yet: nothing else can show it
+	}
+}
+
+/** Calls [open] with the page of a reminder clicked, when it is this tab the service worker brings to the front. */
+export function onReminderOpened(open: (url: string) => void): () => void {
+	const worker = typeof navigator === 'undefined' ? undefined : navigator.serviceWorker;
+	const heard = (e: MessageEvent) => {
+		if (e.data?.type === 'OPEN' && typeof e.data.url === 'string' && e.data.url.startsWith('/')) open(e.data.url);
+	};
+	worker?.addEventListener('message', heard);
+	return () => worker?.removeEventListener('message', heard);
 }
 
 /** Asks for the permission, when the user turns reminders on here (never at start). */

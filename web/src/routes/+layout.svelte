@@ -10,19 +10,22 @@
 	import Toasts, { type Toast } from '$lib/ui/components/Toasts.svelte';
 	import { provideShell } from '$lib/ui/context';
 	import { noteHref, placeFrom, placeHref, sectionOf, taskHref } from '$lib/ui/navigation';
+	import { NewsViewModel } from '$lib/ui/news/NewsViewModel.svelte';
 	import { NotesViewModel } from '$lib/ui/notes/NotesViewModel.svelte';
 	import { recoverNoteDrafts } from '$lib/ui/notes/recoverDrafts';
-	import { startReminders } from '$lib/ui/notify/reminders';
+	import { onReminderOpened, startReminders } from '$lib/ui/notify/reminders';
 	import { phone } from '$lib/ui/phone.svelte';
 	import { SearchViewModel } from '$lib/ui/search/SearchViewModel.svelte';
 	import NavBar from '$lib/ui/shell/NavBar.svelte';
 	import NewButton from '$lib/ui/shell/NewButton.svelte';
 	import { ShellViewModel } from '$lib/ui/shell/ShellViewModel.svelte';
 	import Sidebar from '$lib/ui/shell/Sidebar.svelte';
+	import { SpaceConflictViewModel } from '$lib/ui/spaces/SpaceConflictViewModel.svelte';
 	import UpdatePrompt from '$lib/ui/shell/UpdatePrompt.svelte';
 	import { TaskActions } from '$lib/ui/tasks/TaskActions.svelte';
 	import { TaskConflictViewModel } from '$lib/ui/tasks/TaskConflictViewModel.svelte';
 	import { TasksViewModel } from '$lib/ui/tasks/TasksViewModel.svelte';
+	import { spaceStyle } from '$lib/ui/theme/palettes';
 	import Welcome from '$lib/ui/welcome/Welcome.svelte';
 
 	/** Where this browser keeps the theme and the notes' typeface, for the first paint of the next visit. */
@@ -46,6 +49,7 @@
 	const container = app();
 	const vm = new ShellViewModel(container);
 	const stopReminders = startReminders(container);
+	const stopOpened = onReminderOpened((url) => void goto(url));
 	// what a note page wrote down and never saved (a tab closed at once) goes into its note
 	const stopDrafts = recoverNoteDrafts(container);
 
@@ -65,6 +69,8 @@
 	const search = new SearchViewModel(container, vm);
 	const tasks = new TaskActions(container, vm, toast);
 	const conflicts = new TaskConflictViewModel(container.conflicts);
+	const twins = new SpaceConflictViewModel(container.spaceConflicts, container.spaces, container.cloud.observeSharing(), toast);
+	const news = new NewsViewModel();
 	let tasksList: TasksViewModel | null = null;
 	let notesList: NotesViewModel | null = null;
 	/**
@@ -81,8 +87,10 @@
 		roots.forEach((stop) => stop());
 		vm.dispose();
 		conflicts.dispose();
+		twins.dispose();
 		notesList?.dispose();
 		stopReminders();
+		stopOpened();
 		stopDrafts();
 	});
 
@@ -142,7 +150,11 @@
 	let NewSpaceDialog = $state<typeof import('$lib/ui/spaces/NewSpaceDialog.svelte').default | null>(null);
 	let TaskConflictDialog = $state<typeof import('$lib/ui/tasks/TaskConflictDialog.svelte').default | null>(null);
 	let ShortcutsDialog = $state<typeof import('$lib/ui/shell/ShortcutsDialog.svelte').default | null>(null);
+	let SpaceConflictDialog = $state<typeof import('$lib/ui/spaces/SpaceConflictDialog.svelte').default | null>(null);
+	let WhatsNew = $state<typeof import('$lib/ui/news/WhatsNew.svelte').default | null>(null);
 	$effect(() => {
+		if (twins.current && !SpaceConflictDialog) void import('$lib/ui/spaces/SpaceConflictDialog.svelte').then((m) => (SpaceConflictDialog = m.default));
+		if ((news.isOpen || news.waiting) && !WhatsNew) void import('$lib/ui/news/WhatsNew.svelte').then((m) => (WhatsNew = m.default));
 		if (newSpaceOpen && !NewSpaceDialog) void import('$lib/ui/spaces/NewSpaceDialog.svelte').then((m) => (NewSpaceDialog = m.default));
 		if (conflicts.current && !TaskConflictDialog) void import('$lib/ui/tasks/TaskConflictDialog.svelte').then((m) => (TaskConflictDialog = m.default));
 		if (shortcutsOpen && !ShortcutsDialog) void import('$lib/ui/shell/ShortcutsDialog.svelte').then((m) => (ShortcutsDialog = m.default));
@@ -160,13 +172,12 @@
 		openAdd: (words) => void openAdd(words),
 		openSearch,
 		openNewSpace: () => (newSpaceOpen = true),
+		openNews: () => void news.show(),
 		toast
 	});
 
 	// a link to a new password may open in a browser that has never seen Pallino: the welcome waits until it has been used
 	const welcome = $derived(vm.loaded && vm.settings.firstName.trim() === '' && page.url.pathname !== '/reset');
-	/** A note on a phone is the whole screen. */
-	const noteAlone = $derived(phone.current && page.url.pathname.startsWith('/note/'));
 
 	// the sidebar as it was left on this computer; on a small window it starts folded
 	const FOLDED = 'pallino.sidebar';
@@ -213,16 +224,24 @@
 
 	// the browser's bar (the phone's status bar, installed) goes with the page
 	let frameEl = $state<HTMLDivElement>();
+	/** A phone's list is at its top, where the space chosen is seen behind the page's name (ListTop). */
+	let atTop = $state(true);
+	const glows = $derived(phone.current && list && atTop ? vm.pool.space(vm.place.space) : null);
+	$effect.pre(() => {
+		void page.url;
+		atTop = true;
+	});
 	$effect(() => {
 		// what the frame's colour comes from
 		void [vm.settings.appTheme, vm.settings.theme, phone.current];
+		const space = glows;
 		const el = frameEl;
 		if (!el) return;
 		const media = matchMedia('(prefers-color-scheme: dark)');
 		const paint = () =>
 			requestAnimationFrame(() => {
 				const probe = document.createElement('span');
-				probe.style.cssText = 'position:absolute;visibility:hidden;background:var(--surface)';
+				probe.style.cssText = `position:absolute;visibility:hidden;${space ? `${spaceStyle(space)};background:var(--tint)` : 'background:var(--surface)'}`;
 				el.append(probe);
 				const colour = getComputedStyle(probe).backgroundColor;
 				document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour);
@@ -277,20 +296,40 @@
 		if (!welcome) untrack(() => (key === '/' ? openSearch() : void openAdd()));
 	});
 
-	// a conflict to settle waits for a free moment: not over another dialog, nor over what is being written
+	/** Does [open] at the first free moment: not over another dialog, nor over what is being written. */
+	function whenFree(open: () => void, atOnce = () => false): () => void {
+		let again: ReturnType<typeof setInterval> | undefined;
+		const look = () => {
+			if (!atOnce() && (document.querySelector('dialog[open]') || typing(document.activeElement))) return;
+			clearInterval(again);
+			open();
+		};
+		again = setInterval(look, 1000);
+		look();
+		return () => clearInterval(again);
+	}
+
+	// what was new since the last visit: said once, to who used Pallino here already
+	$effect(() => {
+		if (!vm.loaded || page.url.pathname === '/reset') return;
+		void (welcome ? news.welcomed() : idle.then(() => news.started()));
+	});
+	$effect(() => {
+		if (news.waiting && !news.isOpen && WhatsNew) return whenFree(() => void news.show());
+	});
+
+	// two spaces with one name: they come first, a task of theirs may have a conflict too
+	let joining = $state(false);
+	$effect(() => {
+		if (!twins.current) joining = false;
+		else if (!untrack(() => joining)) return whenFree(() => (joining = true));
+	});
+
+	// a conflict to settle
 	let settling = $state(false);
 	$effect(() => {
-		if (!conflicts.current) {
-			settling = false;
-			return;
-		}
-		if (untrack(() => settling)) return;
-		const look = () => {
-			if (conflicts.wanted || (!document.querySelector('dialog[open]') && !typing(document.activeElement))) settling = true;
-		};
-		look();
-		const again = setInterval(look, 1000);
-		return () => clearInterval(again);
+		if (!conflicts.current || twins.current) settling = false;
+		else if (!untrack(() => settling)) return whenFree(() => (settling = true), () => conflicts.wanted);
 	});
 
 	let pendingG = false;
@@ -332,7 +371,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="frame" bind:this={frameEl}>
+<div class="frame" bind:this={frameEl} onscrollcapture={(e) => phone.current && (e.target as HTMLElement).hasAttribute?.('data-page-scroll') && (atTop = (e.target as HTMLElement).scrollTop < 40)}>
 	{#if !phone.current && vm.loaded}<Sidebar {section} {list} {folded} onfold={fold} />{/if}
 	<main>
 		{#if vm.error}
@@ -347,13 +386,19 @@
 		{:else if !vm.error}
 			<div class="loading" aria-busy="true"></div>
 		{/if}
-		{#if phone.current && list && vm.loaded}<NewButton section={section ?? 'tasks'} />{/if}
+		{#if phone.current && list && vm.loaded && !(searching && Search)}
+			<NewButton section={section ?? 'tasks'} />
+			<NavBar section={section ?? 'tasks'} />
+		{/if}
 	</main>
-	{#if phone.current && !noteAlone}<NavBar {section} page={list} />{/if}
 </div>
 
 {#if tasks.asked}
 	<ConfirmDialog open title={tasks.asked.title} message={tasks.asked.message} choices={tasks.asked.choices} onclose={() => (tasks.asked = null)} />
+{/if}
+{#if WhatsNew}<WhatsNew open={news.isOpen} releases={news.releases} current={__APP_VERSION__} onclose={() => news.close()} />{/if}
+{#if SpaceConflictDialog && !welcome}
+	<SpaceConflictDialog asked={joining ? twins.current : null} busy={twins.busy} onanswer={(merge) => void twins.answer(merge)} onclose={() => twins.putOff()} />
 {/if}
 {#if TaskConflictDialog && !welcome}
 	<TaskConflictDialog
@@ -421,14 +466,13 @@
 			top: var(--app-top, 0);
 			height: var(--app-height, var(--screen));
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: minmax(0, 1fr) auto;
 			--workspace-gutter: 14px;
 		}
 		main {
 			grid-column: 1;
 		}
 		/* while something is being written, the keyboard has the bottom */
-		:global(.frame:has(main input:not([type='checkbox']):focus, main textarea:focus) > .bottom),
+		:global(.frame:has(main input:not([type='checkbox']):focus, main textarea:focus) .bottom),
 		:global(.frame:has(main input:not([type='checkbox']):focus, main textarea:focus) .round-new) {
 			display: none;
 		}

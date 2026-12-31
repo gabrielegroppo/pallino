@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { shell } from '$lib/ui/context';
+	import WhatsNewButton from '$lib/ui/news/WhatsNewButton.svelte';
 	import Page from '$lib/ui/shell/Page.svelte';
 
 	/** About Pallino (PallinoInfoSheet.kt): the version, and how much is kept here. */
@@ -25,6 +26,7 @@
 		<h2 id="kept">Your data on this device</h2>
 		{#each kept as line (line)}<p>{line}</p>{/each}
 	</section>
+	<div><WhatsNewButton /></div>
 </Page>
 
 <style>

@@ -5,8 +5,9 @@
 
 	/**
 	 * A modal on the native <dialog>: the browser keeps the focus inside it and closes it with Esc. [onclose] runs
-	 * however it closes. On a phone it is a sheet that comes up from the bottom, or with [full] a page of its own. [high]: near the top
-	 * of the window, for what grows as it is written in.
+	 * however it closes. On a phone it is a sheet that comes up from the bottom, or with [full] a page of its own; with a
+	 * [handle] it is pulled down to close it, and [paper] is one of the page's colour, for what is written in it. [high]:
+	 * near the top of the window, for what grows as it is written in.
 	 */
 	let {
 		open,
@@ -16,6 +17,8 @@
 		radius = undefined,
 		plain = false,
 		full = false,
+		handle = false,
+		paper = false,
 		high = false,
 		calm = false,
 		children
@@ -27,6 +30,8 @@
 		radius?: number;
 		plain?: boolean;
 		full?: boolean;
+		handle?: boolean;
+		paper?: boolean;
 		high?: boolean;
 		/** The focus goes to it, not to the first thing in it, unless that asks for it: as on a phone. */
 		calm?: boolean;
@@ -37,6 +42,17 @@
 	let content = $state<HTMLDivElement>();
 	/** Closed with Esc: [onclose] was called by the cancel event, the close event that follows says nothing more. */
 	let cancelled = false;
+
+	/** How far down a finger has the sheet by its handle; null when none has. */
+	let pulled = $state<number | null>(null);
+	let from = 0;
+	/** Let go this far down, or only touched, it closes: before, it goes back up. */
+	const FAR = 90;
+	function letGo(e: PointerEvent) {
+		const far = (pulled ?? 0) > FAR || Math.abs(e.clientY - from) < 4;
+		pulled = null;
+		if (far) onclose();
+	}
 
 	$effect(() => {
 		if (!el) return;
@@ -84,6 +100,10 @@
 	class:plain
 	class:full
 	class:high
+	class:handled={handle}
+	class:paper
+	class:pulled={pulled != null}
+	style:translate={pulled ? `0 ${pulled}px` : undefined}
 	style:--width={`${width}px`}
 	style:--radius={radius != null ? `${radius}px` : undefined}
 	oncancel={() => {
@@ -107,6 +127,21 @@
 	}}
 >
 	{#if open}
+		{#if handle && phone.current}
+			<!-- what is in the sheet closes it too, with its name -->
+			<div
+				class="handle"
+				aria-hidden="true"
+				onpointerdown={(e) => {
+					e.currentTarget.setPointerCapture(e.pointerId);
+					from = e.clientY;
+					pulled = 0;
+				}}
+				onpointermove={(e) => pulled != null && (pulled = Math.max(0, e.clientY - from))}
+				onpointerup={letGo}
+				onpointercancel={() => (pulled = null)}
+			></div>
+		{/if}
 		<div class="content" tabindex="-1" bind:this={content}>{@render children()}</div>
 	{/if}
 </dialog>
@@ -167,6 +202,32 @@
 			margin: auto 0 var(--keyboard, 0px);
 			border-radius: 28px 28px 0 0;
 			box-shadow: none;
+			transition: translate 0.2s ease;
+		}
+		dialog::backdrop {
+			background: rgba(0, 0, 0, 0.4);
+		}
+		dialog.paper {
+			border-radius: 24px 24px 0 0;
+			background: var(--surface);
+		}
+		dialog.pulled {
+			transition: none;
+		}
+		.handle {
+			flex: none;
+			height: 48px;
+			display: grid;
+			place-items: center;
+			touch-action: none;
+		}
+		.handle::before {
+			content: '';
+			width: 32px;
+			height: 4px;
+			border-radius: 2px;
+			background: var(--muted);
+			opacity: 0.6;
 		}
 		dialog[open] {
 			display: flex;
@@ -187,6 +248,10 @@
 			padding-top: 12px;
 			padding-bottom: var(--safe-bottom);
 		}
+		.handled .content,
+		.paper .content {
+			padding-top: 0;
+		}
 		dialog.plain,
 		dialog.full {
 			overflow: hidden;
@@ -197,6 +262,13 @@
 			max-height: none;
 			border-radius: 0;
 			background: var(--surface);
+			animation: fade 0.12s ease-out;
+		}
+		dialog.full.plain {
+			background: none;
+		}
+		dialog.full::backdrop {
+			background: none;
 		}
 		.full .content {
 			padding: 0;

@@ -48,10 +48,25 @@
 		color: var(--on-pick, var(--on-accent));
 	}
 	@media (max-width: 860px) {
+		.choices {
+			gap: 7px;
+			padding-bottom: 5px;
+		}
+		.title {
+			padding-left: 4px;
+			font-size: 14px;
+			line-height: 24px;
+		}
+		.wrap {
+			gap: 10px 8px;
+		}
 		button {
-			height: 42px;
-			padding: 0 16px;
-			border-radius: 12px;
+			height: 38px;
+			padding: 0 14px;
+			border: 0;
+			border-radius: 999px;
+			background: var(--chip);
+			font-size: 15px;
 		}
 	}
 </style>

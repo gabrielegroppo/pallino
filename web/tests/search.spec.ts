@@ -111,6 +111,6 @@ test('Ctrl K opens it from a note being written; a phone has it whole, and Back 
 	await expect(search(page)).toBeHidden();
 	await expect(page).toHaveURL(/\/tasks/);
 	await page.getByRole('button', { name: 'Search' }).click();
-	await search(page).getByRole('button', { name: 'Back' }).click();
+	await search(page).getByRole('button', { name: 'Close search' }).click();
 	await expect(search(page)).toBeHidden();
 });

@@ -5,6 +5,35 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ## [Unreleased]
 
+### Added
+
+- **Sul telefono** il titolo della sezione che stai guardando (*Today*, *Tomorrow*, un progetto) resta in alto mentre scorri la lista.
+- Sul telefono le task fra più di un mese stanno insieme sotto *Later*, in fondo alla lista e chiuso finché non lo tocchi. Si apre da solo se ne aggiungi una lì.
+- Sul telefono un foglio si chiude tirandolo giù dalla maniglia, o toccandola.
+- **Il backup ha anche le immagini delle note**: se ce ne sono è uno `.zip`, lo stesso file di Android, e si importa da tutti e
+  due. I backup `.json` di prima si importano come sempre.
+- **Backup automatici**: uno al giorno mentre usi Pallino, gli ultimi 7, in questo browser e senza immagini. In *Profile*,
+  *Automatic backups…* ne rimette uno; l’interruttore accanto li spegne.
+- **Foto profilo**: in *Profile* tocca il cerchio con le iniziali per sceglierla, cambiarla o toglierla. Resta in questo browser.
+- **What’s new**: dopo un aggiornamento Pallino dice che cosa c’è di nuovo, una volta sola. Si riapre da *About* e da *Profile*.
+- **Due spazi con lo stesso nome**, fatti su due dispositivi, si possono unire: Pallino mostra che cosa si sposta e chiede. Se lo
+  spazio che resta è condiviso, dice chi vedrebbe quelle cose.
+
+### Changed
+
+- **Sul telefono Pallino Web ha l’aspetto dell’app Android**: gli stessi titoli, colori, spazi e misure, in chiaro e in scuro. Sul computer non cambia niente.
+- Sul telefono la barra in basso è sospesa sulla pagina: gli spazi a sinistra, *Tasks* e *Notes* in mezzo, la ricerca a destra. Con uno spazio scelto il suo colore si vede in cima alla pagina e sul pulsante.
+- Sul telefono le note sono schede su due colonne, le più recenti in alto, ognuna con il suo testo, il suo spazio e il giorno in cui è stata scritta.
+- Sul telefono la ricerca si scrive in basso, dov’è la barra, e la pagina si vede dietro finché non scrivi. Il foglio di una nuova task si chiude toccando fuori.
+- Sul telefono ogni altra pagina ha in alto la freccia per tornare indietro e il suo nome; in una nota lo spazio e il progetto sono un pulsante solo.
+
+### Fixed
+
+- Spostando una task in un altro spazio, le sue sottotask con un altro progetto tenevano quello dello spazio di prima. Ora
+  ne restano senza; quelle nel progetto della task prendono quello che ha nel nuovo spazio.
+- I promemoria non arrivavano mai su Chrome per Android. Ora arrivano, finché Pallino è aperto.
+- Un clic su un promemoria apre la task nella scheda già aperta, senza ricaricare la pagina.
+
 ## [0.30.0] - 2026-12-31
 
 ### Added

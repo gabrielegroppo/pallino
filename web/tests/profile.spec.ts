@@ -41,8 +41,8 @@ test('on a phone Enter saves a local profile with just a first name', async ({ p
 	await last.fill('');
 	await last.press('Enter');
 	await expect(page.getByText('Name saved', { exact: true })).toBeVisible();
-	await page.goto('/you');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ada');
+	await page.goto('/tasks');
+	await expect(page.getByRole('link', { name: /^You: / })).toHaveText('A');
 	await page.goto('/profile');
 	await expect(first).toHaveValue('Ada');
 	await expect(last).toHaveValue('');

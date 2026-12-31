@@ -270,12 +270,72 @@
 	}
 	@media (max-width: 860px) {
 		.found {
-			padding: 6px 10px calc(24px + var(--safe-bottom)) 6px;
+			/* the line is over the end of it */
+			padding: 12px 0 calc(136px + var(--safe-bottom));
 			border-top: 0;
 			scrollbar-width: none;
 		}
+		h2 {
+			padding: 12px 24px 6px;
+			color: var(--muted);
+			font-size: 15px;
+			line-height: 24px;
+			font-weight: 500;
+			gap: 8px;
+		}
+		h2 small {
+			font-size: 14px;
+		}
+		.nothing {
+			padding: 12px 24px 6px;
+			font-size: 15px;
+			font-weight: 500;
+		}
+		.place,
+		.place:hover {
+			background: var(--chip);
+		}
 		.place {
-			min-height: 54px;
+			width: calc(100% - 24px);
+			min-height: 56px;
+			margin: 3px 12px;
+			padding: 0 14px;
+			border-radius: 18px;
+			font-size: 17px;
+		}
+		.place > :global(.shape) {
+			width: 28px;
+		}
+		.place b {
+			width: 28px;
+			font-size: 24px;
+		}
+		.place small {
+			font-size: 14px;
+		}
+		/* its space's shape is where a task has its box */
+		.note {
+			gap: 16px;
+			padding: 0 0 0 22px;
+			border-radius: 0;
+		}
+		.note:hover {
+			background: none;
+		}
+		.words {
+			padding: 12.5px 16px 12px 0;
+		}
+		.title {
+			font-size: 16px;
+		}
+		.snippet {
+			padding-top: 2px;
+			font-size: 14px;
+		}
+		.all {
+			margin: 12px 24px;
+			height: 38px;
+			font-size: 15px;
 		}
 	}
 </style>

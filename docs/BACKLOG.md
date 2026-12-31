@@ -38,7 +38,13 @@ points 2, 3 and 8 below (sharing comes before notes) and the conflict copy of po
    pictures).
 10. **Passkeys**, after the backend's (its point 11): the next step for signing in, beside the password, which stays.
     Signing in with Google was considered and turned down (26 December 2026).
-11. Later: sign in with the username (the API has it), several accounts or servers on one phone.
+11. **Share a single project, and keep Personal to oneself** (asked on 31 December 2026). *Personal* won't be shareable;
+    any space can still be shared whole, and one project alone too, so a project of Personal can be shared without the rest.
+    Today everything shared goes by space: the members, the permissions and the sync's rows. To decide first: what a shared
+    project is for who is invited (a space of its own, or a project in one of theirs), what its subtasks and the notes
+    linked to its tasks do, how *Personal* is told apart (today it is only a name, which can be changed), and what happens
+    to one already shared.
+12. Later: sign in with the username (the API has it), several accounts or servers on one phone.
 
 Preferences and the trash stay on each phone.
 

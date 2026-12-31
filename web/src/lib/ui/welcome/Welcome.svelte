@@ -74,7 +74,7 @@
 		busy = true;
 		error = '';
 		try {
-			const r = await app.transfer.importBackup(await file.text());
+			const r = await app.transfer.importBackup(new Uint8Array(await file.arrayBuffer()));
 			// a backup with settings brings the name too; one without keeps what was typed here
 			if (first.trim()) await app.settings.update((s) => (s.firstName ? s : { ...s, firstName: first.trim(), lastName: last.trim() }));
 			toast(`Added ${r.tasks} tasks and ${r.notes} notes`);
@@ -127,7 +127,7 @@
 		<input
 			bind:this={fileInput}
 			type="file"
-			accept=".json,application/json"
+			accept=".json,.zip,application/json,application/zip"
 			hidden
 			onchange={(e) => {
 				const f = e.currentTarget.files?.[0];

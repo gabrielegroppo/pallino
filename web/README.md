@@ -2,16 +2,16 @@
 
 La versione web di [Pallino](../README.md): una PWA installabile e offline-first costruita con **Svelte 5**, **SvelteKit (SPA)** e **SQLite WASM** in un Web Worker.
 
-Per specifiche tecniche, misure e parità con l'app Android vedi [docs/WEB.md](docs/WEB.md). Per il core condiviso Kotlin/JS vedi [docs/CORE-KOTLIN.md](docs/CORE-KOTLIN.md), e per le novità recenti [CHANGELOG.md](CHANGELOG.md).
+Per specifiche tecniche e misure vedi [docs/WEB.md](docs/WEB.md); che cosa ha in più o in meno dell'app Android, e che cosa resta da fare, è in [docs/DIFFERENZE.md](docs/DIFFERENZE.md). Per il core condiviso Kotlin/JS vedi [docs/CORE-KOTLIN.md](docs/CORE-KOTLIN.md), e per le novità recenti [CHANGELOG.md](CHANGELOG.md).
 
 ## Cosa include
 
-- **Due posti, Tasks e Notes** — Il disegno è quello dell'app Android, disposto per il computer: una barra laterale con gli spazi, il percorso in alto, la ricerca (`/` o `Ctrl K`) e **Add** (`N`). Sul telefono una barra in basso, senza gesture.
+- **Due posti, Tasks e Notes** — Il disegno è quello dell'app Android, disposto per il computer: una barra laterale con gli spazi, il percorso in alto, la ricerca (`/` o `Ctrl K`) e **Add** (`N`). Sul telefono ha l'aspetto dell'app Android, con la barra in basso, senza gesture.
 - **Tasks** — Aggiunta in linguaggio naturale, in italiano e inglese: date, orari, scadenze, priorità (`!`, `!!`, `!!!`), `#progetto`, `@persona`, `~durata`, promemoria, ricorrenze. Divise per giorno, progetto, priorità o persona, in **lista** o, su desktop, in **board** (kanban drag & drop, anche per stato). Sottotask, abitudini, promemoria sul computer.
 - **Notes** — Note a pagina intera, con il Markdown disegnato mentre si scrive (CodeMirror 6): titoli, grassetto, corsivo, codice, citazioni, elenchi, to-do, link e immagini ridimensionabili con didascalia. `/` mette un blocco, `[[ts:...]]` è una task nel testo, il lucchetto la rende di sola lettura. Tabelle, formule, diagrammi e callout restano nel testo come sono scritti. Ricerca full-text FTS5 ed export in `.md`, `.pallino`, `.zip` (con le immagini) e PDF. La versione con il Markdown ricco è al tag `markino-base`, da cui parte **Markino**.
-- **Spazi e temi** — Organizzazione per spazi con colore e forma e per progetti con icona, cestino a 30 giorni, backup/ripristino compatibili con Android, temi (*Pallino*, *Typewriter*, *Dracula*, chiari o scuri) e scelta del font per le note. Premi `?` per tutte le scorciatoie da tastiera.
+- **Spazi e temi** — Organizzazione per spazi con colore e forma e per progetti con icona, cestino a 30 giorni, backup compatibili con Android (con le immagini delle note), uno automatico al giorno, temi (*Pallino*, *Typewriter*, *Dracula*, chiari o scuri) e scelta del font per le note. Premi `?` per tutte le scorciatoie da tastiera.
 - **Offline-first & Pallino Cloud** — I dati restano nel browser (OPFS) e funzionano senza rete anche con più schede aperte, con salvataggio sincrono delle bozze alla chiusura della scheda. Con **Pallino Cloud** sincronizzi task, note, immagini, spazi condivisi (link e QR), ai quali ognuno dà il colore e la forma che vuole, cronologia delle versioni e chiavi API.
-- **Core condiviso con Android** — Add, ricorrenze, abitudini, promemoria e scadenze usano il core Kotlin di Android ([`core/`](../core/README.md)), compilato in JavaScript e caricato insieme al database ([docs/CORE-KOTLIN.md](docs/CORE-KOTLIN.md)).
+- **Core condiviso con Android** — Add, ricorrenze, abitudini, promemoria, scadenze, backup e novità della versione usano il core Kotlin di Android ([`core/`](../core/README.md)), compilato in JavaScript e caricato insieme al database ([docs/CORE-KOTLIN.md](docs/CORE-KOTLIN.md)).
 
 ## Avvio in locale
 

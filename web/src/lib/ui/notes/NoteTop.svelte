@@ -5,11 +5,15 @@
 	import { projectSlug } from '$lib/logic/tasks/TaskLanguage';
 	import ContextMenu, { type ContextMenuState, type MenuEntry } from '$lib/ui/components/ContextMenu.svelte';
 	import Icon from '$lib/ui/components/Icon.svelte';
-	import SmallMenu from '$lib/ui/pool/SmallMenu.svelte';
+	import { phone } from '$lib/ui/phone.svelte';
+	import SmallMenu, { type SmallChoice } from '$lib/ui/pool/SmallMenu.svelte';
 	import SpaceIcon from '$lib/ui/spaces/SpaceIcon.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
 
-	/** What is over a note (NoteTop.kt): the way back, its space and the project it is in, its open tasks, its lock and its menu. */
+	/**
+	 * What is over a note (NoteTop.kt): the way back, its space and the project it is in, its open tasks, its lock and its
+	 * menu. On a phone the space and the project are one button, as on Android.
+	 */
 	let {
 		space,
 		spaces,
@@ -47,34 +51,85 @@
 		(picking = picking?.what === what ? null : { what, anchor: e.currentTarget as HTMLElement, keys: e.detail === 0 });
 	let more = $state.raw<ContextMenuState | null>(null);
 	const name = $derived(project ? `#${projectSlug(project.name)}` : null);
+
+	const spaceChoices = $derived(
+		spaces.map(
+			(to): SmallChoice => ({
+				label: to.name,
+				space: to,
+				on: to.id === space?.id,
+				onpick: () => {
+					picking = null;
+					if (to.id !== space?.id) onspace(to.id);
+				}
+			})
+		)
+	);
+	const projectChoices = $derived<SmallChoice[]>([
+		...[null, ...projects].map((p) => ({
+			label: p ? `#${projectSlug(p.name)}` : 'No project',
+			on: p?.id === project?.id,
+			quiet: p == null,
+			onpick: () => {
+				picking = null;
+				if (p?.id !== project?.id) onproject(p?.id ?? null);
+			}
+		})),
+		{
+			label: 'New project',
+			icon: 'plus',
+			quiet: true,
+			onpick: () => {
+				picking = null;
+				onnewproject();
+			}
+		}
+	]);
+	const choices = $derived(
+		picking?.what === 'space' ? spaceChoices : phone.current && spaces.length > 1 ? [...spaceChoices, { ...projectChoices[0], apart: true }, ...projectChoices.slice(1)] : projectChoices
+	);
 </script>
 
 <header style={space ? spaceStyle(space) : undefined}>
 	<button class="round" aria-label="Back to the notes" title="Back (Esc)" onclick={onback}><Icon name="back" size={21} /></button>
-	<!-- where it is, as the path of the other pages: each part changes on its own -->
-	<div class="path">
-		{#if space}
-			{#if spaces.length > 1}
-				<button class="where in" class:brief={name} aria-label={`Space: ${space.name}`} title="Space" aria-haspopup="menu" aria-expanded={picking?.what === 'space'} onclick={pick('space')}>
-					<SpaceIcon {space} size={16} /><span class="name">{space.name}</span>
-				</button>
-			{:else}
-				<span class="where in" class:brief={name}><SpaceIcon {space} size={16} /><span class="name">{space.name}</span></span>
-			{/if}
-			<span class="sep" aria-hidden="true">/</span>
-		{/if}
+	{#if phone.current}
 		<button
-			class="where"
+			class="where one"
 			aria-label={`Project: ${name ?? 'none'}${space ? `, in ${space.name}` : ''}`}
-			title="Project"
 			aria-haspopup="menu"
-			aria-expanded={picking?.what === 'project'}
+			aria-expanded={picking != null}
 			onclick={pick('project')}
 		>
-			<span class="name project" class:none={!name}>{name ?? 'No project'}</span>
-			<Icon name="chevronDown" size={16} />
+			{#if space}<SpaceIcon {space} size={16} />{/if}
+			<span class="name" class:of={name}>{name ?? space?.name ?? 'No project'}</span>
+			<Icon name="chevronDown" size={18} strokeWidth={2.4} />
 		</button>
-	</div>
+	{:else}
+		<!-- where it is, as the path of the other pages: each part changes on its own -->
+		<div class="path">
+			{#if space}
+				{#if spaces.length > 1}
+					<button class="where in" aria-label={`Space: ${space.name}`} title="Space" aria-haspopup="menu" aria-expanded={picking?.what === 'space'} onclick={pick('space')}>
+						<SpaceIcon {space} size={16} /><span class="name">{space.name}</span>
+					</button>
+				{:else}
+					<span class="where in"><SpaceIcon {space} size={16} /><span class="name">{space.name}</span></span>
+				{/if}
+				<span class="sep" aria-hidden="true">/</span>
+			{/if}
+			<button
+				class="where"
+				aria-label={`Project: ${name ?? 'none'}${space ? `, in ${space.name}` : ''}`}
+				title="Project"
+				aria-haspopup="menu"
+				aria-expanded={picking?.what === 'project'}
+				onclick={pick('project')}
+			>
+				<span class="name project" class:none={!name}>{name ?? 'No project'}</span>
+				<Icon name="chevronDown" size={16} />
+			</button>
+		</div>
+	{/if}
 	{#if ontasks}
 		<button class="tasks" aria-label={`Linked tasks: ${openTasks} open`} title="Linked tasks" onclick={ontasks}><Icon name="taskCircle" size={19} />{openTasks}</button>
 	{/if}
@@ -94,49 +149,10 @@
 	>
 </header>
 
-{#if picking?.what === 'space'}
-	<SmallMenu
-		anchor={picking.anchor}
-		label="Space"
-		keys={picking.keys}
-		choices={spaces.map((to) => ({
-			label: to.name,
-			space: to,
-			on: to.id === space?.id,
-			onpick: () => {
-				picking = null;
-				if (to.id !== space?.id) onspace(to.id);
-			}
-		}))}
-		onclose={() => (picking = null)}
-	/>
-{:else if picking}
-	<SmallMenu
-		anchor={picking.anchor}
-		label="Project"
-		keys={picking.keys}
-		choices={[
-			...[null, ...projects].map((p) => ({
-				label: p ? `#${projectSlug(p.name)}` : 'No project',
-				on: p?.id === project?.id,
-				quiet: p == null,
-				onpick: () => {
-					picking = null;
-					if (p?.id !== project?.id) onproject(p?.id ?? null);
-				}
-			})),
-			{
-				label: 'New project',
-				icon: 'plus',
-				quiet: true,
-				onpick: () => {
-					picking = null;
-					onnewproject();
-				}
-			}
-		]}
-		onclose={() => (picking = null)}
-	/>
+{#if picking}
+	{#key picking.what}
+		<SmallMenu anchor={picking.anchor} label={picking.what === 'space' ? 'Space' : 'Project'} keys={picking.keys} {choices} onclose={() => (picking = null)} />
+	{/key}
 {/if}
 <ContextMenu menu={more} onclose={() => (more = null)} />
 
@@ -227,24 +243,64 @@
 		align-items: center;
 		gap: 5px;
 	}
-	/* on a phone there is room for one name: the space's shape says where the project is */
-	@media (max-width: 480px) {
-		.brief .name {
-			display: none;
-		}
-	}
 	@media (max-width: 860px) {
 		header {
 			gap: 0;
-			padding: calc(6px + var(--safe-top)) 8px 2px;
+			padding: calc(8px + var(--safe-top)) 12px 0;
 		}
+		/* larger to touch than to see */
 		.round {
-			width: 44px;
-			height: 44px;
+			position: relative;
+			margin: 4px;
+			background: var(--chip);
+			color: var(--text);
+		}
+		.round::after {
+			content: '';
+			position: absolute;
+			inset: -4px;
+		}
+		.round.on {
+			background: var(--accent);
+			color: var(--on-accent);
 		}
 		.where,
+		.where:hover,
+		.tasks:hover {
+			background: none;
+		}
+		.one {
+			flex: 0 1 auto;
+			height: 48px;
+			margin-right: auto;
+			padding: 0 4px;
+			gap: 6px;
+			font-weight: 500;
+		}
+		.one .name {
+			color: var(--ink);
+		}
+		.one .of {
+			padding: 5px 12px;
+			border-radius: 999px;
+			background: var(--tint);
+		}
 		.tasks {
-			height: 44px;
+			height: 48px;
+			font-size: 15px;
+			gap: 4px;
+		}
+	}
+	/* the smallest phones: the project's name in place of its space's shape, whose colour it has */
+	@media (max-width: 350px) {
+		header {
+			padding-inline: 6px;
+		}
+		.one:has(.of) > :global(:first-child:not(.name)) {
+			display: none;
+		}
+		.one .of {
+			padding-inline: 9px;
 		}
 	}
 </style>

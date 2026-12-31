@@ -10,6 +10,8 @@
 	import { shell } from '$lib/ui/context';
 	import { phone } from '$lib/ui/phone.svelte';
 	import ListTop from '$lib/ui/pool/ListTop.svelte';
+	import { spaceStyle } from '$lib/ui/theme/palettes';
+	import NoteCard from './NoteCard.svelte';
 	import NoteRow from './NoteRow.svelte';
 
 	/** Notes: what was written, the last first. An open note ([id]) takes its place, the whole page. */
@@ -27,12 +29,19 @@
 		if (filtersOpen && !FiltersPanel) void import('./NoteFiltersPanel.svelte').then((m) => (FiltersPanel = m.default));
 	});
 
-	// another place, another list: from its top
-	/** How tall the lines are. */
+	/** How tall the lines are; on a phone, about as much as a card. */
 	const size = $derived.by(() => {
-		const [title, note] = phone.current ? [49, 64] : [53, 60];
+		const [title, note] = phone.current ? [0, 170] : [53, 60];
 		return (l: { kind: 'title' | 'note' }) => (l.kind === 'title' ? title : note);
 	});
+	/** The page's width, and on a phone the columns of cards that fit in it: none is narrower than 140. */
+	let width = $state(0);
+	const GAP = 10;
+	const columns = $derived(phone.current ? Math.max(1, Math.floor((width - 24 + GAP) / (140 + GAP))) : 1);
+	/** Cards keep the column they are put in: other notes, or in another order, are another list. */
+	const cards = $derived(phone.current ? list.lines.map((l) => l.key).join() : '');
+
+	// another place, another list: from its top
 	let drawn = $state<ReturnType<typeof VirtualLines>>();
 	let before = untrack(() => place);
 	$effect(() => {
@@ -84,54 +93,76 @@
 				<p>No note is like that here.</p>
 				<button class="pill" onclick={() => (list.filters = NO_NOTE_FILTERS)}>Take the filters off</button>
 			{:else}
-				<p>Nothing here yet.</p>
+				<p>Nothing here yet.{#if phone.current}{' + starts a note.'}{/if}</p>
 				{#if !phone.current}<button class="pill" onclick={() => openAdd()}>Start a note</button>{/if}
 			{/if}
 		</div>
 	{/if}
 {/snippet}
 
-<div class="page">
+{#snippet top()}
+	<ListTop
+		section="notes"
+		said={notesSaid(phone.current ? list.shown.length : list.here.length)}
+		chipsLabel="Notes"
+		filtering={list.filtering}
+		onfilters={() => (filtersOpen = true)}
+	>
+		{#snippet chips()}
+			{#if list.filters.tag != null}
+				<button class="pill" aria-pressed="true" onclick={() => (list.filters = { ...list.filters, tag: null })}>{tagLabel(list.filters.tag)}</button>
+			{/if}
+			<!-- on a phone the one chosen has a chip of its own, and the others wait for it to go -->
+			{#each phone.current && place.tag != null ? [] : projects as t (t.key)}
+				{@const on = t.key === place.tag}
+				{@const space = phone.current && t.spaces.length === 1 ? vm.pool.space(t.spaces[0]) : null}
+				<a
+					class="pill"
+					class:on
+					class:ink={space}
+					style={space ? spaceStyle(space) : undefined}
+					aria-current={on ? 'true' : undefined}
+					href={placeHref('notes', { space: place.space, tag: on ? null : t.key })}>#{t.slug}</a
+				>
+			{/each}
+		{/snippet}
+	</ListTop>
+{/snippet}
+
+<div class="page" bind:clientWidth={width}>
 	{#if id == null}
 		<div class="column">
-			<ListTop
-				section="notes"
-				said={notesSaid(list.here.length)}
-				chipsLabel="Notes"
-				filtering={list.filtering}
-				onfilters={() => (filtersOpen = true)}
-			>
-				{#snippet chips()}
-					{#if list.filters.tag != null}
-						<button class="pill" aria-pressed="true" onclick={() => (list.filters = { ...list.filters, tag: null })}>{tagLabel(list.filters.tag)}</button>
-					{/if}
-					{#each projects as t (t.key)}
-						{@const on = t.key === place.tag}
-						<a class="pill" class:on aria-current={on ? 'true' : undefined} href={placeHref('notes', { space: place.space, tag: on ? null : t.key })}>#{t.slug}</a>
-					{/each}
-				{/snippet}
-			</ListTop>
-			<VirtualLines
-				bind:this={drawn}
-				lines={list.lines}
-				{size}
-				label="Notes"
-				role="list"
-				start={list.scroll}
-				onscroll={(top) => (list.scroll = top)}
-				{empty}
-			>
-				{#snippet row(l)}
-					{#if l.kind === 'title'}
-						<h2>{noteWhenLabel(l.when, vm.today)}<span aria-label={notesSaid(l.count)}>{l.count}</span></h2>
-					{:else}
-						{@const { note, project } = l.listed}
-						<div role="listitem">
-							<NoteRow {note} space={vm.pool.space(note.space)} project={place.tag == null ? project : null} />
-						</div>
-					{/if}
-				{/snippet}
-			</VirtualLines>
+			{#if !phone.current}{@render top()}{/if}
+			{#key cards}
+				<VirtualLines
+					bind:this={drawn}
+					lines={list.lines}
+					{size}
+					top={phone.current ? top : undefined}
+					{columns}
+					gap={phone.current ? GAP : 0}
+					label="Notes"
+					role="list"
+					start={list.scroll}
+					onscroll={(top) => (list.scroll = top)}
+					{empty}
+				>
+					{#snippet row(l)}
+						{#if l.kind === 'title'}
+							<h2>{noteWhenLabel(l.when, vm.today)}<span aria-label={notesSaid(l.count)}>{l.count}</span></h2>
+						{:else}
+							{@const { note, project } = l.listed}
+							<div role="listitem">
+								{#if phone.current}
+									<NoteCard {note} space={vm.pool.space(note.space)} project={place.tag == null ? project : null} day={list.writtenOn(note)} today={vm.today} />
+								{:else}
+									<NoteRow {note} space={vm.pool.space(note.space)} project={place.tag == null ? project : null} />
+								{/if}
+							</div>
+						{/if}
+					{/snippet}
+				</VirtualLines>
+			{/key}
 		</div>
 	{:else}
 		<div class="note" data-note-page>{@render children()}</div>
@@ -151,6 +182,18 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
+	}
+	a.ink {
+		color: var(--ink);
+	}
+	@media (max-width: 860px) {
+		.column {
+			--sides: 12px;
+			--over: 10px;
+		}
+		a.on {
+			font-weight: 500;
+		}
 	}
 	.note {
 		flex: 1;

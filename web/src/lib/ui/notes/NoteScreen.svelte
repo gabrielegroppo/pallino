@@ -379,7 +379,7 @@
 <NoteWritingPanels writing={w} />
 <ContextMenu menu={taskMenu} onclose={() => (taskMenu = null)} />
 <LinkedTasks open={showingTasks} tasks={linked} actions={noteTasks} onadd={(words) => vm.addLinkedTask(words)} onclose={() => (showingTasks = false)} />
-<Dialog open={openTask != null && pool.task(openTask) != null} label="Task" onclose={() => (openTask = null)} width={480}>
+<Dialog open={openTask != null && pool.task(openTask) != null} label="Task" onclose={() => (openTask = null)} width={480} handle>
 	{@const task = pool.task(openTask)}
 	{#if task}{#key task.id}<TaskForm {task} onclose={() => (openTask = null)} onopen={(t) => (openTask = t)} />{/key}{/if}
 </Dialog>

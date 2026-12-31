@@ -16,6 +16,7 @@
 	import Icon from '$lib/ui/components/Icon.svelte';
 	import { shell } from '$lib/ui/context';
 	import { noteHref } from '$lib/ui/navigation';
+	import { phone } from '$lib/ui/phone.svelte';
 	import LineField from '$lib/ui/pool/LineField.svelte';
 	import TaskBox from '$lib/ui/pool/TaskBox.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
@@ -126,7 +127,7 @@
 		<button class="parent" onclick={() => onopen(parent.id)}><Icon name="arrowUp" size={14} /><span>{parent.title}</span></button>
 	{/if}
 	<div class="head">
-		<TaskBox task={t} {space} now={vm.now} size={24} ontoggle={() => void tasks.toggle(t)} />
+		<TaskBox task={t} {space} now={vm.now} size={phone.current ? 26 : 24} ontoggle={() => void tasks.toggle(t)} />
 		<LineField
 			value={edit.text}
 			marks={edit.line.marks}
@@ -142,7 +143,7 @@
 			{@const to = place.beside ? 'Open in the middle' : 'Open at the side'}
 			<button class="round" aria-label={to} title={to} onclick={() => place.onplace(place.beside ? 'center' : 'side')}><Icon name={place.beside ? 'middle' : 'sideRight'} size={18} /></button>
 		{/if}
-		<button class="round" aria-label="Close" title="Close (Esc)" onclick={onclose}><Icon name="close" size={19} /></button>
+		{#if !phone.current}<button class="round" aria-label="Close" title="Close (Esc)" onclick={onclose}><Icon name="close" size={19} /></button>{/if}
 	</div>
 
 	{#if unsettled.length > 0}
@@ -155,7 +156,7 @@
 		<div class="subs" role="group" aria-label="Subtasks">
 			{#each subtasks as s (s.id)}
 				<div class="sub">
-					<TaskBox task={s} {space} now={vm.now} size={20} ontoggle={() => void tasks.toggle(s)} />
+					<TaskBox task={s} {space} now={vm.now} size={phone.current ? 26 : 20} ontoggle={() => void tasks.toggle(s)} />
 					<button class="open" class:done={s.done} onclick={() => onopen(s.id)}>{s.title}</button>
 				</div>
 			{/each}
@@ -323,10 +324,12 @@
 		</div>
 	{/if}
 
+	{#if note && phone.current}<a class="text note" href={noteHref(note.id)}><Icon name="noteDoc" size={18} />Open note</a>{/if}
 	<footer>
-		{#if note}<a class="text" href={noteHref(note.id)}><Icon name="noteDoc" size={17} />Open note</a>{/if}
+		{#if note && !phone.current}<a class="text" href={noteHref(note.id)}><Icon name="noteDoc" size={17} />Open note</a>{/if}
 		<button class="text danger" onclick={() => tasks.remove(t, onclose)}><Icon name="trash" size={17} />Delete</button>
 		<button class="text more" aria-expanded={details} onclick={() => (details = !details)}>{details ? 'Less' : 'Details'}</button>
+		{#if phone.current}<button class="text close" onclick={onclose}>Close</button>{/if}
 	</footer>
 </article>
 
@@ -605,20 +608,76 @@
 	}
 	@media (max-width: 860px) {
 		article {
-			padding: 6px 20px 16px;
+			gap: 14px;
+			padding: 0 16px 16px;
 		}
-		.round {
-			width: 44px;
-			height: 44px;
-			margin: -8px -10px 0 0;
+		.parent {
+			margin: 0 4px -6px;
+		}
+		/* the line is on the page's paper, as where it was written */
+		.head {
+			gap: 11px;
+			padding: 12px 14px 12px 13px;
+			border-radius: 20px;
+			background: var(--surface);
+		}
+		.head > :global(.box) {
+			margin-top: -1px;
+		}
+		.desc {
+			margin: 0 4px;
+			font-size: 15px;
+			line-height: 21px;
+			-webkit-line-clamp: 3;
+			line-clamp: 3;
 		}
 		.sub {
-			min-height: 44px;
+			min-height: 48px;
+			padding-left: 11px;
+		}
+		.sub.add {
+			gap: 15px;
+			padding-left: 15px;
+		}
+		.open:not(.done):hover {
+			text-decoration: none;
+		}
+		.open,
+		.add input {
+			font-size: 16px;
+		}
+		.choices {
+			gap: 10px 8px;
+			padding-bottom: 5px;
+		}
+		h3 {
+			margin: 0 0 -3px 4px;
+			font-size: 14px;
+			line-height: 24px;
 		}
 		.choice {
-			height: 42px;
-			padding: 0 16px;
+			height: 38px;
 			font-size: 15px;
+		}
+		.choice[aria-pressed='true'] {
+			font-weight: 500;
+		}
+		footer {
+			margin: 0;
+		}
+		.more {
+			font-weight: 400;
+		}
+		.text.close {
+			font-weight: 700;
+		}
+		.text.note {
+			align-self: flex-start;
+			border-radius: 8px;
+			background: var(--chip);
+		}
+		.note > :global(.ico) {
+			color: var(--muted);
 		}
 		.details input:not(.toggle, .add input),
 		.details select,
@@ -630,6 +689,7 @@
 			height: 48px;
 			padding: 0 12px;
 			font-size: 16px;
+			font-weight: 400;
 		}
 	}
 </style>

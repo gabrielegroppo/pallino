@@ -15,6 +15,7 @@ import me.pallino.logic.notes.callsUp
 import me.pallino.logic.notes.outOfProjects
 import me.pallino.logic.notes.withProjectRenamed
 import me.pallino.logic.projects.ProjectIconKeys
+import me.pallino.logic.projects.projectOfSubtask
 import me.pallino.logic.noteProjectToken
 import me.pallino.logic.withTagsWritten
 import me.pallino.logic.notes.titleFollowingText
@@ -1229,7 +1230,7 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
             if (now.title != before.title) retitleTaskBlocks(now.id, now.title)
             if (now.projectId != before.projectId) {
                 tasks.forEachIndexed { j, c ->
-                    if (c.parentId == now.id && c.space == now.space && c.projectId == before.projectId) tasks[j] = c.copy(projectId = now.projectId)
+                    if (c.parentId == now.id && c.space == now.space) tasks[j] = c.copy(projectId = projectOfSubtask(c.projectId, before.projectId, now.projectId) { project(it)?.space == c.space })
                 }
             }
         }

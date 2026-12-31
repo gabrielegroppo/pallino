@@ -7,7 +7,8 @@ import { NavigationRoute, registerRoute } from 'workbox-routing';
 /*
  * The app's service worker (docs/WEB.md §3): the app opens from the cache, offline too; every route is index.html,
  * as the single-page app wants. A new version waits until the user says "Reload" (UpdatePrompt), so the database is
- * never opened by two versions at once. Push and notification clicks are here for phase 4.
+ * never opened by two versions at once. The page's reminders are shown from here (ui/notify/reminders.ts); a push from the
+ * server would be too, but the server sends none yet (docs/DIFFERENZE.md, «Promemoria»).
  */
 
 declare const self: ServiceWorkerGlobalScope;
@@ -34,7 +35,7 @@ self.addEventListener('message', (event) => {
 	if (event.data?.type === 'SKIP_WAITING') void self.skipWaiting();
 });
 
-// phase 4: a push from pallino-cloud shows a reminder (the payload is encrypted for this browser, RFC 8291)
+// a push from Pallino Cloud would show a reminder (the payload is encrypted for this browser, RFC 8291)
 self.addEventListener('push', (event) => {
 	const data = (() => {
 		try {
@@ -54,7 +55,8 @@ self.addEventListener('push', (event) => {
 	);
 });
 
-// a click on a reminder opens the task, in a Pallino window already open if there is one
+// a click on a reminder opens the task, in a Pallino window already open if there is one: that page goes there by itself,
+// not loaded again, so that nothing being written is lost
 self.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 	const taskId = (event.notification.data as { taskId?: string } | undefined)?.taskId ?? event.notification.tag;
@@ -64,8 +66,8 @@ self.addEventListener('notificationclick', (event) => {
 			const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 			const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
 			if (open) {
+				open.postMessage({ type: 'OPEN', url });
 				await open.focus();
-				await open.navigate(url);
 			} else await self.clients.openWindow(url);
 		})()
 	);
