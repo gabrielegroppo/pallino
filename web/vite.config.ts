@@ -40,7 +40,10 @@ const staticRevisions: Plugin = {
 	}
 };
 
-const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+// The web has no version of its own: it comes out with the server, and this is the last release that changed it
+// (scripts/release.sh dates the changelog).
+const version = /^## \[(\d+\.\d+\.\d+)\]/m.exec(readFileSync('CHANGELOG.md', 'utf8'))?.[1];
+if (!version) throw new Error('CHANGELOG.md names no version');
 
 export default defineConfig({
 	define: { __APP_VERSION__: JSON.stringify(version) },

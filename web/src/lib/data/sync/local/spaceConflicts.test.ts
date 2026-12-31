@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { first, type Flow } from '$lib/data/Flow';
+import { first, StateFlow, type Flow } from '$lib/data/Flow';
 import type { ProjectId, SpaceId, TaskId } from '$lib/data/ids';
 import { insertTask } from '$lib/data/local/codecs';
 import { LocalStore } from '$lib/data/local/LocalStore';
 import { memoryDatabase } from '$lib/data/local/testing/memoryDatabase';
 import { memoryDb, rows, run } from '$lib/data/local/testing/memoryDb';
+import type { SpaceConflict } from '$lib/data/spaces/SpaceConflict';
 import { SqliteSpaceRepository } from '$lib/data/spaces/local/SqliteSpaceRepository';
 import { SyncedSpaceConflicts } from '$lib/data/spaces/local/SyncedSpaceConflicts';
 import { emptyTask } from '$lib/data/tasks/Task';
@@ -106,6 +107,31 @@ describe('two spaces with one name', () => {
 		vm.putOff();
 		expect(vm.current).toBeNull();
 		expect(kept()).toHaveLength(1);
+		vm.dispose();
+	});
+
+	it('who is in the space kept is said as soon as it is known, the question asked already', async () => {
+		const { spaces, conflicts } = repository();
+		const who = new StateFlow<SharedSpace[]>([]);
+		const vm = new SpaceConflictViewModel(conflicts, spaces, who, () => {});
+		await expect.poll(() => vm.current?.conflict.renamedName).toBe('Uni 2');
+		expect(vm.current?.others).toEqual([]);
+		who.value = await first(sharing({ id: 'm1', name: 'Me', role: 'owner' }, { id: 'm2', name: 'Anna', role: 'member' }));
+		await expect.poll(() => vm.current?.others).toEqual(['Anna']);
+		vm.dispose();
+	});
+
+	it('an answer isn’t a “later”: the next question comes at once', async () => {
+		const asked = new StateFlow<SpaceConflict[]>([{ kept: UNI, keptName: 'Uni', renamed: OTHER, renamedName: 'Uni 2' }]);
+		const { spaces } = repository();
+		const vm = new SpaceConflictViewModel({ observe: () => asked, keepBoth: async () => void (asked.value = []), merge: async () => true }, spaces, sharing(), () => {});
+		await expect.poll(() => vm.current).not.toBeNull();
+		await vm.answer(false);
+		await expect.poll(() => vm.current).toBeNull();
+		// the dialog closes, and says it did
+		vm.putOff();
+		asked.value = [{ kept: UNI, keptName: 'Uni', renamed: OTHER, renamedName: 'Uni 3' }];
+		await expect.poll(() => vm.current?.conflict.renamedName).toBe('Uni 3');
 		vm.dispose();
 	});
 
