@@ -242,7 +242,7 @@ fun Pallino(open: Open? = null, onOpened: () -> Unit = {}) {
     // two spaces the sync found with one name: wherever the user is, they decide
     val spaceConflicts: SpaceConflictViewModel = viewModel(factory = SpaceConflictViewModel.factory(container))
     val spaceConflict by spaceConflicts.uiState.collectAsStateWithLifecycle()
-    if (app.hasUser) spaceConflict.conflict?.let { SpaceConflictDialog(it, spaceConflict.moves, spaceConflicts::onAction) }
+    if (app.hasUser) spaceConflict.conflict?.let { SpaceConflictDialog(it, spaceConflict.moves, spaceConflict.others, spaceConflicts::onAction) }
 
     // what two people did to the same task: here for its page and Profile too, asked below
     val taskConflicts: TaskConflictViewModel = viewModel(factory = TaskConflictViewModel.factory(container))

@@ -112,6 +112,7 @@ class SpaceScreenTest {
         rule.setContent { SpaceConflictDialog(conflict, emptyList()) { chosen += it } }
         rule.onNodeWithText("Two spaces called “Uni”").assertExists()
         rule.onNodeWithText("If you merge:").assertDoesNotExist()
+        rule.onNodeWithText("is shared", substring = true).assertDoesNotExist()
         rule.onNodeWithText("Keep both").performClick()
         rule.onNodeWithText("Merge").performClick()
         assertEquals(listOf(SpaceConflictAction.KeepBoth(conflict), SpaceConflictAction.Merge(conflict)), chosen)
@@ -124,6 +125,15 @@ class SpaceScreenTest {
         rule.setContent { SpaceConflictDialog(conflict, moves) {} }
         rule.onNodeWithText("Uni 2.thesis joins Uni.Thesis").assertExists()
         rule.onNodeWithText("Uni 2.Exams moves to Uni.Exams").assertExists()
+    }
+
+    @Test fun theDialogSaysWhoWouldSeeWhatMoves() {
+        val conflict = SpaceNameConflict(SpaceId("a"), "Uni", SpaceId("b"), "Uni 2")
+        var others by mutableStateOf(listOf("Anna", "Luca"))
+        rule.setContent { SpaceConflictDialog(conflict, emptyList(), others) {} }
+        rule.onNodeWithText("“Uni” is shared: Anna and Luca would see everything you move there.").assertExists()
+        others = others + "Marta"
+        rule.onNodeWithText("“Uni” is shared: 3 other people would see everything you move there.").assertExists()
     }
 
     @Test fun deletingASpaceSaysWhatHappensToItsProjectsForTheChosenSpace() {

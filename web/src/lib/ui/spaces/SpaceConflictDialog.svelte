@@ -33,7 +33,7 @@
 				</ul>
 			{/if}
 			{#if asked && asked.others.length > 0}
-				<!-- the phone doesn't say it: what was only yours would be theirs too -->
+				<!-- what was only yours would be theirs too -->
 				<p class="warning">“{c.keptName}” is shared: {names(asked.others)} would see everything you move there.</p>
 			{/if}
 			<div class="choices">

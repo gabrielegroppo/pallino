@@ -15,7 +15,6 @@ In ordine di utilità.
 | **Selezione di più note** | Una pressione lunga, poi si spostano, archiviano o eliminano insieme | Una nota alla volta | Solo web |
 | **Ordine degli spazi** | Si trascinano per la maniglia | Frecce su e giù | Solo web |
 | ***Personal* non si condivide** | Oggi si può condividere | Oggi si può condividere | Deciso, per tutti e due e per il server: si condivideranno gli altri spazi o i singoli progetti ([BACKLOG.md](../../docs/BACKLOG.md), punto 11) |
-| **Avviso prima di unire in uno spazio condiviso** | Non dice che gli altri vedranno ciò che si sposta | Lo dice | Solo Android (`SpaceConflictDialog.kt`) |
 
 ## Non ora sul web, per scelta
 

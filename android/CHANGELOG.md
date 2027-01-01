@@ -23,6 +23,7 @@ Tests, docs, refactors and CI get no line.
 
 - A task moved to another space takes its subtasks with it: they used to stay behind, and the next sync made them tasks of their
   own. A task made a subtask of one in another space goes to that space too. As on the web.
+- Merging two spaces with the same name says it when the one that stays is shared: its other members would see what moves there.
 
 ## [0.36.0] - 2026-12-31
 
