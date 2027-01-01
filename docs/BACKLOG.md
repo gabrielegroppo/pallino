@@ -26,8 +26,7 @@ points 2, 3 and 8 below (sharing comes before notes) and the conflict copy of po
    tasks already (`peopleOfTasks`), so it matters little.
 5. **Places**: nothing to do, the known locations are gone (21 December 2026).
 6. **A server to use from real phones**: the release build proposes `https://cloud.pallino.me`, where the backend's
-   releases run; the app hides what the server lacks. Left on the backend: the rate limit behind the proxy (one limit
-   for everyone).
+   releases run; the app hides what the server lacks.
 7. **Email in the app**: a forgotten password is reset with a link by email (*Forgot password?*, the page is Pallino
    Web's `/reset`). Left, after the backend's: verify the address, change it.
 8. **Shared spaces: done** (17 November): invitations by QR code or link, members, leaving and removing. Left, after
@@ -128,15 +127,6 @@ ideas still to decide. All of them are for the web too.
 
 ## Product, order to choose
 
-- **Add reads too much into what is written.** The parser takes the word after *in* or *at* for a place
-  (`LOCATION` in `logic/TaskLanguage.kt`), so "Hand in the report by tomorrow" saves a task called "Hand" at the place
-  "Report" (seen 2026-11-28), like "Hand in homework", "Check in at 18" and "in the morning". It isn't alone: dates
-  with slashes, "13pm", an email taken for @someone, "next" left in the title and two deadlines are in `docs/BUGS.md`
-  (D1–D14), and nothing says before saving that part of the title went. To fix them together: when *in* is a
-  place (there are no known locations to tell it by any more); phrases that stay in the title ("hand in", "check in", "in the morning",
-  "in inglese"); Add showing the title it will save when it took something out; a table test over all these sentences,
-  so that fixing one doesn't break another. What already works keeps its meaning (promise 4 of the semver skill). The
-  AI may do it better later (`docs/BETA.md`). (Requested 2026-11-28.)
 - **Add and back-to-top buttons on the lists.** In Tasks and Notes, a button on the right opens Add, already in the
   matching mode (a task from Tasks, a note from Notes), without going through the bottom bar (where Add can be
   hidden). A small one on the left takes the list back to the top; also in Focus. It shows only once the page has

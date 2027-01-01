@@ -1,169 +1,61 @@
 # Bug e stranezze
 
-Giro di test del 2026-11-04 sull'app locale, partendo da un'installazione pulita, AI e Cloud esclusi.
-Build `0.14-beta` (build 18) debug, commit `d63a601`, emulatore AVD `Pixel_10`, Android 17.
+Che cosa è rotto o strano, e ancora aperto. Le voci vengono dai giri di prova del 2026-11-04 (`0.14-beta`) e del 2026-12-21
+(`0.29.0`); il 2027-01-01 sono state **ricontrollate nel codice** di `dev` (Android 0.36.0, web 0.31.0), **non sul
+dispositivo**. Un bug corretto esce da qui: resta nel CHANGELOG e nella storia di git. Le idee e le funzioni nuove stanno in
+[BACKLOG.md](BACKLOG.md), le differenze fra app e web in [DIFFERENZE.md](../web/docs/DIFFERENZE.md).
 
-Il giro si è fermato a circa due terzi: quello che manca è in fondo. Ogni voce è stata riprodotta sul dispositivo,
-tranne quelle segnate *dal codice*, che vengono solo dalla lettura dei sorgenti.
+I nomi (C8, U4, I1…) sono quelli di sempre, così i commit che li citano si ritrovano.
 
-## Interfaccia a cartelle (dal 2026-12-21)
+## Da correggere
 
-Quello che resta aperto dopo il passaggio al percorso (`~ / tasks / University`) su `feature/filesystem-ui`. Build
-`0.29.0` debug, commit `ade46ba`, emulatore AVD `Pixel_10a`, tema chiaro e scuro, tre spazi di esempio. C2 (l'etichetta di Back
-nel Pomodoro) e C3 (questi documenti e le immagini del README) sono a posto dalla 0.30.0.
+| # | Che cosa succede | Dove |
+| --- | --- | --- |
+| **I1** | Un backup fatto da una versione più nuova si importa senza avvisare: ciò che questa non conosce si perde in silenzio | `Backup.read` in `data/Backup.kt` guarda solo `version < 5` |
+| **M1** | Eliminando uno spazio e spostandone il contenuto in uno condiviso, niente dice che gli altri lo vedranno. Per l'unione di due spazi con lo stesso nome ora lo dice; qui manca sul telefono e sul web | `SpaceScreen.kt` (*Move and delete*), `DeleteSpaceDialog.svelte` |
+| **U4** | Nell'editor della task, *Save* con il titolo vuoto chiude e tiene il titolo di prima, senza dire nulla | `save()` in `TaskEditor.kt` |
+| **U5** | Con un intervallo fuori scala (`9999` in *Repeat every*) *Save* non fa nulla: il messaggio c'è, ma può essere fuori schermo | `save()` in `TaskEditor.kt` |
+| **U9** | Completare o eliminare una task con subtask offre solo le due azioni: si annulla toccando fuori o con Back, ma non c'è *Cancel* | `TaskScreen.kt`, `CompleteParentDialog` |
+| **I2** | "1 tasks and 1 notes": manca il singolare prima di importare, nei backup automatici e nel benvenuto | `ProfileScreen.kt`, `AutoBackupsDialog.kt`, `WelcomeScreen.kt`, `PallinoInfoSheet.kt` |
 
-**Da decidere**
+## Da decidere
 
-- **C1. Task doppie in Home.** Con *Focus* e *Overdue* accesi la stessa task compare in entrambe le sezioni ("Submit
-  Machine Learning assignment"). *Overdue* esclude solo quelle di oggi (`HomeViewModel.state`). Direzione: togliere da
-  *Overdue* quelle che Focus mostra già.
-- **C11. Due conti diversi in Home.** Pallino dice "11 tasks overdue", la lista *Overdue* 14: Focus lascia fuori le task
-  assegnate ad altri e quelle con sotto-task aperte (`FocusViewModel.uiState`), Home le conta tutte. Da decidere insieme
-  a C1 quale regola vale per entrambe.
-- **C4. Il percorso non sembra toccabile.** Si cambia cartella toccandolo o tirando giù la pagina, ma tolta la matita
-  niente lo dice, tranne "Go to folder…" in Home.
-- **C5. È lontano dal pollice.** Attenuato: tirando giù da qualsiasi punto della pagina il percorso si apre in basso.
-  Provato anche fisso in basso al posto della barra: scartato per ora, perché la parte alta della pagina restava senza
-  testata.
-- **C6. `~` e `>` sono da terminale.** Chiari per chi lo usa, da verificare con chi non lo usa.
-- **C7. "Inbox" e "Loose".** In Tasks "Inbox" è il gruppo delle task senza data (`TasksScreen.kt:291`), mentre "Loose" è
-  la cartella di ciò che non ha un progetto. Due nomi vicini per cose diverse.
+- **C8. Pin delle note.** Tolti dall'app, ma `pinned` resta nel database, nei backup e nel sync, perché il web lo usa ancora. Va
+  tolto insieme da app, web e protocollo, a tappe (skill `semver`, *expand, migrate, contract*).
+- **Date che Add non legge**, e restano nel titolo: `Dec 25` (ma `25 Dec` e `December 25` sì) e `on the 15th`, senza il mese.
+  Le regole sono in `PlainWords.kt` e `plainWords.ts`.
 
-**Da allineare con il web**
+## Da riprovare sul dispositivo
 
-- **C8. Pin delle note.** Tolti dall'app, ma il campo `pinned` resta nel database, nei backup e nel sync, perché il web
-  lo usa ancora. Va tolto insieme: app, web e protocollo.
-- **C9. Titolo di una nota.** Sul web segue il primo `# H1`, qui la prima riga (`NoteTitle.kt`).
+Dal codice sembrano a posto o cambiati, ma erano difetti che si vedono solo usando l'app:
 
-**Da provare**
+- **C10. Nome dell'AVD.** `AGENTS.md` e la skill `test-devices` dicono `Pixel_10`; nel giro del 2026-12-21 l'AVD del PC si
+  chiamava `Pixel_10a`. Da allineare al nome vero.
+- **U1. Nuovo progetto sotto la tastiera.** La pagina dello spazio ora si alza con la tastiera (`imePadding`) e il nome già
+  usato è detto mentre si scrive: da vedere che campo e messaggio restino sopra la tastiera.
+- **U8. Undo in una lista.** La riga che torna spostava la lista, e il gesto dopo poteva colpire un'altra task. Le liste sono
+  state rifatte.
+- **U13. Impostazioni con la pagina scorsa.** Accanto a Back ora resta il titolo della pagina. Da guardare anche la pagina di
+  uno spazio.
 
-- Testo ingrandito, tablet e schermi larghi, TalkBack, molti spazi e progetti, nomi molto lunghi.
-- L'aggiornamento dalla 0.29.0 è provato con dati di esempio (liste, bookmark, note fissate, Fireworks, barra e filtri
-  personalizzati): testi e tabelle identici, database 16 → 17. Mancano un telefono vero e un account Pallino Cloud.
-
-**Strumenti**
-
-- **C10. AVD sbagliato nelle istruzioni.** `AGENTS.md` e `.claude/skills/test-devices/SKILL.md` indicano `Pixel_10`, ma
-  l'AVD su questo PC si chiama `Pixel_10a`.
-
-## Bloccante
-
-### B1. Un orario impossibile rende l'app inapribile
-
-**Risolto** il 2026-11-06. `timeOf` non legge più i minuti che non esistono, quindi chi ha già il dato salvato torna ad
-aprire l'app e vede la task con la sua etichetta (`5:75 PM`), da correggere con il selettore dell'ora. Anche quello
-andava in crash (`hourMinute` in `TaskEditor.kt`, non segnalato qui sotto): ora usa `timeOf`, e si apre sulle 9:00. Il
-parser accetta solo ore e minuti che esistono: `17:75` resta nel titolo, come già `alle 25` e i promemoria. Un backup con
-un orario così si importa e non dà problemi, con l'etichetta visibile. Provato sull'emulatore installando la correzione
-sopra un database con il dato rotto. Resta D14, che è un'altra cosa: lì non è un crash ma un promemoria perso.
-
-Scrivendo `Badtime today 17:75` su Add l'app va in crash al salvataggio e poi a ogni avvio (4 crash su 4 aperture):
-`DateTimeException: Invalid value for MinuteOfHour (valid values 0 - 59): 75`. Si esce solo cancellando i dati, e i
-backup automatici non sono raggiungibili perché stanno dentro l'app.
-
-- **Anche da backup:** stesso blocco importando un `.json` con una task con `"time": "17:75 PM"` e un giorno. L'import
-  non controlla il valore.
-- **Scadenza:** `by today 17:75` manda in crash l'app aprendo Focus (`Focus.kt:107`), ma l'app si riapre.
-  *Dal codice:* `by friday 17:75` dovrebbe fare lo stesso il venerdì.
-- **Causa:** `TaskLanguage.kt:85` accetta qualsiasi `\d{1,2}:\d{2}`, e `timeOf` (`Reminders.kt:96`) chiama
-  `LocalTime.of` senza controlli, dentro `watchReminders` (`PallinoApp.kt:72`), che gira a ogni avvio.
-- **Correzione:** servono entrambe. `timeOf` deve restituire `null` se l'orario non è valido, il che sblocca anche chi
-  ha già il dato salvato, e il parser deve rifiutare l'orario.
-
-## Dati salvati male senza avviso
-
-Con il parser condiviso di Add i casi D1–D14 qui sotto sono coperti dal
-[contratto comune](../core/contracts/add.json) e dai test di Add. La tabella riporta i risultati storici
-della build indicata in apertura. Il controllo automatico confronta i dati letti dal parser.
-
-| # | Scritto su Add | Risultato |
-|---|---|---|
-| D1 | `Pay 31/02`, `Pay 32/13` | data **oggi**: quella scritta viene persa |
-| D2 | `Pay 31/12/2026` | 31 dicembre, ma il titolo diventa `Pay /2026` |
-| D3 | `Pay rent 12/31/2026` | **oggi**, titolo `Pay rent /2026` |
-| D4 | `Meet tomorrow at 25:00` | **risolto con B1**: resta nel titolo |
-| D5 | `Meet today at 24:00` | **risolto con B1**: resta nel titolo |
-| D6 | `Meet today at 13pm` | diventa l'1:00 PM |
-| D7 | `email a@b.com about invoice` | titolo `Email a .com about invoice`, assegnata a "B" |
-| D8 | `Hand in homework`, `Scrivere in inglese` | "in" diventa un luogo: `Hand` + Homework, `Scrivere` + Inglese |
-| D9 | `Check in at 18` | titolo `Check 18`, luogo "At" |
-| D10 | `Task at the` | luogo "The" |
-| D11 | `Pay rent next monday` | data giusta, ma "next" resta nel titolo |
-| D12 | `Task by friday by monday` | titolo `Task by`, giorno lunedì, scadenza venerdì |
-| D13 | `Overdue thing 01/11` (il 4 novembre) | anno prossimo, mostrato "Mon 1 Nov" senza anno: sembra un giorno sbagliato |
-| D14 | `BadRem ;18:75` | il promemoria sparisce senza avviso |
-
-D8–D10 sono della stessa famiglia di "in the morning", già tra i non risolti in `docs/BETA.md`.
-
-**Non riconosciuti**, restano nel titolo: `Dec 25`, `25 dicembre`, `on the 15th`, `Meet at 5` (mentre `alle 5`
-funziona). Vanno decisi: FEATURES.md non li promette.
-
-## Ricerca
-
-- **S1. Una sola lettera mostra tutto.** `a`, `x`, `1`, `%`, `_`, `'` e `1.` restituiscono tutte le task: senza parole
-  valide il filtro non esclude nulla (`Search.kt:66`, le parole di un carattere vengono scartate).
-- **S2. Il nome di uno spazio viene cercato come sottostringa** (`Search.kt:47`). Con uno spazio "Art", cercare `party`
-  passa da solo ad Art e dice "Nothing found", anche se "Party prep" esiste in Personal.
-- **S3. *Dal codice:*** cercare "deadline" o "due" dovrebbe nascondere tutte le note (`Search.kt:57`, `Search.kt:72`),
-  e una ricerca fatta solo di parole escluse (`STOP`) dovrebbe mostrare tutto come in S1.
-- **S4.** Su un'app vuota "Try asking" cita "the thesis" e "Rotaract", che lì non esistono.
-
-## Interfaccia
-
-- **U1. Nuovo progetto sotto la tastiera.** Nelle impostazioni dello spazio il campo resta a metà sotto la tastiera, e
-  l'avviso di nome già usato non si vede mentre si scrive, come dice FEATURES.md: arriva solo con Invio.
-- **U2. Conteggio delle note.** Il Profilo dice 3 note dove Notes ne mostra 2, e poi 4 contro 3. Quasi certamente conta
-  anche i template.
-- **U3. Durata `Other…`.** Scrivendo 00:00 e premendo *Set* la task ottiene 45 min.
-- **U4. Titolo vuoto.** Nell'editor della task, *Save* con il titolo vuoto chiude e tiene il vecchio, senza dire nulla.
-- **U5. Intervallo fuori range.** Con `9999` in *Repeat every* il messaggio è giusto, ma se il campo è fuori schermo
-  *Save* sembra non fare nulla.
-- **U6. Chip doppi.** Con `;1h` sopra la tastiera compaiono sia `✓ 1 h before` sia `🔔 1 h before`.
-- **U7. Preview.** Non mostra un progetto nuovo (`&onlyproject` dà solo "Untitled task").
-- **U8. Undo in Tasks.** La lista si sposta quando la riga torna: la riga può finire verso l'intestazione e il gesto
-  successivo può colpire un'altra task (è successo durante il test).
-- **U9. Dialoghi senza Cancel.** Completare o eliminare una task con subtask offre solo le due azioni.
-- **U10. Testo di eliminazione.** "The note is removed from this phone" è impreciso: la nota va nel cestino, con Undo.
-- **U11. Contrasto.** I suggerimenti `@date` e `@datetime`, viola su arancione, si leggono male.
-- **U12. Titolo ripetuto.** Con `# Titolo` come prima riga e titolo vuoto, la scheda mostra lo stesso testo due volte.
-- **U13. Impostazioni: in alto non resta niente quando la pagina scorre** (segnalato il 2026-11-05). Scorrendo verso
-  il basso, foto, nome e conteggi salgono e spariscono: sopra il foglio resta solo Back, su una fascia vuota, senza
-  niente che dica dove si è, e sta male. *Dal codice:* la parte che sale è `collapsible` (`ProfileScreen.kt`,
-  `ui/common/CollapsingHeader.kt`); sotto Back restano lo `spacedBy(16.dp)` e i 24dp di margine anche a parte chiusa.
-  La pagina dello spazio (`SpaceScreen.kt`) è fatta allo stesso modo. Direzione: a parte chiusa, accanto a Back una
-  riga compatta (foto piccola e nome) e la fascia senza vuoto.
-
-## Import
-
-- **I1.** Un backup con `version: 999` si importa senza avvisare che viene da una versione più nuova.
-- **I2.** Il dialogo scrive "1 tasks and 0 notes" e "1 notes": manca il singolare.
-
-## Strumenti di test
-
-- **T1. `scripts/device.py crashes` nascondeva i crash: risolto** il 2026-11-06. Ha risposto "no crashes" subito dopo il
-  crash di B1: leggeva le ultime 4000 righe del log, che `uiautomator` riempie. Ora legge `logcat -b crash`.
-
-## Provato, senza problemi
-
-- **Add:** benvenuto (nome vuoto rifiutato, apostrofi), Clear con Undo, Preview, parser italiano sui casi normali.
-- **Note:** Markdown, to-do, pin, *Save as template*, eliminazione con Undo.
-- **Liste:** rientri, trascinamento dalla maniglia nella pagina della lista, stile, spunte, *Clear done* con Undo.
-- **Task:** subtask (associa, completa tutte, elimina tutte, con Undo), habit con Undo, swipe e soglie (colpetti e
-  diagonali non fanno niente), Focus e Review.
-- **Spazi:** nome vuoto o doppio rifiutato, limite di 5 spazi e 10 progetti, eliminazione con spostamento, cestino e
-  Restore.
-- **Backup:** esportare e reimportare lo stesso file non duplica nulla; 6 file corrotti (spazzatura, vuoto, troncato,
-  JSON estraneo, array, binario) rifiutati con un messaggio chiaro.
-- **Import ostili:** nessun crash con priorità fuori scala, task genitore di se stessa, cicli di subtask, collegamenti
-  rotti e spazi inesistenti. Non è stato controllato come appaiono tutti questi dati.
-
-## Da provare
+## Mai provato
 
 - **Notifiche:** arrivo reale e azioni, riepiloghi, permessi negati, cambio di giorno.
 - **Dati:** ripristino dei backup automatici, *Erase all data*, import di `.md`, `.pallino` e `.zip`, export delle note.
-- **Volumi e testo:** 3000 task e 800 note, Unicode, emoji, RTL, testi molto lunghi.
-- **Altri backup alterati:** date e ripetizioni non valide, ID duplicati, campi nulli, palette fuori scala, 25 spazi.
-- **Funzioni:** filtri, archivio, uso dei template e `@template`, note simili e unione, estrazione con le regole, persone
-  e ruoli, luoghi noti, voce.
-- **Aspetto:** temi, Low colour, barra di navigazione, quick toggles, Labs.
+- **Volumi e testo:** 3000 task e 800 note, Unicode, emoji, RTL, testi molto lunghi, molti spazi e progetti.
+- **Backup alterati:** date e ripetizioni non valide, ID duplicati, campi nulli, palette fuori scala, 25 spazi.
+- **Aspetto:** testo ingrandito, tablet e schermi larghi, TalkBack, temi, Low colour.
 - **Sistema:** rotazione, chiusura del processo da parte del sistema, bozze in Add.
+- **Aggiornamento** da una versione vecchia su un telefono vero con un account Pallino Cloud.
+
+## Uscito da questo elenco il 2027-01-01
+
+Per chi trova un nome vecchio in un commit:
+
+- **Corretti:** B1 (un orario impossibile rendeva l'app inapribile), T1, C2, C3, U3 (durata 00:00), U12 (titolo ripetuto sotto
+  quello della nota), C9 (il titolo segue il primo `# titolo` sul telefono come sul web). D1–D14, ciò che Add leggeva male:
+  ognuno ha il suo caso nel [contratto comune](../core/contracts/add.json), che i test di app e web controllano. `25 dicembre` e
+  `Meet at 5`, che stavano fra i non riconosciuti, ora si leggono.
+- **Voluto:** U2, il conteggio delle note comprende archiviate e template ([FEATURES.md](FEATURES.md)).
+- **Spariti con ciò che riguardavano** (Home, Tasks, Search, Add e il percorso `~ / tasks`, sostituiti dalla 0.31:
+  [POOL.md](POOL.md)): C1, C4, C5, C6, C7, C11, S1–S4, U6, U7, U10, U11.
