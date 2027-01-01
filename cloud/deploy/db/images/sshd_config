@@ -1,0 +1,13 @@
+# One user, one key, one thing to do: read files over SFTP.
+Port 2222
+HostKey /keys/host_key
+AuthorizedKeysFile /keys/authorized_keys
+AllowUsers images
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+DisableForwarding yes
+PermitTTY no
+PidFile none
+Subsystem sftp internal-sftp
+ForceCommand internal-sftp -R

@@ -22,6 +22,12 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Added
+
+- `deploy/db` backs up the images of notes too, every day, encrypted, to the same places as the database, and
+  `restore-images.sh` checks and puts them back. **On a host that has it already**: copy the new files and run `setup.sh` and
+  `databasus.py setup` (`docs/RUNBOOK.md`, «Aggiungere il backup delle immagini»). Nothing changes until then.
+
 ### Security
 
 - With an `https` `PUBLIC_URL`, every answer says that browsers must come back only over HTTPS (`Strict-Transport-Security`, a

@@ -2,12 +2,13 @@
 """Databasus from the command line, on the host (root): docs/RUNBOOK.md.
 
   databasus.py login            create the first account, or only a new API token when it exists already
-  databasus.py setup            local storage, the two databases and their schedules; what exists only gets the
-                                current passwords
+  databasus.py setup            local storage, what to back up (the database twice, the images of notes) and when;
+                                what exists only gets the current passwords and key
   databasus.py add-r2 ENDPOINT BUCKET   add a Cloudflare R2 bucket to every backup; asks for the keys, never shows them
   databasus.py status           destinations, latest backups, recovery window
-  databasus.py backup           take a full backup and a dump now, and wait for them
-  databasus.py download DIR [TIME]      what restore.sh needs; TIME is UTC, 'YYYY-MM-DD HH:MM:SS'
+  databasus.py backup           take a full backup, a dump and one of the images now, and wait for them
+  databasus.py download DIR [TIME]          what restore.sh needs; TIME is UTC, 'YYYY-MM-DD HH:MM:SS'
+  databasus.py download-images DIR [TIME]   what restore-images.sh needs: the latest backup, or the latest before TIME
 """
 import getpass, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -15,7 +16,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 API = os.environ.get("DATABASUS_URL", "http://127.0.0.1:4005") + "/api/v1"
 TOKEN, LOGIN, EMAIL = HERE + "/admin/databasus_token", HERE + "/admin/databasus_login", "admin@pallino.local"
 WORKSPACE, LOCAL, R2 = "Pallino", "Disco del server", "Cloudflare R2"
-KINDS = {"physical": "Pallino: cluster e WAL", "logical": "Pallino: dump"}
+KINDS = {"physical": "Pallino: cluster e WAL", "logical": "Pallino: dump", "images": "Pallino: immagini delle note"}
 
 
 def call(method, path, body=None, running_is_fine=False):
@@ -48,8 +49,9 @@ def databases():
     return {k: d["id"] for k, d in found.items() if d} or sys.exit("no databases yet: databasus.py setup")
 
 
-def backups(kind, database):
-    return items(call("GET", f"/{kind}-backups?databaseId={database}"))
+def backups(kind, database): # newest first, without the WAL
+    found = items(call("GET", f"/{'physical' if kind == 'physical' else 'logical'}-backups?databaseId={database}&limit=100"))
+    return [{"type": {"logical": "DUMP", "images": "IMAGES"}.get(kind), **b} for b in found if b.get("type") != "WAL"]
 
 
 def save_config(database, config, storages, settings=None):
@@ -84,6 +86,10 @@ def setup():
     settings = {
         "physical": {"type": "POSTGRES_PHYSICAL", "username": "backup_wal", "password": secret("backup_wal"),
                      "backupType": "FULL_INCREMENTAL_WAL_STREAM"},
+        "images": {"type": "FILES", "sshConnection": {
+                       "host": "images", "port": 2222, "username": "images", "authType": "PRIVATE_KEY",
+                       "privateKey": open(HERE + "/admin/images_key").read()},
+                   "paths": ["/images"], "exclusionPatterns": ["/images/tmp"]}, # tmp: what is being uploaded
         "logical": {"type": "POSTGRES_LOGICAL", "username": "backup_dump", "password": secret("backup_dump"),
                     "database": "pallino", "includeSchemas": [], "excludeTables": [], "excludeTableData": [],
                     "cpuCount": 1, "isSkipUserMappings": False}}
@@ -98,20 +104,26 @@ def setup():
                     "retention": {"policy": "GFS", "period": "MONTH", "count": 0, "gfsHours": 0, "gfsDays": 7,
                                   "gfsWeeks": 4, "gfsMonths": 6, "gfsYears": 0},
                     "isRetryIfFailed": True, "maxFailedTriesCount": 3, "notificationTriggers": ["BACKUP_FAILED"]}}
+    # An image never changes, and the server keeps one for 45 days after the last note lets it go: the latest backup has
+    # those of any instant the WAL can go back to. Earlier ones are for a file lost or spoiled since. After the dump.
+    schedules["images"] = {**schedules["logical"], "schedule": {"type": "DAILY", "timeOfDay": "04:00"},
+                           "retention": {**schedules["logical"]["retention"], "gfsMonths": 0}}
+    everywhere = [local] + [s["id"] for s in [named("/storages" + query, R2)] if s]
     for kind, name in KINDS.items():
         old = named("/databases" + query, name)
         if old:
             # on a new host the passwords in ./secrets are new, and a recovered Databasus knows the old ones
             kept = {k: v for k, v in old["settings"].items()
                     if k not in ("version", "systemIdentifier", "walSegmentSizeBytes")}
+            secret_part = {k: settings[kind][k] for k in ("password", "sshConnection") if k in settings[kind]}
             call("PUT", "/databases/" + old["id"], {
-                "name": name, "settings": {**kept, "password": settings[kind]["password"]},
+                "name": name, "settings": {**kept, **secret_part},
                 "notifierIds": old.get("notifierIds") or [n["id"] for n in old.get("notifiers", [])]})
-            print(name, "is there already: password updated")
+            print(name, "is there already: password or key updated")
             continue
         made = call("POST", "/databases", {"workspaceId": space, "name": name, "notifierIds": [],
-                                           "settings": {**connection, **settings[kind]}})
-        save_config(made["id"], None, [local], schedules[kind])
+                                           "settings": {**({} if kind == "images" else connection), **settings[kind]}})
+        save_config(made["id"], None, everywhere, schedules[kind])
         print(name, "added")
 
 
@@ -155,8 +167,8 @@ def status():
             sync = s["sync"]
             print(f"  {names[s['storageId']]}: {sync['storedBackupCount']} stored, {sync['pendingBackupCount']} pending, "
                   f"{sync['failingBackupCount']} failing")
-        for b in [b for b in backups(kind, database) if b.get("type") != "WAL"][:4]:
-            print(f"  {b['createdAt'][:19]} {b.get('type', 'DUMP'):11} {b['status']} {b['sizeMb']:.2f} MB")
+        for b in backups(kind, database)[:4]:
+            print(f"  {b['createdAt'][:19]} {b['type']:11} {b['status']} {b['sizeMb']:.2f} MB")
     wal = call("GET", f"/wal-streams/{databases()['physical']}/statistics?period=DAY")
     print("WAL:", wal["health"]["level"])
     for r in wal["restorableRanges"]:
@@ -167,14 +179,15 @@ def backup():
     ids = databases()
     known = {b["id"] for k, d in ids.items() for b in backups(k, d) if b["status"] != "IN_PROGRESS"}
     call("POST", "/physical-backups", {"databaseId": ids["physical"], "kind": "FULL"}, running_is_fine=True)
-    call("POST", "/logical-backups", {"databaseId": ids["logical"]}, running_is_fine=True)
+    for kind in ids.keys() - {"physical"}:
+        call("POST", "/logical-backups", {"databaseId": ids[kind]}, running_is_fine=True)
     deadline = time.time() + 600
     while time.time() < deadline:
         time.sleep(2)
-        new = [b for k, d in ids.items() for b in backups(k, d) if b["id"] not in known and b.get("type") != "WAL"]
-        if len(new) >= 2 and all(b["status"] != "IN_PROGRESS" for b in new):
+        new = [b for k, d in ids.items() for b in backups(k, d) if b["id"] not in known]
+        if len(new) >= len(ids) and all(b["status"] != "IN_PROGRESS" for b in new):
             for b in new:
-                print(b.get("type", "DUMP"), b["status"], f"{b['sizeMb']:.2f} MB")
+                print(b["type"], b["status"], f"{b['sizeMb']:.2f} MB")
             sys.exit(any(b["status"] != "COMPLETED" for b in new))
     sys.exit("not finished after 10 minutes: databasus.py status")
 
@@ -190,7 +203,21 @@ def download(target, at=None):
             shutil.copyfileobj(source, out)
 
 
-COMMANDS = {"login": login, "setup": setup, "add-r2": add_r2, "status": status, "backup": backup, "download": download}
+def download_images(target, at=None):
+    done = [b for b in backups("images", databases().get("images") or sys.exit("no images yet: databasus.py setup"))
+            if b["status"] == "COMPLETED"]
+    done = [b for b in done if not at or b["createdAt"][:19] <= at[:19].replace(" ", "T")]
+    if not done:
+        sys.exit("no backup of the images" + (" before that time" if at else " yet: databasus.py backup"))
+    token = call("POST", "/download-tokens", {"backupId": done[0]["id"]})["token"]
+    with urllib.request.urlopen(f"{API}/logical-backups/{done[0]['id']}/file?token={urllib.parse.quote(token)}",
+                                timeout=600) as source, open(target + "/images.tar.gz", "wb") as out:
+        shutil.copyfileobj(source, out)
+    print("backup of", done[0]["createdAt"][:19], "UTC")
+
+
+COMMANDS = {"login": login, "setup": setup, "add-r2": add_r2, "status": status, "backup": backup, "download": download,
+            "download-images": download_images}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         sys.exit(__doc__)
