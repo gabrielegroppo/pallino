@@ -120,7 +120,7 @@ WEB_BUILD_DIR=../web/build docker compose -f compose.yaml -f compose.web.yaml up
   la build non chiede di riavviare il server.
 - Intestazioni: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` e `frame-ancestors 'none'`,
   `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`. La CSP dell'app sta nel suo `<meta>` con
-  gli hash dei suoi script.
+  gli hash dei suoi script. `Strict-Transport-Security` è per tutto il server: [Dietro un proxy](#dietro-un-proxy).
 - Una `WEB_DIR` senza `index.html` ferma il server all'avvio. Senza `WEB_DIR` il server serve solo l'API, come prima:
   l'immagine del server non la imposta e non contiene la build.
 - Sulla macchina della release la imposta `deploy/compose.yaml`: prima dell'API esegue l'immagine di Pallino Web della
@@ -254,6 +254,12 @@ del client:
 - È letta solo se la richiesta arriva da un indirizzo di loopback o privato, dove sta il proxy (con Docker è quello del
   bridge). Una richiesta che arriva da internet conta per l'indirizzo che ha.
 - Manca, è ripetuta o non è un indirizzo: la richiesta conta per il proxy.
+
+**HTTPS lo fa il proxy**, e tocca a lui anche mandare `http://` su `https://`: il server non vede come è arrivata la richiesta.
+Con Cloudflare è *SSL/TLS → Edge Certificates → Always Use HTTPS*. Senza, chi scrive l'indirizzo a mano può fare il login in
+chiaro. Se `PUBLIC_URL` è `https`, ogni risposta ha `Strict-Transport-Security: max-age=31536000`: dopo la prima visita in HTTPS
+il browser per un anno non prova più `http://`. Vale per il solo host di `PUBLIC_URL`, sottodomini esclusi, e non se ha una
+porta sua (`https://nas.example.com:8443`): la regola varrebbe anche per gli altri servizi di quell'host.
 
 ## Verifica e pipeline dev
 
