@@ -12,13 +12,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.pallino.data.spaces.SpaceNameConflict
 import me.pallino.logic.spaces.ProjectMove
+import me.pallino.ui.theme.Ink
 
 /**
  * Two spaces made apart have one name. Nothing has mixed, and both stay as they are until the user answers: a tap
- * outside doesn't close it. [moves] says what a merge would do to the projects.
+ * outside doesn't close it. [moves] says what a merge would do to the projects, [others] who else is in the space kept: what
+ * was only the user's would be theirs too, so it is said before.
  */
 @Composable
-fun SpaceConflictDialog(conflict: SpaceNameConflict, moves: List<ProjectMove>, onAction: (SpaceConflictAction) -> Unit) {
+fun SpaceConflictDialog(conflict: SpaceNameConflict, moves: List<ProjectMove>, others: List<String> = emptyList(), onAction: (SpaceConflictAction) -> Unit) {
     AlertDialog(
         onDismissRequest = {},
         title = { Text("Two spaces called “${conflict.keptName}”") },
@@ -32,9 +34,17 @@ fun SpaceConflictDialog(conflict: SpaceNameConflict, moves: List<ProjectMove>, o
                     Text("If you merge:")
                     ProjectMoveLines(moves, conflict.renamedName, conflict.keptName)
                 }
+                if (others.isNotEmpty()) SharedWarning(conflict.keptName, others)
             }
         },
         confirmButton = { TextButton(onClick = { onAction(SpaceConflictAction.Merge(conflict)) }) { Text("Merge") } },
         dismissButton = { TextButton(onClick = { onAction(SpaceConflictAction.KeepBoth(conflict)) }) { Text("Keep both") } },
     )
+}
+
+/** Said before the user's things go to [space], which [others] are in too. */
+@Composable
+internal fun SharedWarning(space: String, others: List<String>) {
+    val who = if (others.size > 2) "${others.size} other people" else others.joinToString(" and ")
+    Text("“$space” is shared: $who would see everything you move there.", color = Ink.Danger)
 }

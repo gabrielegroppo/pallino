@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -131,5 +132,19 @@ func Routes(api http.Handler, web http.Handler) http.Handler {
 			return
 		}
 		web.ServeHTTP(w, r)
+	})
+}
+
+// HSTS makes every answer of next say that browsers must come back only over HTTPS, for a year, when publicURL (PUBLIC_URL)
+// is https: the proxy in front ends TLS, so the server can't see it for itself. Not with a port of its own: HSTS is of the
+// host, whatever the port, and another service on http there would become unreachable. Subdomains are left alone.
+func HSTS(publicURL string, next http.Handler) http.Handler {
+	u, err := url.Parse(publicURL)
+	if err != nil || u.Scheme != "https" || (u.Port() != "" && u.Port() != "443") {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
+		next.ServeHTTP(w, r)
 	})
 }

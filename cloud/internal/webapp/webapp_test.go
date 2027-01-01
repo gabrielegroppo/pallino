@@ -126,3 +126,27 @@ func TestRoutes(t *testing.T) {
 		t.Fatal("no handler without the app")
 	}
 }
+
+// Served over HTTPS on its own host, the app and the API both say so; on http, or on a port beside others, neither does.
+func TestHSTS(t *testing.T) {
+	web, err := New(build(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	for publicURL, want := range map[string]string{
+		"https://pallino.example.com":      "max-age=31536000",
+		"https://pallino.example.com:443":  "max-age=31536000",
+		"https://pallino.example.com:8443": "",
+		"http://pallino.example.com":       "",
+		"http://localhost:8080":            "",
+	} {
+		h := HSTS(publicURL, Routes(api, web))
+		for target, status := range map[string]int{"/": 200, "/gone.js": 404, "/v1/me": http.StatusTeapot} {
+			w := get(t, h, http.MethodGet, target)
+			if got := w.Header().Get("Strict-Transport-Security"); w.Code != status || got != want {
+				t.Errorf("%s%s: status %d, header %q, want %d and %q", publicURL, target, w.Code, got, status, want)
+			}
+		}
+	}
+}

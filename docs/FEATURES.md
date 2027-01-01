@@ -286,8 +286,9 @@ di un account (Google, Exchange) è riconosciuto anche su un altro telefono, uno
 **Subtask** (due livelli: task e subtask, una subtask non ha subtask): nella lista Tasks stanno rientrate
 sotto il genitore, che mostra "2/3" e si può chiudere. Le subtask si fanno **per associazione**: si scrive
 la task come sempre, poi nella sua pagina *Make it a subtask of…* (o, dal genitore, *Attach a task as
-subtask*). *Parent task* mostra il genitore con *Change* e *Remove*. Una subtask prende i tag (prima quelli del genitore, tre in tutto) e il progetto del genitore (se il
-genitore non ne ha, tiene il suo); quando il genitore cambia progetto, le subtask che erano nel suo lo seguono. Alberi più profondi delle versioni precedenti
+subtask*). *Parent task* mostra il genitore con *Change* e *Remove*. Una subtask prende lo spazio del genitore, i suoi tag (prima quelli del genitore, tre in tutto) e il suo progetto (se il
+genitore non ne ha, tiene il proprio); quando il genitore cambia progetto, le subtask che erano nel suo lo seguono, e quando cambia spazio vanno con lui tutte: un progetto o una nota
+dello spazio di prima li lasciano, e la persona a cui sono assegnate entra in quello nuovo. Una subtask spostata da sola in un altro spazio lì è una task a sé. Alberi più profondi delle versioni precedenti
 vengono appiattiti sotto la task principale. Completare un genitore con subtask aperte chiede se completarle
 tutte; eliminarlo chiede se eliminarle o tenerle un livello sopra. Focus propone le subtask al posto
 del genitore, con un'importanza vicina alla sua. Le to-do delle note non diventano subtask.
@@ -788,7 +789,8 @@ Gli **space** sono sincronizzati con l'account: nome, colore e prompt.
   unisce da solo. Due space con lo stesso nome e ID diversi restano due: uno prende un numero (*Uni 2*), anche
   sull'account, e l'app chiede se tenerli entrambi o unirli (il contenuto passa all'altro, che resta, e il secondo va
   nel cestino). Prima di confermare elenca ogni progetto come `Space.Progetto`: *Uni 2.Tesi joins Uni.Tesi* se l'altro
-  ne ha già uno con quel nome, *Uni 2.Esami moves to Uni.Esami* altrimenti. Lo stesso elenco compare eliminando uno
+  ne ha già uno con quel nome, *Uni 2.Esami moves to Uni.Esami* altrimenti. Se quello che resta è condiviso, dice anche chi
+  vedrebbe ciò che si sposta (*“Uni” is shared: Anna would see everything you move there*). Lo stesso elenco compare eliminando uno
   space con *Move and delete*, e il cestino dice di quale space era un progetto. Fa eccezione uno space senza niente dentro, come il *Personal* di un telefono nuovo: non c'è niente da
   mescolare, quindi prende quello dell'account con il suo nome, colore e prompt, senza chiedere.
 - Poi, per ogni space, vince l'ultima modifica, fatta qui o su un altro dispositivo.

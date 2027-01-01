@@ -53,6 +53,32 @@ services:
       start_period: 30s
     logging: *logging
 
+  # The images of notes, for Databasus: their volume over SFTP, read-only, on this stack's network alone.
+  images:
+    build: ./images
+    image: pallino-db-images
+    pull_policy: build
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: images
+        target: /images
+        read_only: true
+        volume: { nocopy: true }
+      - ./sftp:/keys:ro
+    networks: [db]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "2222"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+    logging: *logging
+
   databasus:
     # Recovering Databasus from its own backup takes exactly the version that made it: note a change in docs/RUNBOOK.md.
     image: databasus/databasus:v3.87.0@sha256:ac740ee7e6b90fa9c7237037132ed70c90b354a0291990027b8280ae00fce0e9
@@ -84,3 +110,7 @@ volumes:
     name: ${DATA_VOLUME:-pallino-db_data}
   databasus:
     name: ${DATABASUS_VOLUME:-pallino-db_databasus}
+  # the release's own (deploy/compose.yaml, blob_data): setup.sh creates it when the release hasn't been there yet
+  images:
+    name: ${IMAGES_VOLUME:-pallino-cloud-release_blob_data}
+    external: true

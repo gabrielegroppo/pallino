@@ -15,6 +15,8 @@ data class SpaceMember(val id: String, val name: String, val role: SpaceRole)
 data class SpaceSharing(val role: SpaceRole, val membershipId: String?, val owner: String?, val members: List<SpaceMember>) {
     val isShared: Boolean get() = members.size > 1
     val isOwner: Boolean get() = role == SpaceRole.Owner
+    /** Everyone in it but this account. */
+    val others: List<SpaceMember> get() = members.filter { it.id != membershipId }
 }
 
 /** An invitation just made: [link] works once, until [expiresAt], and can't be read again afterwards. */

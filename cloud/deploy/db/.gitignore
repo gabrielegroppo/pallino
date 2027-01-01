@@ -1,4 +1,5 @@
-# What setup.sh and databasus.py write on the host: passwords, the Databasus login and token.
+# What setup.sh and databasus.py write on the host: passwords, keys, the Databasus login and token.
 /secrets/
 /admin/
+/sftp/
 /.env

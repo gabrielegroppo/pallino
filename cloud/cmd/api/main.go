@@ -91,7 +91,7 @@ func run(logger *slog.Logger) error {
 	// ReadTimeout and WriteTimeout hold for every route but the longer ones: POST /v1/sync and the images move both
 	// deadlines of their own request past their 60 seconds (httpapi/api.go), and the event stream moves the write
 	// deadline at every event.
-	server := &http.Server{Addr: cfg.Address, Handler: webapp.Routes(httpapi.NewWithOptions(store, logger, options), web), ReadHeaderTimeout: 5 * time.Second,
+	server := &http.Server{Addr: cfg.Address, Handler: webapp.HSTS(cfg.PublicURL, webapp.Routes(httpapi.NewWithOptions(store, logger, options), web)), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 * 1024, BaseContext: func(net.Listener) context.Context { return ctx }}
 	result := make(chan error, 1)
 	go func() { result <- server.ListenAndServe() }()

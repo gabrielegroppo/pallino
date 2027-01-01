@@ -262,6 +262,5 @@ healthy.
 ## Che cosa resta fuori
 
 - **Dominio e TLS.** L'API ascolta su `127.0.0.1:8080`: per i telefoni e per l'app web serve davanti un reverse proxy
-  con HTTPS su `PUBLIC_URL` (backlog, punto 4).
-- **Backup delle immagini.** Il database ha i suoi ([runbook](RUNBOOK.md)). Le immagini delle note
-  sono nel volume `pallino-cloud-release_blob_data`, e nessuno ne fa una copia.
+  con HTTPS su `PUBLIC_URL` (backlog, punto 4), che mandi `http://` su `https://` ([README](../README.md#dietro-un-proxy)).
+- **Backup.** Il database e le immagini delle note hanno i loro in `deploy/db` ([runbook](RUNBOOK.md)), che si installa a mano.

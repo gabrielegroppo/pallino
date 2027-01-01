@@ -29,12 +29,15 @@ interface TaskRepository {
      */
     suspend fun addProposed(proposed: List<Proposed>, picked: List<Int>, projectId: ProjectId?, source: Note? = null): List<Task>
 
-    /** Adds a task with a new id (its person known by name in its space, tags capped); returns it as saved. */
+    /**
+     * Adds a task with a new id (a subtask in its parent's space, its person known by name in its space, tags capped);
+     * returns it as saved.
+     */
     suspend fun add(task: Task): Task
 
     /**
-     * Saves a change to a task; its subtasks in its project follow it to a new one. Moved to a later day or time, one
-     * started by hand is to do again, unless the same change starts it.
+     * Saves a change to a task; its subtasks follow it to another space, and those in its project to a new one. Moved to a
+     * later day or time, one started by hand is to do again, unless the same change starts it.
      */
     suspend fun update(task: Task)
 
@@ -68,7 +71,7 @@ interface TaskRepository {
     /** Forgets the one-off reminders that have gone off by [now] (they have been shown). */
     suspend fun dropPastReminders(now: ZonedDateTime)
 
-    /** Puts [child] under [parent], or makes it top-level with null; false when that would break the two levels. */
+    /** Puts [child] under [parent], in its space, or makes it top-level with null; false when that would break the two levels. */
     suspend fun setParent(child: TaskId, parent: TaskId?): Boolean
 
     /** Attaches a task to a note, or detaches it with null. */

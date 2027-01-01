@@ -6,6 +6,12 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+### Tasks
+- Move a task to another space and its subtasks go with it.
+
+### Spaces
+- Before merging two spaces, Pallino tells you if others would see what moves.
+
 ## [0.36.0] - 2026-12-31
 
 ### Tasks

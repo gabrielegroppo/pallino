@@ -97,11 +97,56 @@ class SubtaskTest {
         // without a project, the ones that were in it lose it too
         s.updateTask(s.task(tid(4))!!.copy(projectId = null))
         assertEquals(listOf(null, null, null), listOf(tid(11), tid(12), tid(13)).map { s.task(it)!!.projectId })
-        // a parent moved to another space leaves the subtasks where they are
-        s.updateTask(s.task(tid(4))!!.copy(projectId = PROJECT_THESIS))
+    }
+
+    @Test
+    fun subtasksFollowTheirParentToAnotherSpace() {
+        val s = store()
+        // Algorithms midterm (4, University, Exams) → 11, 12, 13 (Exams); 13 has a project of its own, and is for Marta
+        s.updateTask(s.task(tid(13))!!.copy(projectId = PROJECT_THESIS, who = "Marta Bianchi", noteId = NOTE_THESIS))
+        s.updateTask(s.task(tid(4))!!.copy(space = sid(1), projectId = PROJECT_PAPERWORK))
+        val moved = listOf(tid(4), tid(11), tid(12), tid(13)).map { s.task(it)!! }
+        assertEquals(List(4) { sid(1) }, moved.map { it.space })
+        // a project is only of its own space: the parent's new one, or none for the one that had its own
+        assertEquals(listOf(PROJECT_PAPERWORK, PROJECT_PAPERWORK, PROJECT_PAPERWORK, null), moved.map { it.projectId })
+        assertEquals(List(3) { tid(4) }, moved.drop(1).map { it.parentId })
+        // who it is for goes with it, and the note stays where it was
+        assertEquals("Marta Bianchi", moved.last().who)
+        assertTrue(s.spaces.single { it.id == sid(1) }.people.any { it.name == "Marta Bianchi" })
+        assertNull(moved.last().noteId)
+    }
+
+    @Test
+    fun aParentLeavesTheProjectOfTheSpaceItLeftAndSoDoItsSubtasks() {
+        val s = store()
         s.updateTask(s.task(tid(4))!!.copy(space = sid(1)))
-        assertNull(s.task(tid(4))!!.projectId)
-        assertEquals(PROJECT_THESIS, s.task(tid(11))!!.projectId)
+        assertEquals(List(4) { sid(1) to null }, listOf(tid(4), tid(11), tid(12), tid(13)).map { s.task(it)!!.let { t -> t.space to t.projectId } })
+    }
+
+    @Test
+    fun aSubtaskMovedOnItsOwnLeavesItsParent() {
+        val s = store()
+        s.updateTask(s.task(tid(11))!!.copy(space = sid(1)))
+        assertEquals(listOf(sid(1), null, null), s.task(tid(11))!!.let { listOf(it.space, it.parentId, it.projectId) })
+        assertEquals(listOf(sid(0), sid(0)), listOf(tid(4), tid(12)).map { s.task(it)!!.space })
+        assertEquals(tid(4), s.task(tid(12))!!.parentId)
+    }
+
+    @Test
+    fun aSubtaskIsOfItsParentsSpace() {
+        val s = store()
+        val van = s.addTask(Task(tid(0), sid(0), "Rent a van", projectId = PROJECT_THESIS, who = "Anna Neri"))
+        // "Buy a birthday gift for Marta" (8) is in Personal, in no project
+        assertTrue(s.setParent(van.id, tid(8)))
+        val under = s.task(van.id)!!
+        assertEquals(listOf(sid(1), null, tid(8), "Anna Neri"), listOf(under.space, under.projectId, under.parentId, under.who))
+        // under one with a project, it takes it: "Renew passport" (6, Personal, Paperwork)
+        val photo = s.addTask(Task(tid(0), sid(0), "Passport photo", projectId = PROJECT_THESIS))
+        assertTrue(s.setParent(photo.id, tid(6)))
+        assertEquals(sid(1) to PROJECT_PAPERWORK, s.task(photo.id)!!.let { it.space to it.projectId })
+        // and one written under it in another space is of its parent's
+        val written = s.addTask(Task(tid(0), sid(0), "Wrapping paper", projectId = PROJECT_THESIS, parentId = tid(8)))
+        assertEquals(sid(1) to null, written.space to written.projectId)
     }
 
     @Test

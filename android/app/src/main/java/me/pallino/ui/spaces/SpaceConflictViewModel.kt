@@ -5,21 +5,36 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import me.pallino.AppContainer
+import me.pallino.data.SpaceId
 import me.pallino.data.projects.ProjectRepository
+import me.pallino.data.sharing.SharingRepository
 import me.pallino.data.spaces.SpaceConflictRepository
 import me.pallino.data.spaces.SpaceNameConflict
 import me.pallino.logic.spaces.ProjectMove
 import me.pallino.logic.spaces.projectMoves
 import me.pallino.ui.common.Messages
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The next two spaces with one name for the user to decide about, or null, and what a merge would do to the projects. */
-data class SpaceConflictUiState(val conflict: SpaceNameConflict? = null, val moves: List<ProjectMove> = emptyList())
+/**
+ * The next two spaces with one name for the user to decide about, or null, and what a merge would do: to the projects, and
+ * who else is in the one kept ([others], their names), who would see what moves there.
+ */
+data class SpaceConflictUiState(
+    val conflict: SpaceNameConflict? = null,
+    val moves: List<ProjectMove> = emptyList(),
+    val others: List<String> = emptyList(),
+)
 
 sealed interface SpaceConflictAction {
     data class KeepBoth(val conflict: SpaceNameConflict) : SpaceConflictAction
@@ -32,12 +47,20 @@ class SpaceConflictViewModel(
     projects: ProjectRepository,
     private val messages: Messages,
     private val appScope: CoroutineScope,
+    private val sharing: SharingRepository? = null,
 ) : ViewModel() {
-    val uiState: StateFlow<SpaceConflictUiState> = combine(conflicts.observeConflicts(), projects.observeProjects()) { all, list ->
-        val next = all.firstOrNull()
-        SpaceConflictUiState(next, next?.let { projectMoves(list, it.renamed, it.kept) }.orEmpty())
-    }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<SpaceConflictUiState> = conflicts.observeConflicts().map { it.firstOrNull() }.distinctUntilChanged()
+        .flatMapLatest { next ->
+            if (next == null) flowOf(SpaceConflictUiState())
+            else combine(projects.observeProjects(), othersIn(next.kept)) { list, others ->
+                SpaceConflictUiState(next, projectMoves(list, next.renamed, next.kept), others)
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpaceConflictUiState())
+
+    private fun othersIn(space: SpaceId): Flow<List<String>> =
+        sharing?.observeSharing(space)?.map { s -> s?.others.orEmpty().map { it.name } } ?: flowOf(emptyList())
 
     fun onAction(action: SpaceConflictAction) {
         appScope.launch {
@@ -52,7 +75,7 @@ class SpaceConflictViewModel(
 
     companion object {
         fun factory(container: AppContainer) = viewModelFactory {
-            initializer { SpaceConflictViewModel(container.spaceConflicts, container.projects, container.messages, container.appScope) }
+            initializer { SpaceConflictViewModel(container.spaceConflicts, container.projects, container.messages, container.appScope, container.sharing) }
         }
     }
 }

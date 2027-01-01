@@ -6,6 +6,10 @@ import me.pallino.data.FakeSpaceConflictRepository
 import me.pallino.data.Project
 import me.pallino.data.ProjectId
 import me.pallino.data.SpaceId
+import me.pallino.data.sharing.FakeSharingRepository
+import me.pallino.data.sharing.SpaceMember
+import me.pallino.data.sharing.SpaceRole
+import me.pallino.data.sharing.SpaceSharing
 import me.pallino.data.spaces.SpaceNameConflict
 import me.pallino.logic.spaces.ProjectMove
 import me.pallino.ui.common.Messages
@@ -28,9 +32,9 @@ class SpaceConflictViewModelTest {
     @Before fun setMain() { Dispatchers.setMain(StandardTestDispatcher()) }
     @After fun cleanUp() { models.clear(); Dispatchers.resetMain() }
 
-    private fun TestScope.model(repository: FakeSpaceConflictRepository, projects: List<Project> = emptyList()): SpaceConflictViewModel {
+    private fun TestScope.model(repository: FakeSpaceConflictRepository, projects: List<Project> = emptyList(), sharing: FakeSharingRepository? = null): SpaceConflictViewModel {
         messages = Messages(backgroundScope)
-        val model = SpaceConflictViewModel(repository, FakeProjectRepository(projects), messages, backgroundScope)
+        val model = SpaceConflictViewModel(repository, FakeProjectRepository(projects), messages, backgroundScope, sharing)
         models.put("conflicts", model)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         runCurrent()
@@ -54,6 +58,30 @@ class SpaceConflictViewModelTest {
         val elsewhere = Project(ProjectId("other"), SpaceId("c"), "Thesis")
         val state = model(FakeSpaceConflictRepository(listOf(uni)), listOf(kept, twin, alone, elsewhere)).uiState.value
         assertEquals(listOf(ProjectMove(twin, kept), ProjectMove(alone, null)), state.moves)
+    }
+
+    @Test fun saysWhoElseWouldSeeWhatMoves() = runTest {
+        val members = listOf(SpaceMember("m1", "Ada", SpaceRole.Owner), SpaceMember("m2", "Anna", SpaceRole.Member))
+        val repository = FakeSpaceConflictRepository(listOf(uni, work))
+        // the space kept of the first is shared; of the second, only the one that would go is
+        val sharing = FakeSharingRepository().apply {
+            spaces.value = listOf("a", "d").associate { SpaceId(it) to SpaceSharing(SpaceRole.Owner, "m1", "ada", members) }
+        }
+        val model = model(repository, sharing = sharing)
+        assertEquals(listOf("Anna"), model.uiState.value.others)
+        // somebody else joins while the question is there
+        sharing.spaces.value = sharing.spaces.value.mapValues { (_, s) -> s.copy(members = s.members + SpaceMember("m3", "Luca", SpaceRole.Member)) }
+        runCurrent()
+        assertEquals(listOf("Anna", "Luca"), model.uiState.value.others)
+        model.onAction(SpaceConflictAction.KeepBoth(uni))
+        runCurrent()
+        assertEquals(SpaceConflictUiState(work), model.uiState.value)
+    }
+
+    @Test fun nobodyElseInASpaceOfOnesOwn() = runTest {
+        val alone = SpaceSharing(SpaceRole.Owner, "m1", "ada", listOf(SpaceMember("m1", "Ada", SpaceRole.Owner)))
+        val sharing = FakeSharingRepository().apply { spaces.value = mapOf(SpaceId("a") to alone) }
+        assertEquals(SpaceConflictUiState(uni), model(FakeSpaceConflictRepository(listOf(uni)), sharing = sharing).uiState.value)
     }
 
     @Test fun nothingToAskWithoutConflicts() = runTest {
