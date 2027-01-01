@@ -26,6 +26,9 @@ kotlin {
             sourceMap.set(false)
             sourceMapEmbedSources.unsetConvention()
             freeCompilerArgs.add("-Xgenerate-dts")
+            // the numbers of 64 bits as the browser's own, not a class of Kotlin's: it is 1 KB less on the web, which has
+            // a threshold for this module (web/scripts/check-size.mjs)
+            freeCompilerArgs.add("-Xes-long-as-bigint")
         }
     }
 }

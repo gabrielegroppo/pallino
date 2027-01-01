@@ -9,7 +9,7 @@ plugins {
  */
 android {
     namespace = "me.pallino.benchmark"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         minSdk = 28
