@@ -754,6 +754,20 @@ Verifica con `ProjectSyncTest`, `ContentSyncRepositoryTest` e `CloudServerSyncTe
 su PostgreSQL 16. Su Pixel 10, API 37, il menu aperto ha ricevuto il cambio di icona. L'icona scelta sul telefono
 è arrivata al server, come la sua rimozione offline dopo il riavvio dell'app e il ritorno della rete.
 
+## Chi può portare via una nota o una task (1° gennaio 2027)
+
+- La regola è del server (`cloud/docs/API.md`, «ID e space»); che cosa fa il sync è in `docs/SYNC.md`. Qui si evita di offrire ciò
+  che l'account annullerebbe.
+- Room 20: `by_another` in `note_sync` e `task_sync`, `AutoMigration` 19→20, falso finché l'account non risponde.
+- `data/sync`: `createdBy` in `RemoteNote` e `RemoteTask`, `ServerCapabilities.creators`, `SpaceWho.byAnother`, `local/Makers`.
+  `ContentSyncStore.creatorsUnknown` e `takeCreators` per la domanda fatta una volta.
+- `DataEditor` chiede a `Persistence.isHeld` e `heldTasks` in `moveNote`, `updateTask` e `setParent`. `NoteRepository` e
+  `TaskRepository` hanno `observeCanMove`, e le due pagine al posto degli altri space dicono perché.
+
+Verifica: `CreatorsSyncTest` con il server finto, `CloudServerSyncTest` contro il server di questo stesso commit su PostgreSQL 16,
+`PallinoDatabaseMigrationTest`, `NoteViewModelTest` e `HabitsScreenTest`. Non provato sull'emulatore: nessun emulatore in questa
+sessione.
+
 ## Due modifiche della stessa task (30 dicembre 2026)
 
 - La regola è in `:core` (`logic/sync/MergeTask.kt`, casi in `core/contracts/merge.json`), la stessa del web; che cosa fa il

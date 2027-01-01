@@ -3,6 +3,7 @@ import type { TaskRepository } from '$lib/data/tasks/TaskRepository';
 import { taskRefOf, withRefUnlinked } from '$lib/logic/notes/noteTaskRefs';
 import { first } from '$lib/data/Flow';
 import { newNoteId, type NoteId, type SpaceId } from '$lib/data/ids';
+import { noteCanMove, noteHeld } from '$lib/data/local/held';
 import { noteHints, taskHints, type LocalStore } from '$lib/data/local/LocalStore';
 import { deleteNote, insertNote, noteEdited, updateNote } from '$lib/data/local/codecs';
 import { SEARCH_INDEX, type SqlValue } from '$lib/data/local/protocol';
@@ -212,9 +213,13 @@ export class SqliteNoteRepository implements NoteRepository {
 		}
 	}
 
+	observeCanMove(id: NoteId) {
+		return noteCanMove(this.store.db, id);
+	}
+
 	async moveToSpace(id: NoteId, space: SpaceId): Promise<Task[] | null> {
 		const n = await this.find(id);
-		if (!n || n.space === space) return null;
+		if (!n || n.space === space || (await noteHeld(this.store.db, id))) return null;
 		const beside = (await first(this.projects.observeProjects())).filter((p) => p.space === n.space);
 		if (!(await this.change({ ...n, ...outOfProjects(n, beside), space }, n))) return null;
 		return (await this.tasks?.moveWithNote(id, n.space, space)) ?? [];

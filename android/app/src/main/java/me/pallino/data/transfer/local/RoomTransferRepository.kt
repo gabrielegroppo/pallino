@@ -3,6 +3,7 @@ package me.pallino.data.transfer.local
 import me.pallino.data.DataEditor
 import me.pallino.data.local.DataDao
 import me.pallino.data.local.RoomStore
+import me.pallino.data.local.SYNC_CREATORS
 import me.pallino.data.local.SYNC_PROJECT_ICONS
 import me.pallino.data.Backup
 import me.pallino.data.ImportedNote
@@ -42,6 +43,7 @@ class RoomTransferRepository(private val data: RoomStore) : TransferRepository {
         dao.deleteMeta("sync_pictures")
         dao.deleteMeta("sync_kinds")
         dao.deleteMeta(SYNC_PROJECT_ICONS)
+        dao.deleteMeta(SYNC_CREATORS)
         dao.deleteMeta("sync_revision")
         dao.deleteMeta("sync_initialized")
         dao.deleteMeta("sync_epoch")

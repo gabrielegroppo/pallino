@@ -30,6 +30,8 @@ const SAVE_DELAY = 350;
  */
 export class NoteViewModel {
 	uiState = $state.raw<NoteUiState>({ loaded: false, missing: false, saveFailed: false, note: null, body: '' });
+	/** Whether it can go to another space: in one somebody else shares, only what you made can. */
+	canMove = $state(true);
 
 	private note: Note | null = null;
 	/** What is written and not saved yet. */
@@ -61,7 +63,8 @@ export class NoteViewModel {
 				// while a save is underway it is the save that joins the two (SqliteNoteRepository.change)
 				if (before && v && this.saving == null) this.rebase(before.body, v.body);
 				this.compute();
-			})
+			}),
+			app.notes.observeCanMove(id).subscribe((v) => (this.canMove = v))
 		);
 		// the page going out of sight (a tab closed, another in front) writes down what isn't saved, then saves it
 		if (typeof window !== 'undefined') {
@@ -224,8 +227,8 @@ export class NoteViewModel {
 	}
 
 	/**
-	 * Moves the note to [space], out of its project, with the tasks linked to it. How many went with it (their
-	 * subtasks apart), and what puts all of it back; null when it didn't move.
+	 * Moves the note to [space], out of its project, with the tasks linked to it. How many went with it (apart from their
+	 * subtasks and those that stayed), and what puts all of it back; null when it didn't move.
 	 */
 	setSpace(space: SpaceId): Promise<{ tasks: number; undo: () => Promise<void> } | null> {
 		return this.inTurn(async () => {
@@ -238,7 +241,8 @@ export class NoteViewModel {
 				await this.app.notes.update({ ...now, space: n.space, projectId: n.projectId, tags: [...new Set([...n.tags, ...now.tags])] }, now);
 				if (moved.length > 0) await this.app.tasks.restore(moved);
 			};
-			return { tasks: moved.filter((t) => t.noteId === n.id).length, undo: () => this.inTurn(undo) };
+			const linked = new Set((await first(this.app.tasks.observeNoteTasks(this.id))).map((t) => t.id));
+			return { tasks: moved.filter((t) => t.noteId === n.id && linked.has(t.id)).length, undo: () => this.inTurn(undo) };
 		});
 	}
 

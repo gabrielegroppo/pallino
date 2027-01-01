@@ -6,7 +6,8 @@ package me.pallino.data.sync
  * [blobs] whether it has spaces shared between accounts, the versions of a note's text and the pictures of notes.
  * [pushProjectId] is the Firebase project its pushes come from, empty without them. [agent] is null on a server
  * without API keys. [projectIcons] allows an icon key on project writes, independently of the protocol number;
- * [ifUnchanged], asking that a change of a note or a task be kept only on what it was made from (TaskWrite).
+ * [ifUnchanged], asking that a change of a note or a task be kept only on what it was made from (TaskWrite). With
+ * [creators] notes and tasks say who made them, and only they or the owner of the space take them to another.
  */
 data class ServerCapabilities(
     val protocol: Int = 1,
@@ -19,6 +20,7 @@ data class ServerCapabilities(
     val agent: AgentCapabilities? = null,
     val projectIcons: Boolean = false,
     val ifUnchanged: Boolean = false,
+    val creators: Boolean = false,
 )
 
 /**

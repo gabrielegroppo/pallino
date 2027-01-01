@@ -52,7 +52,7 @@ import {
 	type SyncDelta,
 	type SyncOutcome
 } from '../SyncExchange';
-import { ACCOUNT, CURSOR, EPOCH, INITIALIZED, KINDS, LOOKS, PICTURES, PROJECT_ICONS, SPACE_CONFLICTS, SPACE_LOOKS, SYNC_META, TASK_CONFLICTS } from './syncKeys';
+import { ACCOUNT, CREATORS, CURSOR, EPOCH, INITIALIZED, KINDS, LOOKS, PICTURES, PROJECT_ICONS, SPACE_CONFLICTS, SPACE_LOOKS, SYNC_META, TASK_CONFLICTS } from './syncKeys';
 import { readSpaceConflicts } from './spaceConflicts';
 import { readConflicts, type StoredConflict } from './taskConflicts';
 
@@ -104,6 +104,8 @@ interface NoteSyncRow {
 	text_base: string | null;
 	/** Where the account had it at base_revision ([linksText]); null when [raw] may not be that revision's. */
 	base_links: string | null;
+	/** 1 when somebody else made it, or nobody knows who (data/local/held.ts). */
+	by_another: number;
 }
 interface TaskSyncRow {
 	task_id: string;
@@ -116,6 +118,7 @@ interface TaskSyncRow {
 	who: string | null;
 	error: string | null;
 	base_links: string | null;
+	by_another: number;
 }
 
 /** What the sync shows of itself in Profile: whether something waits to go, and what the account refused. */
@@ -342,6 +345,47 @@ export class SqliteSyncStore {
 	/** Pictures: this browser always declared them, so there is nothing to send again (the app's declarePictures). */
 	declarePictures() {
 		if (this.meta(PICTURES) !== '1') this.setMeta(PICTURES, '1');
+	}
+
+	/**
+	 * Whether who made what is here has still to be asked, to a server that says it ([said]: sync.creators). Once: when
+	 * everything is still to come, or nothing here is in a space of somebody else's, it comes with it from now on.
+	 */
+	creatorsUnknown(said: boolean): boolean {
+		const known = this.meta(CREATORS);
+		// a server that doesn't say, or no longer does: asked again when it does
+		if (!said) {
+			if (known != null) this.setMeta(CREATORS, null);
+			return false;
+		}
+		if (known === '1') return false;
+		if (this.meta(CURSOR) != null && this.value("SELECT 1 FROM space_sync WHERE role = 'member' AND deleted_at IS NULL LIMIT 1") != null) return true;
+		this.setMeta(CREATORS, '1');
+		return false;
+	}
+
+	/** Who made what is here, from [pages] with all that [account] has; nothing else is taken from them. */
+	takeCreators(account: string, pages: Pick<SyncDelta, 'notes' | 'tasks'>[]) {
+		if (this.account() !== account) return;
+		this.setMeta(CREATORS, '1');
+		const by = this.makers();
+		for (const page of pages) {
+			for (const n of page.notes) this.run('UPDATE note_sync SET by_another = ? WHERE note_id = ?', [by(n, null), n.id]);
+			for (const t of page.tasks) this.run('UPDATE task_sync SET by_another = ? WHERE task_id = ?', [by(t, null), t.id]);
+		}
+	}
+
+	/** by_another of what an answer brings, given its row here; an account that doesn't say leaves what is known as it is. */
+	private makers(): (r: RemoteNote | RemoteTask, row: { by_another: number } | null | undefined) => number {
+		const said = this.meta(CREATORS) === '1';
+		const who = new Map(
+			said
+				? this.spaceRows()
+						.filter((r) => r.deleted_at == null)
+						.map((r) => [r.remote_id, new SpaceWho(r.membership_id, readMembers(r.members))])
+				: []
+		);
+		return (r, row) => Number(who.get(r.spaceId)?.byAnother(r.createdBy) ?? row?.by_another ?? 0);
 	}
 
 	/** This browser is now in step with [account]: when it was another's, what it knew of that one goes. */
@@ -1441,6 +1485,12 @@ export class SqliteSyncStore {
 		const toTrash: string[] = [];
 		const renew: string[] = [];
 		const came: { space: string; body: string; blobs: NoteBlob[] }[] = [];
+		const makerOf = this.makers();
+		// who made each is known from any answer that has it, whatever becomes of the rest
+		for (const r of [...delta.notes, ...outcomes.flatMap((o) => (o.note ? [o.note] : []))]) {
+			const row = rows.get(r.id);
+			if (row && makerOf(r, row) !== Number(row.by_another)) written.set(r.id, { ...row, by_another: makerOf(r, row) });
+		}
 		const unchanged = (row: NoteSyncRow | undefined) => {
 			const s = row ? sentById.get(row.note_id) : undefined;
 			return s != null && s.updatedAt === row!.updated_at && s.textUpdatedAt === row!.text_updated_at && s.deletedAt === row!.deleted_at;
@@ -1537,7 +1587,8 @@ export class SqliteSyncStore {
 				text_pending: waits ? 1 : 0,
 				raw: JSON.stringify(r.data),
 				error: null,
-				base_links: headerHere ? null : linksText(links, false)
+				base_links: headerHere ? null : linksText(links, false),
+				by_another: makerOf(r, row)
 			});
 		};
 
@@ -1567,7 +1618,8 @@ export class SqliteSyncStore {
 					updated_at: d.deletedAt,
 					text_updated_at: d.deletedAt,
 					raw: null,
-					base_links: null
+					base_links: null,
+					by_another: 0
 				}),
 				deleted_at: d.deletedAt,
 				base_revision: d.revision,
@@ -1612,12 +1664,13 @@ export class SqliteSyncStore {
 		}
 		for (const w of written.values()) {
 			this.run(
-				`INSERT INTO note_sync (note_id, base_revision, text_base_revision, updated_at, text_updated_at, deleted_at, pending, text_pending, raw, error, text_base, base_links)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				`INSERT INTO note_sync (note_id, base_revision, text_base_revision, updated_at, text_updated_at, deleted_at, pending, text_pending, raw, error, text_base, base_links, by_another)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(note_id) DO UPDATE SET base_revision = excluded.base_revision, text_base_revision = excluded.text_base_revision,
 				 updated_at = excluded.updated_at, text_updated_at = excluded.text_updated_at, deleted_at = excluded.deleted_at, pending = excluded.pending,
-				 text_pending = excluded.text_pending, raw = excluded.raw, error = excluded.error, text_base = excluded.text_base, base_links = excluded.base_links`,
-				[w.note_id, w.base_revision, w.text_base_revision, w.updated_at, w.text_updated_at, w.deleted_at, w.pending, w.text_pending, w.raw, w.error, w.text_base, w.base_links]
+				 text_pending = excluded.text_pending, raw = excluded.raw, error = excluded.error, text_base = excluded.text_base, base_links = excluded.base_links,
+				 by_another = excluded.by_another`,
+				[w.note_id, w.base_revision, w.text_base_revision, w.updated_at, w.text_updated_at, w.deleted_at, w.pending, w.text_pending, w.raw, w.error, w.text_base, w.base_links, w.by_another]
 			);
 		}
 		for (const c of came) if (c.blobs.length > 0 || c.body.includes('img/')) this.picturesCame(c.space, c.body, c.blobs);
@@ -1670,6 +1723,12 @@ export class SqliteSyncStore {
 		const spaceRemote = this.spaceRemoteIds();
 		const projectRemote = this.projectRemoteIds();
 		const nobody = new SpaceWho(null, []);
+		const makerOf = this.makers();
+		// as for the notes
+		for (const r of incoming) {
+			const row = rows.get(r.id);
+			if (row && makerOf(r, row) !== Number(row.by_another)) written.set(r.id, { ...row, by_another: makerOf(r, row) });
+		}
 		/** [data] as it was on the account, or went there, at [links]; its person as [seen] here. */
 		const versionOf = (data: Json, links: Links, seen: string) => taskVersion({ ...readTaskData(data, {} as Task), who: seen }, links);
 		/** The task here as the account would have it: what isn't there yet by its own id, which is nobody else's. */
@@ -1727,7 +1786,8 @@ export class SqliteSyncStore {
 				raw: JSON.stringify(r.data),
 				who: whoHere,
 				error: null,
-				base_links: linksText(links, true)
+				base_links: linksText(links, true),
+				by_another: makerOf(r, row)
 			};
 			if (waiting?.deleted_at != null) {
 				// deleted here: it stays so when nobody changed it since, or when this same account did, before. What another
@@ -1810,7 +1870,7 @@ export class SqliteSyncStore {
 			if (here.has(d.id) || taken.has(d.id)) toTrash.push(d.id);
 			taken.delete(d.id);
 			written.set(d.id, {
-				...(row ?? { task_id: d.id, updated_at: d.deletedAt, raw: null, who: null, base_links: null }),
+				...(row ?? { task_id: d.id, updated_at: d.deletedAt, raw: null, who: null, base_links: null, by_another: 0 }),
 				deleted_at: d.deletedAt,
 				base_revision: Math.max(Number(row?.base_revision ?? 0), d.revision),
 				pending: 0,
@@ -1849,10 +1909,11 @@ export class SqliteSyncStore {
 		}
 		for (const w of written.values()) {
 			this.run(
-				`INSERT INTO task_sync (task_id, base_revision, updated_at, deleted_at, pending, raw, who, error, base_links) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+				`INSERT INTO task_sync (task_id, base_revision, updated_at, deleted_at, pending, raw, who, error, base_links, by_another) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(task_id) DO UPDATE SET base_revision = excluded.base_revision, updated_at = excluded.updated_at, deleted_at = excluded.deleted_at,
-				 pending = excluded.pending, raw = excluded.raw, who = excluded.who, error = excluded.error, base_links = excluded.base_links`,
-				[w.task_id, w.base_revision, w.updated_at, w.deleted_at, w.pending, w.raw, w.who, w.error, w.base_links]
+				 pending = excluded.pending, raw = excluded.raw, who = excluded.who, error = excluded.error, base_links = excluded.base_links,
+				 by_another = excluded.by_another`,
+				[w.task_id, w.base_revision, w.updated_at, w.deleted_at, w.pending, w.raw, w.who, w.error, w.base_links, w.by_another]
 			);
 		}
 	}

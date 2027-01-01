@@ -12,6 +12,7 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 ### Spaces
 - Only spaces of your own can be merged: one that someone shares with you stays theirs.
 - Before moving everything to a shared space, Pallino tells you who would see it.
+- In a space someone shares with you, you can move only what you made; the owner can move anything.
 
 ## [0.36.0] - 2026-12-31
 

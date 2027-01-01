@@ -19,3 +19,6 @@ fun SharingResult<*>.problem(): String? = when (this) {
         SharingRefusal.NotAvailable -> "This server doesn't share spaces"
     }
 }
+
+/** Under the space of a note or a task that somebody else made in a space of somebody else's: it stays there. */
+internal const val CANT_MOVE = "Only the person who made it, or the owner of the space, can move it to another space."

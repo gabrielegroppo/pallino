@@ -61,6 +61,11 @@ export class SpaceWho {
 		return this.members.find((m) => m.id.toLowerCase() === membership.toLowerCase())?.name ?? '';
 	}
 
+	/** Whether what [maker] made is somebody else's, or nobody's known; null while this account's membership isn't known. */
+	byAnother(maker: string | null | undefined): boolean | null {
+		return this.membership == null ? null : maker?.toLowerCase() !== this.membership.toLowerCase();
+	}
+
 	/** Whether others are in the space now. */
 	get shared(): boolean {
 		return this.members.some((m) => m.role !== LEFT && m.id.toLowerCase() !== this.membership?.toLowerCase());

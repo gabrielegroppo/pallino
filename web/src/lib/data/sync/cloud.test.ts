@@ -211,6 +211,37 @@ cloud('sync with a real Pallino Cloud', () => {
 		expect(o.spaces().find((s) => s.name === 'Home')?.palette).toBe(6);
 	}, SLOW);
 
+	it('a member takes out of a shared space only what they made; what its owner did stays', async () => {
+		const o = await signedIn(someone('own'), false);
+		const m = await signedIn(someone('mem'), false);
+		const caps = await o.syncApi.capabilities(server!);
+		if (!caps.ok || !caps.value.creators) return;
+		o.write([{ sql: "UPDATE spaces SET name = 'Casa'" }]);
+		o.addTask(o.space('Casa'), 'Hers');
+		o.addNote(o.space('Casa'), 'Her note', 'text');
+		o.rest();
+		await o.synced();
+		const invitation = await o.session.authorized((sv, t) => o.sharing.invite(sv, t, o.store.sharing()[0].remoteId));
+		if (!invitation.ok) throw new Error(JSON.stringify(invitation.error));
+		await m.session.authorized((sv, t) => m.sharing.accept(sv, t, invitation.value.link.split('#')[1], 'Marta'));
+		await m.synced();
+		const [casa, own] = [m.space('Casa'), m.space('Personal')];
+		m.addTask(casa, 'Mine');
+		await m.synced();
+		const by = (c: TestClient) => Object.fromEntries(c.rows<{ title: string; by: number }>('SELECT title, by_another AS by FROM tasks JOIN task_sync ON task_id = id').map((r) => [r.title, r.by]));
+		expect(by(m)).toEqual({ Hers: 1, Mine: 0 });
+		// written past the repositories, which wouldn't: the account gives back what isn't the member's
+		m.updateTask({ ...m.task('Hers')!, space: own });
+		m.updateTask({ ...m.task('Mine')!, space: own });
+		m.updateNote({ ...m.note('Her note')!, space: own });
+		await m.synced();
+		expect([m.task('Hers')!.space, m.task('Mine')!.space, m.note('Her note')!.space]).toEqual([casa, own, casa]);
+		expect(m.store.state().pending).toEqual({ spaces: false, projects: false, notes: false, tasks: false });
+		await o.synced();
+		expect(o.tasks().map((t) => t.title)).toEqual(['Hers']);
+		expect(o.notes().map((n) => n.title)).toEqual(['Her note']);
+	}, SLOW);
+
 	it('a shared space: the member gets its content, tasks for each other travel as memberships, and leaving takes it away', async () => {
 		const owner = someone('own');
 		const member = someone('mem');

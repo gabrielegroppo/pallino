@@ -30,6 +30,7 @@ import me.pallino.data.sync.ContentSyncStore
 import me.pallino.data.sync.ProjectRemoval
 import me.pallino.data.sync.ProjectWrite
 import me.pallino.data.sync.SyncCheck
+import me.pallino.data.sync.SyncDelta
 import me.pallino.data.sync.SyncRequest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
@@ -69,7 +70,7 @@ internal class CloudContentSyncRepository(private val session: CloudSession, pri
         val reached = store.cursor()
         val epoch = store.epoch()
         when (val head = session.authorized { server, token -> api.head(server, token, reached, epoch) }) {
-            is CloudResult.Ok -> if (head.value == reached) SyncCheck.UpToDate else SyncCheck.Due
+            is CloudResult.Ok -> if (head.value == reached && !creatorsDue()) SyncCheck.UpToDate else SyncCheck.Due
             is CloudResult.Failed -> when (head.error) {
                 // another history (the server was restored): everything goes again, from the start
                 CloudError.ResetRequired -> SyncCheck.Due.also { store.reset() }
@@ -119,6 +120,25 @@ internal class CloudContentSyncRepository(private val session: CloudSession, pri
         if (n.withText) NoteText(n.title, n.body, n.textUpdatedAt, n.textBaseRevision, n.blobs.take(abilities.limits.noteBlobs), abilities.ifUnchanged && n.textKnown) else null,
         abilities.ifUnchanged && n.headerKnown)
 
+    /** Whether who made what is here has still to be asked ([ContentSyncStore.creatorsUnknown]); not while the server's abilities aren't known. */
+    private suspend fun creatorsDue(): Boolean = (capabilities?.capabilities() as? CloudResult.Ok)?.value?.let { store.creatorsUnknown(it.creators) } == true
+
+    /**
+     * In step with the account. What is left, once, is who made the notes and tasks that came before the server ([said] its
+     * abilities) said it: everything is read again, and only that is taken from it. If it can't be read now, the next sync asks.
+     */
+    private suspend fun synced(key: String, said: ServerCapabilities?): SyncSpacesResult {
+        if (said == null || !store.creatorsUnknown(said.creators)) return SyncSpacesResult.Synced
+        val pages = mutableListOf<SyncDelta>()
+        do {
+            val request = SyncRequest(0, pages.lastOrNull()?.page, store.epoch())
+            val page = session.authorized { server, token -> api.sync(server, token, request) } as? CloudResult.Ok ?: return SyncSpacesResult.Synced
+            pages += page.value.copy(notes = page.value.notes.map { it.copy(text = null) })
+        } while (page.value.more)
+        store.takeCreators(key, pages)
+        return SyncSpacesResult.Synced
+    }
+
     override suspend fun sync(): SyncSpacesResult = lock.withLock {
         val who = session.account.value as? CloudAccount.SignedIn ?: return@withLock SyncSpacesResult.NotSignedIn
         val key = keyOf(who)
@@ -126,7 +146,8 @@ internal class CloudContentSyncRepository(private val session: CloudSession, pri
         val capabilitiesResult = capabilities?.capabilities()
         if (capabilitiesResult is CloudResult.Failed && capabilitiesResult.error == CloudError.Unreachable)
             return@withLock SyncSpacesResult.Failed(capabilitiesResult.error)
-        val abilities = (capabilitiesResult as? CloudResult.Ok)?.value ?: ServerCapabilities()
+        val said = (capabilitiesResult as? CloudResult.Ok)?.value
+        val abilities = said ?: ServerCapabilities()
         val protocol = abilities.protocol
         val notesToo = keepsNotes(abilities)
         val tasksToo = keepsTasks(abilities)
@@ -148,11 +169,11 @@ internal class CloudContentSyncRepository(private val session: CloudSession, pri
                 } else return@withLock SyncSpacesResult.Failed(probe.error)
                 is CloudResult.Ok -> {
                     val delta = probe.value
-                    if (delta.revision == since && !delta.more) return@withLock SyncSpacesResult.Synced
+                    if (delta.revision == since && !delta.more) return@withLock synced(key, said)
                     if (protocol >= 2) {
                         if (session.account.value != who) return@withLock SyncSpacesResult.NotSignedIn
                         if (!store.apply(key, LocalSpaces(key, emptyList(), emptyList()), emptyList(), delta, false)) return@withLock SyncSpacesResult.Failed(CloudError.Unreachable)
-                        if (!delta.more && !observePending().first()) return@withLock SyncSpacesResult.Synced
+                        if (!delta.more && !observePending().first()) return@withLock synced(key, said)
                         page = delta.page
                         roundSince = since
                     }
@@ -161,6 +182,7 @@ internal class CloudContentSyncRepository(private val session: CloudSession, pri
         }
         spaces.forAccount(key)
         store.startKinds(kinds, abilities.projectIcons)
+        if (said != null) store.creatorsUnknown(said.creators)
         if (notesToo && abilities.blobs) store.declarePictures()
         var local = spaces.read()
         if (local.spaces.any { it.remoteId == null }) {
@@ -227,7 +249,7 @@ internal class CloudContentSyncRepository(private val session: CloudSession, pri
                         val notesLeft = notesToo && store.prepareNotes(clock.instant().minus(TEXT_QUIET)).isNotEmpty()
                         // a task that waits for a note still resting isn't left to send now
                         val tasksLeft = tasksToo && !notesLeft && PendingTask.sendable(store.prepareTasks(), emptySet()).isNotEmpty()
-                        if (store.prepare().isEmpty() && spaces.read().deleted.none { it.pending } && !notesLeft && !tasksLeft) return@withLock SyncSpacesResult.Synced
+                        if (store.prepare().isEmpty() && spaces.read().deleted.none { it.pending } && !notesLeft && !tasksLeft) return@withLock synced(key, said)
                     }
                 }
             }

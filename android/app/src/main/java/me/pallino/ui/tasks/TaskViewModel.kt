@@ -36,6 +36,8 @@ data class TaskUiState(
     /** Every task, for its subtasks, parent and the candidates to attach. */
     val tasks: List<Task> = emptyList(),
     val spaces: List<Space> = emptyList(),
+    /** Whether it can go to another space: in one shared by somebody else, only what you made can. */
+    val canMove: Boolean = true,
     val projects: List<Project> = emptyList(),
     /** The reminder every task with a time gets, minutes before (null: none). */
     val reminderLead: Int? = 0,
@@ -81,9 +83,9 @@ class TaskViewModel(
     private val commands = TaskCommands(tasks, messages, celebrations = celebrations)
 
     val uiState: StateFlow<TaskUiState> = combine(
-        lists, settings.observeTasksPreferences().map { it.reminderLead }, today.observeToday(), today.observeNow(),
-    ) { s, lead, day, now ->
-        s.copy(reminderLead = lead, today = day, now = now)
+        lists, settings.observeTasksPreferences().map { it.reminderLead }, today.observeToday(), today.observeNow(), tasks.observeCanMove(id),
+    ) { s, lead, day, now, canMove ->
+        s.copy(reminderLead = lead, today = day, now = now, canMove = canMove)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TaskUiState())
 
     private suspend fun current(id: TaskId) = tasks.getTask(id)

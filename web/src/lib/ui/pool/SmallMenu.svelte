@@ -28,11 +28,12 @@
 		anchor,
 		label,
 		choices,
+		note,
 		keys = false,
 		up = false,
 		large = false,
 		onclose
-	}: { anchor: HTMLElement; label: string; choices: SmallChoice[]; keys?: boolean; /** Over the chip, not under it. */ up?: boolean; /** The spaces over a phone's bar, each in its colour. */ large?: boolean; onclose: () => void } = $props();
+	}: { anchor: HTMLElement; label: string; choices: SmallChoice[]; /** Said under the choices. */ note?: string; keys?: boolean; /** Over the chip, not under it. */ up?: boolean; /** The spaces over a phone's bar, each in its colour. */ large?: boolean; onclose: () => void } = $props();
 
 	let box = $state<HTMLDivElement>();
 	let at = $state({ x: 0, y: 0 });
@@ -94,6 +95,7 @@
 			{#if c.on && !large}<Icon name="check" size={17} />{/if}
 		</button>
 	{/each}
+	{#if note}<p>{note}</p>{/if}
 </div>
 
 <style>
@@ -111,6 +113,13 @@
 		box-shadow: var(--shadow-menu);
 		display: flex;
 		flex-direction: column;
+	}
+	p {
+		max-width: 260px;
+		margin: 4px 10px 6px;
+		color: var(--muted);
+		font-size: 13px;
+		line-height: 1.4;
 	}
 	hr {
 		width: 100%;

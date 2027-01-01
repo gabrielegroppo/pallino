@@ -2,6 +2,8 @@ package me.pallino.data.sync
 
 import androidx.test.core.app.ApplicationProvider
 import me.pallino.data.SpaceId
+import me.pallino.data.Task
+import me.pallino.data.TaskId
 import me.pallino.data.account.CloudResult
 import me.pallino.data.account.MemoryVault
 import me.pallino.data.account.remote.CloudAccountRepository
@@ -285,6 +287,49 @@ class CloudServerSyncTest {
         assertTrue("Shopping" in a.projects())
         assertTrue(a.settle() >= 0)
         assertEquals(listOf("Casa"), a.spaceNames())
+    }
+
+    @Test fun aMemberMovesOnlyWhatSheMadeAndTheOwnerMovesAnything() = runBlocking {
+        val c = Phone()
+        c.register("anna-${UUID.randomUUID()}@example.test", "Anna")
+        a.rename("Casa")
+        a.write("Ada's", "hers", "Casa")
+        a.data.edit { addTask(Task(TaskId.new(), spaces.first().id, "Ada's task")) }
+        assertEquals(SyncSpacesResult.Synced, a.sync.sync())
+        assertTrue(c.settle() >= 0)
+        val invitation = (a.sharing.invite(a.spaceId("Casa")) as SharingResult.Done).value
+        assertEquals(SharingResult.Done(Unit), c.sharing.accept(invitation.link, "Anna"))
+        c.write("Anna's", "mine", "Casa")
+        c.data.edit { addTask(Task(TaskId.new(), spaces.first { it.name == "Casa" }.id, "Anna's task")) }
+        assertTrue(c.settle() >= 1)
+        assertTrue(a.settle() >= 1)
+        suspend fun Phone.at(title: String) = data.edit {
+            val space = tasks.firstOrNull { it.title == title }?.space ?: notes.first { it.title == title }.space
+            spaces.first { it.id == space }.name
+        }
+        suspend fun Phone.move(title: String, to: String) = data.edit {
+            val space = spaces.first { it.name == to }.id
+            tasks.firstOrNull { it.title == title }?.let { updateTask(it.copy(space = space)) } ?: moveNote(notes.first { it.title == title }.id, space)
+        }
+        val personal = c.data.edit { spaces.first { it.name != "Casa" }.name }
+        for (title in listOf("Ada's", "Ada's task", "Anna's", "Anna's task")) c.move(title, personal)
+        assertEquals(listOf("Casa", "Casa", personal, personal), listOf("Ada's", "Ada's task", "Anna's", "Anna's task").map { c.at(it) })
+        assertTrue(c.settle() >= 1)
+        assertTrue(a.settle() >= 1)
+        // what Anna took out isn't Ada's to see any more; hers is where it was
+        assertEquals(setOf("Ada's"), a.notes().keys)
+        assertEquals(listOf("Ada's task"), a.data.edit { tasks.map { it.title } })
+        // and Ada takes out of her space what Anna made there
+        c.write("Anna's other", "mine", "Casa")
+        assertTrue(c.settle() >= 1)
+        a.data.edit { addSpace("Ada's own", 2) }
+        assertTrue(a.settle() >= 1)
+        a.move("Anna's other", "Ada's own")
+        assertEquals("Ada's own", a.at("Anna's other"))
+        assertTrue(a.settle() >= 1)
+        assertTrue(c.settle() >= 1)
+        assertTrue("Anna's other" !in c.notes())
+        assertEquals("Ada's own", a.at("Anna's other"))
     }
 
     @Test fun aSharedSpaceWithTheNameOfOneHereSettles() = runBlocking {

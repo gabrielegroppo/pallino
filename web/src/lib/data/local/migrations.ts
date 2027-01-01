@@ -120,5 +120,7 @@ export const MIGRATIONS: Record<number, string[]> = {
 		'ALTER TABLE `task_sync` ADD COLUMN `base_links` TEXT',
 		"UPDATE note_sync SET base_links = (SELECT s.remote_id || ' ' || COALESCE(p.remote_id, '') FROM notes n JOIN space_sync s ON s.space_id = n.space_id LEFT JOIN project_sync p ON p.project_id = n.project_id WHERE n.id = note_sync.note_id) WHERE pending = 0 AND deleted_at IS NULL AND base_revision > 0",
 		"UPDATE task_sync SET base_links = (SELECT s.remote_id || ' ' || COALESCE(p.remote_id, '') || ' ' || COALESCE(t.note_id, '') || ' ' || COALESCE(t.parent_id, '') FROM tasks t JOIN space_sync s ON s.space_id = t.space_id LEFT JOIN project_sync p ON p.project_id = t.project_id WHERE t.id = task_sync.task_id) WHERE pending = 0 AND deleted_at IS NULL AND base_revision > 0"
-	]
+	],
+	// 20: whether somebody else made a note or a task, as the account says: nothing here, until it answers
+	19: ['ALTER TABLE `note_sync` ADD COLUMN `by_another` INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE `task_sync` ADD COLUMN `by_another` INTEGER NOT NULL DEFAULT 0']
 };

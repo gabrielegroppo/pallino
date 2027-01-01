@@ -14,6 +14,9 @@ type Action int
 const (
 	// ActContent: read, create, change and delete projects, notes, tasks and images, and read note versions.
 	ActContent Action = iota
+	// ActMoveAny: move to another space a note or a task that someone else made, and a project, which takes along
+	// everything in it. The notes and tasks they made themselves anyone who has ActContent can move, one by one.
+	ActMoveAny
 	// ActSeeMembers: list the members.
 	ActSeeMembers
 	// ActSpaceMeta: change name, palette and prompt.

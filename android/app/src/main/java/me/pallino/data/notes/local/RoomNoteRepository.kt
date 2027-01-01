@@ -7,6 +7,8 @@ import me.pallino.data.SpaceId
 import me.pallino.data.notes.NoteHeader
 import me.pallino.data.notes.NoteRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * [NoteRepository] on the [RoomStore]. A list of notes reads them without their text ([observeNoteHeaders]), a note's
@@ -21,6 +23,7 @@ class RoomNoteRepository(private val data: RoomStore) : NoteRepository {
     override suspend fun add(note: Note) = data.edit { addNote(note) }
     override suspend fun update(note: Note, from: Note?) = data.updateNote(note, from)
     override suspend fun moveToSpace(id: NoteId, space: SpaceId) = data.edit { moveNote(id, space) }
+    override fun observeCanMove(id: NoteId): Flow<Boolean> = data.observeSyncRows { it.observeNoteHeld(id.value) }.map { !it }.distinctUntilChanged()
     override suspend fun commit(id: NoteId) = data.edit { commitNote(id) }
     override suspend fun archive(id: NoteId, archived: Boolean) = data.edit { archiveNote(id, archived) }
     override suspend fun delete(id: NoteId) = data.edit { deleteNote(id) }

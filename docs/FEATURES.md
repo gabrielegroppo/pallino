@@ -809,7 +809,9 @@ Gli **space** sono sincronizzati con l'account: nome, colore e prompt.
   someone* mostra un QR code e un link, validi per una persona e sette giorni. Il QR, inquadrato con la fotocamera,
   apre Pallino direttamente su *Join* (`pallino://invite#…`), sul server del proprio account; il link si manda in un
   messaggio, e chi lo riceve entra da Profilo → *Join a shared space* (o aprendo il link). Tutti vedono e cambiano i progetti; nome, colore e prompt sono
-  dell'owner, che può togliere chi vuole; un membro può uscire. Chi esce o viene tolto perde lo space dal telefono;
+  dell'owner, che può togliere chi vuole; un membro può uscire. L'owner può anche spostare in un altro space qualunque nota o
+  task; un membro solo quelle che ha creato lui. Per le altre la scelta dello space lo dice, e ciò che è di altri resta dov'è
+  anche quando si sposta la nota o la task a cui era collegato. Chi esce o viene tolto perde lo space dal telefono;
   task e note che aveva solo lì vanno nel suo cestino.
 - Anche le **note** (template compresi) vanno sull'account e tornano, negli space propri e in quelli
   condivisi. Fissarne una non rimanda il suo testo; il testo parte qualche secondo dopo che si smette di scrivere. Se

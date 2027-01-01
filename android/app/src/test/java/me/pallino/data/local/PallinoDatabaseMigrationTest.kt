@@ -347,6 +347,22 @@ class PallinoDatabaseMigrationTest {
         } finally { db.close() }
     }
 
+    /** Nothing says yet who made what was here: it can be moved as before, until the account answers. */
+    @Test fun version20HoldsNothingUntilTheAccountSaysWhoMadeIt() {
+        helper.createDatabase(FILE, 19).apply {
+            execSQL("INSERT INTO note_sync(note_id,base_revision,text_base_revision,updated_at,text_updated_at,pending,text_pending,base_links) VALUES('n1',3,2,'u','v',1,0,'S P')")
+            execSQL("INSERT INTO task_sync(task_id,base_revision,updated_at,pending,who,base_links) VALUES('t1',4,'u',1,'Anna','S   ')")
+            close()
+        }
+        helper.runMigrationsAndValidate(FILE, 20, true, MIGRATION_9_10).close()
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), PallinoDatabase::class.java, FILE).addMigrations(MIGRATION_9_10)
+            .allowMainThreadQueries().build()
+        try {
+            assertEquals(NoteSyncEntity("n1", 3, 2, "u", "v", pending = true, textPending = false, baseLinks = "S P", byAnother = false), db.data().noteSync(listOf("n1")).single())
+            assertEquals(TaskSyncEntity("t1", 4, "u", pending = true, who = "Anna", baseLinks = "S   ", byAnother = false), db.data().taskSync(listOf("t1")).single())
+        } finally { db.close() }
+    }
+
     @Test fun version17MakesTheListsAndBookmarksNotesAndKeepsTheirText() {
         helper.createDatabase(FILE, 16).apply {
             listOf("n1" to "list", "n2" to "bookmark", "n3" to "template", "n4" to "note").forEachIndexed { i, (id, type) ->

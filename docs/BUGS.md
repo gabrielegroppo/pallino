@@ -24,6 +24,11 @@ I nomi (C8, U4, I1…) sono quelli di sempre, così i commit che li citano si ri
 - **Date che Add non legge**, e restano nel titolo: `Dec 25` (ma `25 Dec` e `December 25` sì) e `on the 15th`, senza il mese.
   Le regole sono in `PlainWords.kt` e `plainWords.ts`.
 
+- **Un backup che entra nello spazio di un altro.** L'importazione unisce gli spazi per nome, su Android e sul web: se ne hai uno
+  condiviso da un altro con lo stesso nome, il contenuto del backup finisce lì e lo vedono tutti. Unire due spazi così non è più
+  permesso; per il backup va deciso se farne uno nuovo (*Uni 2*) o chiedere. `DataEditor.importBackup` e
+  `web/src/lib/data/transfer/ImportBackup.ts`.
+
 ## Da riprovare sul dispositivo
 
 Dal codice sembrano a posto o cambiati, ma erano difetti che si vedono solo usando l'app:

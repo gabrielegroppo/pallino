@@ -11,6 +11,7 @@ import me.pallino.data.local.MetaEntity
 import me.pallino.data.local.NoteSyncEntity
 import me.pallino.data.local.NoteRowsWriter
 import me.pallino.data.local.ProjectSyncEntity
+import me.pallino.data.local.SYNC_CREATORS
 import me.pallino.data.local.SYNC_PROJECT_ICONS
 import me.pallino.data.sync.NoteDataCodec
 import me.pallino.data.sync.NoteDeletion
@@ -86,6 +87,29 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
             }
             dao.upsertMeta(MetaEntity(KINDS, kinds.sorted().joinToString(",")))
             if (projectIcons) dao.upsertMeta(MetaEntity(SYNC_PROJECT_ICONS, "1")) else dao.deleteMeta(SYNC_PROJECT_ICONS)
+        }
+    }
+
+    override suspend fun creatorsUnknown(said: Boolean): Boolean = data.syncRows { dao ->
+        when {
+            // a server that doesn't say, or no longer does: asked again when it does
+            !said -> { if (dao.meta(SYNC_CREATORS) != null) dao.deleteMeta(SYNC_CREATORS); false }
+            dao.meta(SYNC_CREATORS) == "1" -> false
+            // everything is still to come, or nothing here is in a space of somebody else's: from now on it comes with it
+            dao.meta(CURSOR) == null || dao.spaceSync().none { it.role == "member" && it.deletedAt == null } -> { dao.upsertMeta(MetaEntity(SYNC_CREATORS, "1")); false }
+            else -> true
+        }
+    }
+
+    override suspend fun takeCreators(account: String, pages: List<SyncDelta>): Unit = data.syncRows { dao ->
+        if (dao.meta(ACCOUNT) != account) return@syncRows
+        dao.upsertMeta(MetaEntity(SYNC_CREATORS, "1"))
+        val makers = Makers(dao)
+        pages.forEach { page ->
+            val notes = page.notes.map { it.id }.chunked(500).flatMap { dao.noteSync(it) }.associateBy { it.noteId }
+            dao.upsertNoteSync(page.notes.mapNotNull { r -> notes[r.id]?.let { row -> makers.row(r, row).takeIf { it != row } } })
+            val tasks = page.tasks.map { it.id }.chunked(500).flatMap { dao.taskSync(it) }.associateBy { it.taskId }
+            dao.upsertTaskSync(page.tasks.mapNotNull { r -> tasks[r.id]?.let { row -> makers.row(r, row).takeIf { it != row } } })
         }
     }
 
@@ -255,6 +279,9 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
         val renew = mutableListOf<String>()
         // the texts the account's are taken of, for the pictures they show
         val came = mutableListOf<Pair<SpaceId, Pair<String, List<me.pallino.data.sync.NoteBlob>>>>()
+        val makers = Makers(dao)
+        // who made each is known from any answer that has it, whatever becomes of the rest
+        (delta.notes + outcomes.mapNotNull { it.note }).forEach { r -> rows[r.id]?.let { row -> makers.row(r, row).takeIf { it != row }?.let { written[r.id] = it } } }
         var blocked: Long? = null
         fun unchanged(row: NoteSyncEntity?) = row != null && sentById[row.noteId]?.let {
             it.updatedAt == row.updatedAt && it.textUpdatedAt == row.textUpdatedAt && it.deletedAt == row.deletedAt
@@ -333,7 +360,7 @@ internal class RoomContentSyncStore(private val data: RoomStore, private val spa
             if (!keepText && text != null) came += space to (text.body to text.blobs)
             // with no text in its outcome, the one sent is the account's now
             val sentText = went?.takeIf { text == null && it.withText }
-            written[r.id] = (row ?: NoteSyncEntity(r.id, updatedAt = r.updatedAt, textUpdatedAt = text?.updatedAt ?: r.updatedAt)).copy(
+            written[r.id] = makers.row(r, row).copy(
                 // a header that hasn't seen the account's new one: the later of the two stays
                 baseRevision = if (headerHere && !outcome) row!!.baseRevision else maxOf(row?.baseRevision ?: 0, r.revision),
                 textBaseRevision = if ((text != null && !keepText) || sentText != null) r.textRevision else row?.textBaseRevision ?: 0,

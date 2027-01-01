@@ -16,9 +16,9 @@ import (
 
 // The permission table, row by row.
 func TestCan(t *testing.T) {
-	all := []Action{ActContent, ActSeeMembers, ActSpaceMeta, ActLook, ActInvite, ActRemoveMember, ActDeleteSpace, ActLeave, ActRenameSelf, ActRenameOthers}
+	all := []Action{ActContent, ActMoveAny, ActSeeMembers, ActSpaceMeta, ActLook, ActInvite, ActRemoveMember, ActDeleteSpace, ActLeave, ActRenameSelf, ActRenameOthers}
 	allowed := map[string]map[Action]bool{
-		RoleOwner:  {ActContent: true, ActSeeMembers: true, ActSpaceMeta: true, ActInvite: true, ActRemoveMember: true, ActDeleteSpace: true, ActRenameSelf: true, ActRenameOthers: true},
+		RoleOwner:  {ActContent: true, ActMoveAny: true, ActSeeMembers: true, ActSpaceMeta: true, ActInvite: true, ActRemoveMember: true, ActDeleteSpace: true, ActRenameSelf: true, ActRenameOthers: true},
 		RoleMember: {ActContent: true, ActSeeMembers: true, ActLook: true, ActLeave: true, ActRenameSelf: true},
 		"viewer":   {},
 		"":         {},

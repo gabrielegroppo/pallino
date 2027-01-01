@@ -199,6 +199,8 @@ const SYNC_CALLS = new Set([
 	'reset',
 	'startKinds',
 	'declarePictures',
+	'creatorsUnknown',
+	'takeCreators',
 	'forAccount',
 	'forget',
 	'readSpaces',

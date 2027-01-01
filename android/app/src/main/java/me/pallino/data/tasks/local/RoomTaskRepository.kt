@@ -10,6 +10,8 @@ import me.pallino.data.TaskId
 import me.pallino.data.tasks.TaskRepository
 import me.pallino.data.tasks.Proposed
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 
@@ -30,6 +32,7 @@ class RoomTaskRepository(private val data: RoomStore) : TaskRepository {
     override suspend fun moveToTomorrow(id: TaskId) = data.edit { moveToTomorrow(id) }
     override suspend fun remindAgain(id: TaskId, at: LocalDateTime) = data.edit { remindAgain(id, at) }
     override suspend fun dropPastReminders(now: ZonedDateTime) = data.edit { dropPastReminders(now) }
+    override fun observeCanMove(id: TaskId): Flow<Boolean> = data.observeSyncRows { it.observeTasksHeld(listOf(id.value)) }.map { it.isEmpty() }.distinctUntilChanged()
     override suspend fun setParent(child: TaskId, parent: TaskId?) = data.edit { setParent(child, parent) }
     override suspend fun attachToNote(task: TaskId, note: NoteId?) = data.edit { attachTask(task, note) }
     override suspend fun delete(id: TaskId) = data.edit { deleteTask(id) }

@@ -1,4 +1,5 @@
 import { newTaskId, type NoteId, type ProjectId, type SpaceId, type TaskId } from '$lib/data/ids';
+import { taskCanMove, tasksHeld } from '$lib/data/local/held';
 import { noteHints, taskHints, type LocalStore } from '$lib/data/local/LocalStore';
 import { deleteTask, insertTask, updateTask } from '$lib/data/local/codecs';
 import type { Statement } from '$lib/data/local/protocol';
@@ -35,6 +36,10 @@ export class SqliteTaskRepository implements TaskRepository {
 
 	observeNoteTasks(id: NoteId) {
 		return this.store.noteTasks(id);
+	}
+
+	observeCanMove(id: TaskId) {
+		return taskCanMove(this.store.db, id);
 	}
 
 	private async all(): Promise<Task[]> {
@@ -120,10 +125,13 @@ export class SqliteTaskRepository implements TaskRepository {
 		return t;
 	}
 
-	async update(task: Task): Promise<void> {
+	async update(change: Task): Promise<void> {
 		const tasks = await this.all();
-		const old = tasks.find((x) => x.id === task.id);
+		const old = tasks.find((x) => x.id === change.id);
 		if (!old) return;
+		const stays = change.space !== old.space && (await tasksHeld(this.store.db, [old.id])).size > 0;
+		const { space, projectId, noteId, parentId, who } = old;
+		const task = stays ? { ...change, space, projectId, noteId, parentId, who } : change;
 		const rule = task.recurrence;
 		const recurrence = rule && old.day !== task.day ? { ...rule, anchorDay: null } : rule;
 		const t = this.anchored({ ...task, recurrence, tags: capTags(task.tags) });
@@ -134,12 +142,18 @@ export class SqliteTaskRepository implements TaskRepository {
 		if (old.started && t.started && was != null && now != null && now > was) t.started = false;
 		const fits = await this.projectsOf(t.space);
 		if (t.projectId != null && !fits(t.projectId)) t.projectId = null;
-		// all its subtasks follow it to a new space, and those that were in its project to the new one
+		// its subtasks follow it to a new space, and those that were in its project to the new one
 		const changed = [t];
 		const moved = old.space !== t.space;
 		if (moved || old.projectId !== t.projectId) {
-			for (const c of childrenOf(tasks, t.id)) {
+			const children = childrenOf(tasks, t.id);
+			const staying = moved ? await tasksHeld(this.store.db, children.map((c) => c.id)) : new Set<TaskId>();
+			for (const c of children) {
 				if (!moved && c.space !== t.space) continue;
+				if (staying.has(c.id)) {
+					changed.push({ ...c, parentId: null });
+					continue;
+				}
 				const projectId = taskCore().projectOfSubtask(c.projectId, old.projectId, t.projectId, fits);
 				// one at a time: a person new to the space joins it once
 				if (moved) changed.push({ ...c, space: t.space, projectId, who: await this.resolvePerson(t.space, c.who) });
@@ -153,11 +167,15 @@ export class SqliteTaskRepository implements TaskRepository {
 		const beside = (await this.all()).filter((t) => t.space === from);
 		const linked = new Set(beside.filter((t) => t.noteId === note).map((t) => t.id));
 		const moved = beside.filter((t) => linked.has(t.id) || (t.parentId != null && linked.has(t.parentId)));
-		const going = new Set(moved.map((t) => t.id));
+		const held = await tasksHeld(this.store.db, moved.map((t) => t.id));
+		const going = new Set(moved.filter((t) => !held.has(t.id)).map((t) => t.id));
 		const there: Task[] = [];
 		// one at a time: a person new to the space joins it once
-		for (const t of moved)
-			there.push({ ...t, space: to, projectId: null, parentId: t.parentId != null && going.has(t.parentId) ? t.parentId : null, who: await this.resolvePerson(to, t.who) });
+		for (const t of moved) {
+			const under = t.parentId != null && going.has(t.parentId);
+			if (going.has(t.id)) there.push({ ...t, space: to, projectId: null, parentId: under ? t.parentId : null, who: await this.resolvePerson(to, t.who) });
+			else there.push({ ...t, noteId: t.noteId === note ? null : t.noteId, parentId: under ? null : t.parentId });
+		}
 		await this.write(there);
 		return moved;
 	}
@@ -201,6 +219,7 @@ export class SqliteTaskRepository implements TaskRepository {
 		const p = tasks.find((x) => x.id === parent);
 		// two levels: the parent is top-level, the child has no subtasks of its own
 		if (!p || p.id === c.id || p.parentId != null || childrenOf(tasks, c.id).length > 0) return false;
+		if (c.space !== p.space && (await tasksHeld(this.store.db, [c.id])).size > 0) return false;
 		const projectId = p.projectId ?? (c.projectId != null && (await this.projectsOf(p.space))(c.projectId) ? c.projectId : null);
 		const who = c.space === p.space ? c.who : await this.resolvePerson(p.space, c.who);
 		await this.write([{ ...c, parentId: p.id, space: p.space, tags: capTags([...p.tags, ...c.tags]), projectId, who }]);

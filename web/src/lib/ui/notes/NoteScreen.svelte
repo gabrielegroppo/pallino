@@ -323,6 +323,7 @@
 		<NoteTop
 			{space}
 			spaces={pool.spaces}
+			canMove={vm.canMove}
 			{projects}
 			{project}
 			{locked}

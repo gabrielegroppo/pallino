@@ -32,6 +32,7 @@ function slowDatabase() {
 	const edits = new StateFlow<Map<NoteId, number>>(new Map());
 	const tasks = new StateFlow<Task[]>([]);
 	const projects = new StateFlow<Project[]>([]);
+	const canMove = new StateFlow(true);
 	const gone: string[] = [];
 	const saves: { note: Note; done: () => void; joined: (body: string) => void; fail: () => void }[] = [];
 	// what is saved is there for who reads it at once, before the screen hears of it
@@ -42,10 +43,11 @@ function slowDatabase() {
 		notes: {
 			observeNote: () => ({ subscribe: note.subscribe.bind(note), current: async () => saved }),
 			observeEdits: () => edits,
+			observeCanMove: () => canMove,
 			update: (n: Note) => new Promise<Note>((resolve, reject) => saves.push({ note: n, done: () => ((saved = n), resolve(n)), joined: (body) => resolve({ ...n, body }), fail: () => reject(new Error('disk full')) })),
 			commit: async () => {},
 			delete: async () => (gone.push('deleted'), 7),
-			moveToSpace: async (_: NoteId, space: SpaceId) => (gone.push(`moved to ${space}`), [{ id: 't0', noteId: ID }, { id: 't1', noteId: null }])
+			moveToSpace: async (_: NoteId, space: SpaceId) => (gone.push(`moved to ${space}`), [{ id: 't0', noteId: ID }, { id: 't1', noteId: null }, { id: 't2', noteId: ID }])
 		},
 		spaces: { observeSpaces: () => new StateFlow([]) },
 		projects: {
@@ -69,7 +71,7 @@ function slowDatabase() {
 		settings: { observeSettings: () => new StateFlow(DEFAULT_SETTINGS) },
 		trash: { forget: async (entry: number) => void gone.push(`forgot ${entry}`) }
 	} as unknown as AppContainer;
-	return { app, note, edits, saves, tasks, projects, gone };
+	return { app, note, edits, saves, tasks, projects, canMove, gone };
 }
 
 const settle = async () => {
@@ -254,6 +256,8 @@ describe('a note being written, with a database that takes its time', () => {
 		db.note.value = { ...NOTE, projectId: 'p0' as ProjectId };
 		await settle();
 		vm.setBody('Book the slot today.');
+		// of the two linked to it, one is somebody else's, and stays without the link
+		db.tasks.value = [{ id: 't0', noteId: ID } as Task];
 		const going = vm.setSpace('s2' as SpaceId);
 		await settle();
 		// what was being written is saved first
@@ -268,7 +272,13 @@ describe('a note being written, with a database that takes its time', () => {
 		expect(db.saves[1].note).toMatchObject({ space: NOTE.space, projectId: 'p0', body: 'Book the slot today.' });
 		db.saves[1].done();
 		await back;
-		expect(db.gone).toEqual(['moved to s2', 'restored 2']);
+		expect(db.gone).toEqual(['moved to s2', 'restored 3']);
+	});
+
+	it('says when it can’t leave its space', () => {
+		expect(vm.canMove).toBe(true);
+		db.canMove.value = false;
+		expect(vm.canMove).toBe(false);
 	});
 
 	it('is in one project at a time, or in none', async () => {

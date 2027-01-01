@@ -86,7 +86,8 @@ func resolveProject(ctx context.Context, tx *sql.Tx, id string) (string, error) 
 //  6. otherwise one revision, saved, and the spaces it is in and left touched.
 //
 // A project moved out of a space the same request deletes leaves it even when its edit lost, as it is now: the
-// deletion must not take it along.
+// deletion must not take it along. One taken out of a space that is someone else's stays there, and the write is lost:
+// its notes and tasks would go with it, whoever made them (mayLeave).
 func writeProject(ctx context.Context, tx *sql.Tx, st *syncState, v cloud.ProjectState) (cloud.SyncOutcome, error) {
 	outcome := cloud.SyncOutcome{Kind: cloud.KindProject, ID: v.ID, Code: cloud.OutcomeSettled}
 	if fault := projectFault(v); fault != "" {
@@ -126,6 +127,11 @@ func writeProject(ctx context.Context, tx *sql.Tx, st *syncState, v cloud.Projec
 		stored = cloud.Stored{Revision: d.Revision, At: d.DeletedAt}
 	}
 	accept, at := cloud.Decide(v.BaseRevision, v.UpdatedAt, stored, st.now)
+	if p != nil && p.SpaceID != v.SpaceID {
+		if may, err := mayLeave(ctx, tx, st.user, cloud.KindProject, id); err != nil || !may {
+			return outcome, err
+		}
+	}
 	// An alias is a settled identity, never a second creation overwriting its target.
 	win := id == v.ID && accept
 	name, icon := strings.TrimSpace(v.Name), v.Icon

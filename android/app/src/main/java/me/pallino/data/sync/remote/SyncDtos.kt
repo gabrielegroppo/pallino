@@ -114,15 +114,15 @@ import me.pallino.data.sync.TaskDeletion
     val blobs: List<BlobRefDto>? = null)
 @Serializable internal data class NoteDto(val id: String, @SerialName("space_id") val spaceId: String, @SerialName("project_id") val projectId: String? = null,
     @SerialName("updated_at") val updatedAt: String, val revision: Long, val data: JsonObject = JsonObject(emptyMap()),
-    @SerialName("text_revision") val textRevision: Long = 0, val text: NoteTextDto? = null) {
+    @SerialName("text_revision") val textRevision: Long = 0, val text: NoteTextDto? = null, @SerialName("created_by") val createdBy: String? = null) {
     fun toModel() = RemoteNote(id, spaceId, projectId, updatedAt, revision, data, textRevision,
-        text?.let { t -> RemoteNoteText(t.title, t.body, t.updatedAt, t.blobs.orEmpty().map { it.toModel() }) })
+        text?.let { t -> RemoteNoteText(t.title, t.body, t.updatedAt, t.blobs.orEmpty().map { it.toModel() }) }, createdBy)
 }
 @Serializable internal data class TaskDto(val id: String, @SerialName("space_id") val spaceId: String, @SerialName("project_id") val projectId: String? = null,
     @SerialName("note_id") val noteId: String? = null, @SerialName("parent_id") val parentId: String? = null,
     @SerialName("updated_at") val updatedAt: String, val revision: Long, val data: JsonObject = JsonObject(emptyMap()),
-    @SerialName("updated_by") val updatedBy: String? = null) {
-    fun toModel() = RemoteTask(id, spaceId, projectId, noteId, parentId, updatedAt, revision, data, updatedBy)
+    @SerialName("updated_by") val updatedBy: String? = null, @SerialName("created_by") val createdBy: String? = null) {
+    fun toModel() = RemoteTask(id, spaceId, projectId, noteId, parentId, updatedAt, revision, data, updatedBy, createdBy)
 }
 @Serializable internal data class SyncOutcomeDto(val id: String, val code: String, val project: RemoteProjectDto? = null, val deleted: ProjectDeletionDto? = null,
     val reason: String? = null, val kind: String = "project", val note: NoteDto? = null, val task: TaskDto? = null,

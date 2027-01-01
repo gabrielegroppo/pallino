@@ -37,6 +37,8 @@ export interface ServerCapabilities {
 	spaceLooks: boolean;
 	/** sync.if_unchanged: a change of a note or a task may ask to be kept only on what it was made from. */
 	ifUnchanged: boolean;
+	/** sync.creators: it says who made each note and task, and only they, or the owner of its space, take it out of it. */
+	creators: boolean;
 	/** password_reset: the server emails a link to who forgot their password. */
 	passwordReset: boolean;
 }
@@ -52,6 +54,7 @@ export const PROTOCOL_1: ServerCapabilities = {
 	projectIcons: false,
 	spaceLooks: false,
 	ifUnchanged: false,
+	creators: false,
 	passwordReset: false
 };
 
@@ -90,7 +93,8 @@ function noteOf(o: unknown): RemoteNote {
 		revision: num(o, 'revision'),
 		data: dataOf(o),
 		textRevision: typeof (o as Record<string, unknown>).text_revision === 'number' ? num(o, 'text_revision') : 0,
-		text: t && typeof t === 'object' ? { title: str(t, 'title'), body: str(t, 'body'), updatedAt: str(t, 'updated_at'), blobs: list(t, 'blobs').map(blobOf) } : null
+		text: t && typeof t === 'object' ? { title: str(t, 'title'), body: str(t, 'body'), updatedAt: str(t, 'updated_at'), blobs: list(t, 'blobs').map(blobOf) } : null,
+		createdBy: optStr(o, 'created_by')
 	};
 }
 
@@ -103,6 +107,7 @@ function taskOf(o: unknown): RemoteTask {
 		parentId: optStr(o, 'parent_id'),
 		updatedAt: str(o, 'updated_at'),
 		updatedBy: optStr(o, 'updated_by'),
+		createdBy: optStr(o, 'created_by'),
 		revision: num(o, 'revision'),
 		data: dataOf(o)
 	};
@@ -315,6 +320,7 @@ export function capabilitiesOf(o: unknown): ServerCapabilities {
 		projectIcons: sync.project_icons === true,
 		spaceLooks: sync.space_looks === true,
 		ifUnchanged: sync.if_unchanged === true,
+		creators: sync.creators === true,
 		passwordReset
 	};
 }

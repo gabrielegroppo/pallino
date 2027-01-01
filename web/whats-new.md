@@ -11,6 +11,7 @@ same format as Android's (`android/app/src/main/assets/whats-new.md`), read by t
 ### Spaces
 - Only spaces of your own can be merged: one that someone shares with you stays theirs.
 - Before moving everything to a shared space, Pallino tells you who would see it.
+- In a space someone shares with you, you can move only what you made; the owner can move anything.
 
 ## [0.31.0] - 2026-12-31
 

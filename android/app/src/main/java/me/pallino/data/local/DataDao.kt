@@ -6,6 +6,11 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+private const val HELD_NOTE = """SELECT EXISTS(SELECT 1 FROM notes n JOIN note_sync r ON r.note_id = n.id JOIN space_sync s ON s.space_id = n.space_id
+    WHERE n.id = :id AND r.by_another AND s.role = 'member' AND s.deleted_at IS NULL)"""
+private const val HELD_TASKS = """SELECT t.id FROM tasks t JOIN task_sync r ON r.task_id = t.id JOIN space_sync s ON s.space_id = t.space_id
+    WHERE t.id IN (:ids) AND r.by_another AND s.role = 'member' AND s.deleted_at IS NULL"""
+
 /**
  * Whole-table reads and per-row writes for [RoomPersistence], through which [RoomStore] loads the data and saves the
  * rows a change altered, inside one transaction.
@@ -118,6 +123,9 @@ interface DataDao {
     @Query("SELECT id FROM notes WHERE id NOT IN (SELECT note_id FROM note_sync)") fun notesNeverSynced(): List<String>
     @Upsert fun upsertNoteSync(rows: List<NoteSyncEntity>)
     @Query("DELETE FROM note_sync WHERE note_id IN (:ids)") fun deleteNoteSync(ids: List<String>)
+    /** Whether note [id] can't leave its space: somebody else made it, and the space is somebody else's. */
+    @Query(HELD_NOTE) fun noteHeld(id: String): Boolean
+    @Query(HELD_NOTE) fun observeNoteHeld(id: String): Flow<Boolean>
     @Query("DELETE FROM note_sync") fun clearNoteSync()
     @Query("UPDATE note_sync SET base_revision = 0, text_base_revision = 0, text_base = NULL, pending = 1, text_pending = deleted_at IS NULL") fun sendAllNotesAgain()
     @Query("SELECT EXISTS(SELECT 1 FROM note_sync WHERE pending OR text_pending) OR EXISTS(SELECT 1 FROM notes WHERE id NOT IN (SELECT note_id FROM note_sync))")
@@ -127,6 +135,9 @@ interface DataDao {
     @Query("SELECT id FROM tasks WHERE id NOT IN (SELECT task_id FROM task_sync)") fun tasksNeverSynced(): List<String>
     @Upsert fun upsertTaskSync(rows: List<TaskSyncEntity>)
     @Query("DELETE FROM task_sync WHERE task_id IN (:ids)") fun deleteTaskSync(ids: List<String>)
+    /** The tasks of [ids] that can't leave their space, as [noteHeld]. */
+    @Query(HELD_TASKS) fun tasksHeld(ids: List<String>): List<String>
+    @Query(HELD_TASKS) fun observeTasksHeld(ids: List<String>): Flow<List<String>>
     @Query("DELETE FROM task_sync") fun clearTaskSync()
     @Query("UPDATE task_sync SET base_revision = 0, pending = 1") fun sendAllTasksAgain()
     @Query("SELECT EXISTS(SELECT 1 FROM task_sync WHERE pending) OR EXISTS(SELECT 1 FROM tasks WHERE id NOT IN (SELECT task_id FROM task_sync))")

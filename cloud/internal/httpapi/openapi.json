@@ -2100,9 +2100,14 @@
             "description": "Una scrittura può chiedere di valere solo se nessuno ha cambiato il record (`if_unchanged`), e riceve `conflict` se qualcuno l'ha fatto. Un server che non lo dice rifiuta `if_unchanged`.",
             "example": true
           },
+          "creators": {
+            "type": "boolean",
+            "description": "Note e task dicono chi le ha create (`created_by`), e fuori dal loro space le portano solo lui e l'owner. Un server che non lo dice le lascia spostare a ogni membro.",
+            "example": true
+          },
           "limits": {"$ref": "#/components/schemas/Limits"}
         },
-        "required": ["protocol", "kinds", "sharing", "versions", "blobs", "project_icons", "space_looks", "if_unchanged", "limits"]
+        "required": ["protocol", "kinds", "sharing", "versions", "blobs", "project_icons", "space_looks", "if_unchanged", "creators", "limits"]
       },
       "AgentCapabilities": {
         "type": "object",
@@ -2869,6 +2874,12 @@
             "description": "La membership di chi l'ha modificato per ultimo; `null` se non è più membro.",
             "nullable": true
           },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "description": "La membership di chi l'ha creato: fuori dal suo space lo portano lui e l'owner. `null` se non è più membro o non si sa.",
+            "nullable": true
+          },
           "data": {
             "type": "object",
             "additionalProperties": true,
@@ -2886,7 +2897,7 @@
             "description": "Assente quando il client ha già il testo di `text_revision`."
           }
         },
-        "required": ["id", "space_id", "project_id", "updated_at", "revision", "updated_by", "data", "text_revision"]
+        "required": ["id", "space_id", "project_id", "updated_at", "revision", "updated_by", "created_by", "data", "text_revision"]
       },
       "Task": {
         "type": "object",
@@ -2924,6 +2935,12 @@
             "description": "La membership di chi l'ha modificato per ultimo; `null` se non è più membro.",
             "nullable": true
           },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "description": "La membership di chi l'ha creato: fuori dal suo space lo portano lui e l'owner. `null` se non è più membro o non si sa.",
+            "nullable": true
+          },
           "data": {
             "type": "object",
             "additionalProperties": true,
@@ -2940,6 +2957,7 @@
           "updated_at",
           "revision",
           "updated_by",
+          "created_by",
           "data"
         ]
       },

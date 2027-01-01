@@ -387,6 +387,7 @@ fun TaskScreen(
             onCancel = { editing = false },
             spaces = state.spaces,
             now = state.now,
+            canMove = state.canMove,
         )
     }
     taskPicker?.let { mode ->

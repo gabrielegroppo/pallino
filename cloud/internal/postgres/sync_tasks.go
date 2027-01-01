@@ -28,7 +28,8 @@ import (
 //  6. "settled", with the task as it now is.
 //
 // A task moved out of a space the same request deletes leaves it even when its change lost, as it is now, like a
-// note.
+// note. One the caller can't take out of its space (mayLeave) stays there as it is, and the outcome carries it: the whole
+// write is lost, as one that came late.
 //
 // The three links are saved as sent and checked by settleLinks at the end of the request, on the state the whole
 // request leaves: a task can arrive before the note or the parent it refers to when they are in the same request,
@@ -77,6 +78,16 @@ func writeTask(ctx context.Context, tx *sql.Tx, st *syncState, t cloud.TaskState
 	if !same && cloud.Held(t.IfUnchanged, t.BaseRevision, stored) {
 		accept, out.Code = false, cloud.OutcomeConflict
 	}
+	moves := cur != nil && t.SpaceID != cur.SpaceID
+	if moves {
+		may, err := mayLeave(ctx, tx, st.user, cloud.KindTask, t.ID)
+		if err != nil {
+			return out, err
+		}
+		if !may {
+			accept, moves = false, false
+		}
+	}
 	switch {
 	case same:
 		out.Task = cur
@@ -89,9 +100,13 @@ func writeTask(ctx context.Context, tx *sql.Tx, st *syncState, t cloud.TaskState
 		if err != nil {
 			return out, err
 		}
-		if _, err = tx.ExecContext(ctx, `INSERT INTO tasks(id,space_id,project_id,note_id,parent_id,updated_at,revision,updated_by,data)
-VALUES($1,$2,nullif($3,'')::uuid,nullif($4,'')::uuid,nullif($5,'')::uuid,$6,$7,$8,$9::jsonb)`,
-			t.ID, t.SpaceID, t.ProjectID, t.NoteID, t.ParentID, at, rev, st.user, string(t.Data)); err != nil {
+		maker, err := makerOf(ctx, tx, st.user, look.gone)
+		if err != nil {
+			return out, err
+		}
+		if _, err = tx.ExecContext(ctx, `INSERT INTO tasks(id,space_id,project_id,note_id,parent_id,updated_at,revision,updated_by,created_by,data)
+VALUES($1,$2,nullif($3,'')::uuid,nullif($4,'')::uuid,nullif($5,'')::uuid,$6,$7,$8,$9,$10::jsonb)`,
+			t.ID, t.SpaceID, t.ProjectID, t.NoteID, t.ParentID, at, rev, st.user, maker, string(t.Data)); err != nil {
 			return out, err
 		}
 		if err = st.arrived(ctx, tx, cloud.KindTask, t.ID, "", t.SpaceID, rev); err != nil {
@@ -110,7 +125,7 @@ updated_at=$6,revision=$7,updated_by=$8,data=$9::jsonb WHERE id=$1`,
 		if err = st.arrived(ctx, tx, cloud.KindTask, t.ID, cur.SpaceID, t.SpaceID, rev); err != nil {
 			return out, err
 		}
-	case t.SpaceID != cur.SpaceID && st.deletingSpaces[cur.SpaceID]:
+	case moves && st.deletingSpaces[cur.SpaceID]:
 		// The change lost, or was held; the move isn't: it goes as it is now.
 		rev, err := st.w.next(ctx, tx)
 		if err != nil {
@@ -186,11 +201,7 @@ func deleteTask(ctx context.Context, tx *sql.Tx, st *syncState, d cloud.Deletion
 	if err != nil {
 		return out, err
 	}
-	if _, err = tx.ExecContext(ctx, `DELETE FROM tasks WHERE id=$1`, d.ID); err != nil {
-		return out, err
-	}
-	if _, err = tx.ExecContext(ctx, `INSERT INTO content_tombstones(kind,id,space_id,deleted_at,revision) VALUES('task',$1,$2,$3,$4)
-ON CONFLICT (kind,id,space_id) WHERE space_id IS NOT NULL DO UPDATE SET deleted_at=EXCLUDED.deleted_at,revision=EXCLUDED.revision`, d.ID, cur.SpaceID, at, rev); err != nil {
+	if err = bury(ctx, tx, cloud.KindTask, d.ID, at, rev); err != nil {
 		return out, err
 	}
 	if err = st.touch(ctx, tx, cur.SpaceID, rev); err != nil {
@@ -207,16 +218,17 @@ type taskLook struct {
 	hidden bool
 }
 
-// The columns of a task, with updated_by as a membership of the task's space.
+// The columns of a task, with updated_by and created_by as memberships of the task's space.
 const taskColumns = `k.id::text,k.space_id::text,coalesce(k.project_id::text,''),coalesce(k.note_id::text,''),coalesce(k.parent_id::text,''),
-k.updated_at,k.revision,coalesce(um.id::text,''),k.data::text`
+k.updated_at,k.revision,coalesce(um.id::text,''),coalesce(cm.id::text,''),k.data::text`
 
-const taskJoins = `tasks k LEFT JOIN space_memberships um ON um.space_id=k.space_id AND um.user_id=k.updated_by`
+const taskJoins = `tasks k LEFT JOIN space_memberships um ON um.space_id=k.space_id AND um.user_id=k.updated_by
+LEFT JOIN space_memberships cm ON cm.space_id=k.space_id AND cm.user_id=k.created_by`
 
 func scanTask(row scanner, extra ...any) (*cloud.Task, error) {
 	t := &cloud.Task{}
 	var data string
-	if err := row.Scan(append([]any{&t.ID, &t.SpaceID, &t.ProjectID, &t.NoteID, &t.ParentID, &t.UpdatedAt, &t.Revision, &t.UpdatedBy, &data}, extra...)...); err != nil {
+	if err := row.Scan(append([]any{&t.ID, &t.SpaceID, &t.ProjectID, &t.NoteID, &t.ParentID, &t.UpdatedAt, &t.Revision, &t.UpdatedBy, &t.CreatedBy, &data}, extra...)...); err != nil {
 		return nil, err
 	}
 	t.Data, t.UpdatedAt = []byte(data), t.UpdatedAt.UTC()

@@ -93,6 +93,8 @@ data class NoteUiState(
     val space: Space? = null,
     /** Every space, the projects of the note's own, and the one it is in. */
     val spaces: List<Space> = emptyList(),
+    /** Whether it can go to another space: in one shared by somebody else, only what you made can. */
+    val canMove: Boolean = true,
     val projects: List<Project> = emptyList(),
     val project: Project? = null,
     val linkedTasks: List<Task> = emptyList(),
@@ -260,10 +262,10 @@ class NoteViewModel(
         .flowOn(compute)
         .onStart { emit(null) }
 
-    /** What the page shows besides the note: Extract tasks' review, its pictures, where writing goes on, whether it is locked. */
+    /** What the page shows besides the note: Extract tasks' review, its pictures, where writing goes on, whether it is locked and can move. */
     private data class Around(
         val review: Review, val longText: FromText?, val pictures: Map<String, Picture>, val cursor: NoteCursor?, val chosen: Chosen?,
-        val joined: List<JoinedText>,
+        val joined: List<JoinedText>, val canMove: Boolean,
     )
 
     /**
@@ -287,8 +289,8 @@ class NoteViewModel(
         .onStart { emit(emptyMap()) }
 
     private val around = combine(
-        review, longText, pictures, cursor, combine(chosen, writing.map { it?.joined.orEmpty() }.distinctUntilChanged(), ::Pair),
-    ) { r, long, shown, at, (mode, joined) -> Around(r, long, shown, at, mode, joined) }
+        review, longText, pictures, cursor, combine(chosen, writing.map { it?.joined.orEmpty() }.distinctUntilChanged(), notes.observeCanMove(id), ::Triple),
+    ) { r, long, shown, at, (mode, joined, canMove) -> Around(r, long, shown, at, mode, joined, canMove) }
 
     private val linkedTasks = tasks.observeTasks().map { all ->
         all.filter { it.noteId == id }.sortedBy { it.done }
@@ -300,7 +302,7 @@ class NoteViewModel(
         val proposed = a.review
         if (note == null) NoteUiState(isLoading = false) else NoteUiState(
             isLoading = false, note = note, space = spaceList.firstOrNull { it.id == note.space },
-            spaces = spaceList, projects = projectList.filter { it.space == note.space }, project = projectOfNote(note.space, note.projectId, note.tags, projectList),
+            spaces = spaceList, canMove = a.canMove, projects = projectList.filter { it.space == note.space }, project = projectOfNote(note.space, note.projectId, note.tags, projectList),
             linkedTasks = linked, candidates = proposed.proposals,
             extracting = proposed.busy, extractingInCloud = proposed.busy && proposed.inCloud, extractionProblem = proposed.problem,
             extractionStale = proposed.source != null && proposed.source != note, pictures = a.pictures,
@@ -483,8 +485,8 @@ class NoteViewModel(
     private suspend fun move(n: Note, space: SpaceId) {
         val moved = notes.moveToSpace(id, space) ?: return
         val name = spaces.getSpaces().firstOrNull { it.id == space }?.name.orEmpty()
-        // as many as its page counts, without their subtasks
-        val with = when (val linked = moved.count { it.noteId == id }) { 0 -> ""; 1 -> " with its task"; else -> " with its $linked tasks" }
+        // as many as its page counts, without their subtasks and those that stayed
+        val with = when (val linked = moved.count { it.noteId == id && tasks.getTask(it.id)?.space == space }) { 0 -> ""; 1 -> " with its task"; else -> " with its $linked tasks" }
         messages.show("Moved to $name$with", "Undo") {
             val now = notes.getNote(id)?.takeIf { it.space == space } ?: return@show
             notes.update(now.copy(space = n.space, projectId = n.projectId, tags = (n.tags + now.tags).distinct()), from = now)

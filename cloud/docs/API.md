@@ -177,6 +177,8 @@ Uno space si condivide fra account **dello stesso server**. Tutto ciò che conti
 | Azione | `owner` | `member` |
 | --- | --- | --- |
 | Leggere, creare, modificare, eliminare progetti, note, task, immagini; leggere e ripristinare versioni | sì | sì |
+| Spostare in un altro space una nota o una task | sì, di chiunque sia | solo se l'ha creata lui |
+| Spostare in un altro space un progetto, con tutto ciò che contiene | sì | no |
 | Vedere i membri | sì | sì |
 | Modificare nome, palette, prompt dello space | sì | no |
 | Scegliere per sé l'icona e il colore dello space (`look`) | con la palette dello space | sì |
@@ -193,7 +195,8 @@ membri è `404`.
 Nella sincronizzazione un membro che manda una modifica o un'eliminazione **dello space** non riceve un errore: la
 scrittura è ignorata, lo space resta nell'istantanea com'è sul server e il suo ID **non** compare in `rejected`
 (che direbbe al client di dare un nuovo ID alla propria copia). Il client deve offrire «esci», non «elimina».
-Fa eccezione `look`, che è suo.
+Fa eccezione `look`, che è suo. Anche uno spostamento non permesso non è un errore: vedi
+[ID e space](#id-e-space).
 
 ### Icona e colore di ciascuno
 
@@ -363,9 +366,9 @@ Ogni lista è presente, vuota se non c'è nulla.
              "rejected": []},
   "projects": [{"id": "…", "space_id": "…", "name": "Tesi", "icon": "school", "updated_at": "…", "revision": 121}],
   "notes": [{"id": "…", "space_id": "…", "project_id": null, "updated_at": "…", "revision": 125,
-             "updated_by": "…", "data": {}, "text_revision": 101}],
+             "updated_by": "…", "created_by": "…", "data": {}, "text_revision": 101}],
   "tasks": [{"id": "…", "space_id": "…", "project_id": null, "note_id": "…", "parent_id": null,
-             "updated_at": "…", "revision": 126, "updated_by": "…", "data": {}}],
+             "updated_at": "…", "revision": 126, "updated_by": "…", "created_by": "…", "data": {}}],
   "deleted": [{"kind": "note", "id": "…", "space_id": "…", "deleted_at": "…", "revision": 127}],
   "outcomes": [{"kind": "note", "id": "…", "code": "settled", "note": {}}]
 }
@@ -379,6 +382,9 @@ Ogni lista è presente, vuota se non c'è nulla.
   motivo, e `rejected` (gli ID di space mandati che appartengono a qualcun altro: il client dà loro un nuovo ID).
 - `updated_by`: la membership, nello space del record, di chi lo ha modificato per ultimo; `null` se non è più
   membro.
+- `created_by` (note e task): la membership, nello space del record, di chi lo ha creato. È `null` se non è più membro, o se
+  non si sa: è così per ciò che stava già in uno space condiviso prima della migrazione `019`. Non cambia con uno spostamento, e
+  un record ripristinato dopo un'eliminazione resta di chi lo aveva creato. Il server non lo accetta in una scrittura.
 - `outcomes`: un esito per ogni scrittura, nell'ordine delle liste della richiesta (`projects`, `notes`, `tasks`,
   `deleted`), che il record cada o no nella pagina.
 - `space_id` di un'eliminazione è lo space in cui il record stava. È `null` solo per le eliminazioni registrate prima
@@ -386,8 +392,8 @@ Ogni lista è presente, vuota se non c'è nulla.
 
 ### Che cosa vede un account
 
-- Le righe (progetti, note, task) degli space di cui è membro. Null'altro dà accesso: chi ha creato un record non
-  ha su di esso più diritti di un altro membro.
+- Le righe (progetti, note, task) degli space di cui è membro. Null'altro dà accesso: chi ha creato un record ha
+  su di esso un solo diritto in più di un altro membro, portarlo in un altro space.
 - Una riga è **nuova** per lui quando la revisione della riga **oppure** quella della sua membership supera
   `since`. Chi entra in uno space ne riceve quindi tutto il contenuto al giro successivo, senza che nessuna riga
   venga riscritta; chi c'era già riceve solo ciò che è cambiato.
@@ -559,6 +565,11 @@ tombstone di uno space eliminato, o di uno space da cui si è usciti, è di un a
   è membro solo dello space di partenza riceve un'eliminazione con quello `space_id`; chi è membro di entrambi
   riceve il record nel nuovo space e nessuna eliminazione. Una nota che cambia space prende un nuovo
   `text_revision`: il suo testo viaggia di nuovo.
+- **Da uno space altrui esce solo ciò che si è creato.** Una scrittura che porta fuori da uno space un record che chi scrive non
+  ha creato, e di cui non possiede lo space, è trattata come una che ha perso: `settled` con il record com'è (`conflict` se era
+  già fermata da `if_unchanged`), e il resto della stessa scrittura non è salvato. Il testo di una nota è deciso a parte, come
+  sempre. Un progetto lo porta fuori solo l'owner, perché le sue note e task lo seguono. Il client, che ha `created_by`, non
+  offre lo spostamento.
 
 ### Progetti
 
@@ -987,6 +998,7 @@ sta ancora scrivendo.
   "sync": {
     "protocol": 2, "kinds": ["project", "note", "task"], "sharing": true, "versions": true, "blobs": true,
     "project_icons": true, "space_looks": true, "if_unchanged": true,
+    "creators": true,
     "limits": {
       "body_bytes": 4194304, "writes": 200, "page_records": 500, "page_bytes": 2097152,
       "note_title_chars": 500, "note_text_bytes": 1048576, "note_data_bytes": 4096, "task_data_bytes": 16384,
@@ -1011,6 +1023,8 @@ sta ancora scrivendo.
   [Icona e colore di ciascuno](#icona-e-colore-di-ciascuno)). Un server senza il campo rifiuta `look`.
 - `if_unchanged` è vero: una scrittura può chiedere di essere salvata solo se nessuno ha cambiato il record
   ([Se nessuno ha cambiato il record](#se-nessuno-ha-cambiato-il-record)). Un server senza il campo rifiuta `if_unchanged`.
+- `creators` è vero: note e task dicono chi le ha create (`created_by`), e da uno space altrui esce solo ciò che si è creato
+  ([ID e space](#id-e-space)). Un server senza il campo lascia che un membro sposti tutto.
 - Il client manda solo i tipi in `kinds`, mostra inviti e membri solo con `sharing`, versioni solo con `versions`,
   l'icona dei progetti solo con `project_icons`, `look` solo con `space_looks`, `if_unchanged` solo con il campo omonimo, e
   rispetta i limiti prima di inviare.
@@ -1148,3 +1162,8 @@ prima non lo manda, e unisce ciò che può quando riceve le modifiche degli altr
 
 Il recupero di una [password dimenticata](#password-dimenticata) (migrazione `018`) è fatto di due route nuove e di
 `password_reset` nelle capacità: un client di prima non le conosce e non cambia nulla per lui.
+
+Chi ha creato che cosa (`created_by`, migrazione `019`) si aggiunge senza toccare il protocollo. Un client di prima ignora il
+campo, e uno spostamento che non gli spetta gli torna come una modifica che ha perso: riprende la copia dell'account. Un client
+nuovo che trova `sync.creators` per la prima volta rilegge tutto una volta da `since: 0`, senza muovere il cursore, solo per
+sapere di chi è ciò che ha già.

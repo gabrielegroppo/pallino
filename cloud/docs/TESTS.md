@@ -12,10 +12,10 @@ TEST_DATABASE_URL='postgres://utente:password@localhost:5432/database?sslmode=di
 
 - Senza `TEST_DATABASE_URL` i test di `internal/httpapi` si saltano: **non** è un esito valido per consegnare una
   fase. Serve un PostgreSQL vero (16 o successivo); ogni test crea uno schema temporaneo e lo elimina.
-- Stato a oggi: 217 test passano (167 in `internal/httpapi`, 19 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
-  `internal/recovery`, 4 in `internal/webapp`, 15 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
-  il server MCP, l'icona dei progetti, quella di ciascuno per uno space, il loro stile e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 149 dei
-  167 di `internal/httpapi`: restano quelli che non aprono il database.
+- Stato a oggi: 220 test passano (171 in `internal/httpapi`, 19 in `internal/cloud`, 5 in `internal/mail`, 4 in `internal/blob`, 3 in
+  `internal/recovery`, 4 in `internal/webapp`, 14 fra `auth`, `config`, `push` e `version`) e nessuno è saltato: le cinque fasi, le chiavi API,
+  il server MCP, l'icona dei progetti, quella di ciascuno per uno space, il loro stile e la password dimenticata sono scritti. Senza `TEST_DATABASE_URL` si saltano 153 dei
+  171 di `internal/httpapi`: restano quelli che non aprono il database.
 - La CI esegue anche staticcheck (`go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`).
 - `TestNewDir` prova una directory che non si può scrivere solo se i test non girano come root: i permessi non
   fermano root.
@@ -328,6 +328,18 @@ vuole in più `sync.if_unchanged`. Che cosa il client unisce e che cosa chiede s
 | `TestDeletionAndChangeTellWhoComesSecond` | Eliminare una task cambiata e cambiarne una eliminata tornano entrambi; chi insiste passa |
 | `TestHeldTaskStillLeavesADeletedSpace` | Una scrittura fermata porta comunque la task fuori dallo space eliminato nella stessa richiesta |
 | `TestNotePartsAreHeldApart` | Intestazione e testo di una nota si fermano ciascuno per sé; un testo fermato non è una versione |
+
+### Chi può portare fuori una nota o una task (4, scritti)
+
+`created_by`, con la migrazione `019`, in `creators_test.go`. `cloud.TestCan` ha le righe di `ActMoveAny`, e
+`TestCapabilitiesAnnounceSyncAndLimits` vuole in più `sync.creators`.
+
+| Test | Che cosa prova |
+| --- | --- |
+| `TestOnlyTheMakerOrTheOwnerMovesARecord` | Il membro sposta ciò che ha creato e non ciò che hanno creato altri, di cui gli torna la copia; l'owner sposta tutto |
+| `TestAMemberMovesNobodyElsesAlong` | Un progetto, che porta con sé note e task, esce solo con l'owner; lo spostamento di una nota non porta via quelle altrui |
+| `TestAMakerIsKeptThroughADeletion` | Chi ripristina un record eliminato non ne diventa l'autore |
+| `TestMigrationToCreators` | Dalla `018` ciò che sta in uno space con un solo membro è suo, il resto è `null`; `Ready` vuole le colonne |
 
 ### Documento OpenAPI (5, scritti)
 

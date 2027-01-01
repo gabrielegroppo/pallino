@@ -108,6 +108,13 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	await startEmpty(o, 'Olga');
 	await register(o, owner, 'Olga');
 	await addTask(o, 'Buy bread for everyone');
+	// its text rests 15 s before it goes: the member looks at it last
+	await o.goto(`/notes?today=${TODAY}`);
+	const add = await openAdd(o);
+	await add.getByRole('radio', { name: 'Note' }).click();
+	await add.getByRole('textbox', { name: 'Note text' }).fill('# Rules of the house');
+	await add.getByRole('button', { name: 'Save note' }).click();
+	await expect(o.getByRole('article', { name: 'Rules of the house' })).toBeVisible();
 	await o.goto('/profile');
 	await expect(cloud(o).getByText(/In step with your account/)).toBeVisible();
 	await (await openSpace(o, 'Personal')).getByRole('button', { name: 'Invite…' }).click();
@@ -166,6 +173,26 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	// a member neither renames nor deletes the owner's space
 	await expect(joined.getByLabel('Space name')).toBeDisabled();
 	await expect(joined.getByRole('button', { name: /^Delete Personal/ })).toHaveCount(0);
+	// nor takes out of it what somebody else made; what is their own, anywhere
+	const stays = 'Only the person who made it, or the owner of the space, can move it to another space.';
+	const where = async (title: string) => {
+		await m.goto(`/tasks?today=${TODAY}`);
+		await m.locator('[data-task]').filter({ hasText: title }).getByText(title).click();
+		const task = m.getByRole('article', { name: title });
+		await task.getByRole('button', { name: 'Details' }).click();
+		return task;
+	};
+	const hers = await where('Buy bread for everyone');
+	await expect(hers.getByRole('combobox', { name: 'Space' })).toBeDisabled();
+	await expect(hers.getByText(stays)).toBeVisible();
+	const own = await where('Of Marta alone');
+	await expect(own.getByRole('combobox', { name: 'Space' })).toBeEnabled();
+	await expect(own.getByText(stays)).toHaveCount(0);
+	await m.goto(`/notes?today=${TODAY}`);
+	await m.getByRole('link', { name: /Rules of the house/ }).click({ timeout: 45_000 });
+	await m.getByRole('button', { name: /^Space: Personal/ }).click();
+	await expect(m.getByRole('menu', { name: 'Space' }).getByRole('menuitemradio')).toHaveCount(1);
+	await expect(m.getByRole('menu', { name: 'Space' }).getByText(stays)).toBeVisible();
 });
 
 test('two people change the same deadline: the second is asked which stays, and may put it off', async ({ browser }) => {

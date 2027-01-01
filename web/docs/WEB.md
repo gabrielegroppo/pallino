@@ -85,6 +85,10 @@ archiviata ha *Take out of the archive* nel suo menu. `type` e `archived` restan
 - **Una task che cambia spazio** porta le sue subtask: quelle che erano nel suo progetto prendono quello che ha nel nuovo
   spazio, le altre restano senza, perché un progetto è di uno spazio solo (`SubtaskProject.kt` nel core).
 
+- **Da uno spazio altrui esce solo ciò che hai creato** (`data/local/held.ts`, `by_another` dal sync, come sul telefono: la regola
+  è in `docs/SYNC.md`). Il menu di una nota e i dettagli di una task dicono perché non si può, e i repository lo impediscono
+  comunque; le task di altri collegate a una nota che si sposta restano, senza il collegamento.
+
 ### L'aspetto di uno spazio condiviso
 
 Chi è stato invitato sceglie colore e forma per sé, se il server annuncia `sync.space_looks`. La scelta parte con il sync

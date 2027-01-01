@@ -24,6 +24,10 @@ Tests, docs, refactors and CI get no line.
 - Only the owner of two spaces can merge them: a space someone else shares with you is left, not deleted, and nothing of yours is
   poured into it. With two spaces of the same name, if one isn't yours Pallino says that they stay two. *Move and delete* offers
   only the spaces that are yours.
+- In a space someone else shares with you, you can move to another space only the notes and tasks you made; its owner can move any.
+  The page of one you can't move says so. When you move a note or a task of yours, what others linked to it stays where it is. It
+  needs a Pallino Cloud with `sync.creators`; with an earlier one everything can be moved, as before.
+- The database goes from version 19 to 20, migrated automatically, to remember which notes and tasks somebody else made.
 - Before moving everything to a space you share, *Move and delete* says who would see it; and deleting a space you share says that
   it goes for everyone. Merging two spaces with the same name says it too.
 

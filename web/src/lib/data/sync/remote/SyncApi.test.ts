@@ -127,6 +127,8 @@ describe('the answer', () => {
 		expect(c.passwordReset).toBe(false);
 		expect(c.ifUnchanged).toBe(false);
 		expect(capabilitiesOf({ sync: { protocol: 2, if_unchanged: true } }).ifUnchanged).toBe(true);
+		expect(c.creators).toBe(false);
+		expect(capabilitiesOf({ sync: { protocol: 2, creators: true } }).creators).toBe(true);
 		expect(capabilitiesOf({ password_reset: true, sync: { protocol: 2 } }).passwordReset).toBe(true);
 	});
 });

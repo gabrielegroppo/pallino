@@ -166,6 +166,7 @@ type noteWire struct {
 	Text         *noteTextWire   `json:"text,omitempty"`
 	Revision     int64           `json:"revision,omitempty"`
 	UpdatedBy    *string         `json:"updated_by,omitempty"`
+	CreatedBy    *string         `json:"created_by,omitempty"`
 	TextRevision int64           `json:"text_revision,omitempty"`
 }
 
@@ -182,6 +183,7 @@ type taskWire struct {
 	Data      json.RawMessage `json:"data"`
 	Revision  int64           `json:"revision,omitempty"`
 	UpdatedBy *string         `json:"updated_by,omitempty"`
+	CreatedBy *string         `json:"created_by,omitempty"`
 }
 
 // goneWire is a deletion, both ways: base_revision travels up; space_id and revision down.

@@ -87,6 +87,14 @@ e che cosa si chiede è in `cloud/docs/DATA.md` («Due modifiche dello stesso re
 4. Con un server di prima, o senza lo stato di partenza (righe precedenti alla 19 che già aspettavano di partire), vince
    l'ultima modifica intera, come prima.
 
+Dal 1° gennaio 2027 da uno space altrui esce solo ciò che si è creato (`cloud/docs/API.md`, «ID e space»), su Android e sul web.
+Con `sync.creators` fra le capacità ogni nota e task arriva con `created_by`, la membership di chi l'ha creata. `by_another`
+(Room 20, in `note_sync` e `task_sync`) è vero se non è la propria, o se non si sa; conta solo in uno space di cui si è membri e
+non owner. Chi sposta lo guarda nel livello dati: la nota non si muove, la task tiene il resto della modifica, e una task o una
+sottotask altrui resta dov'è senza il collegamento a ciò che è andato via. Ciò che era già qui prima che il server lo dicesse si
+chiede una volta sola, dopo un giro riuscito (`creatorsUnknown`, `takeCreators`; `sync_creators` in `meta`): si rilegge tutto da 0
+e se ne prende solo l'autore, senza toccare il cursore né il contenuto. Con un server di prima si sposta tutto, come prima.
+
 Contro il server di pallino-cloud `dev` del 17 novembre (protocollo 2, space condivisi, note): `CloudServerSyncTest`
 con `TEST_CLOUD_URL`. Il motore rimanda il `page` di un giro a più pagine, ignora le eliminazioni che non sono di
 progetti, e uno space condiviso da un altro account tiene il suo nome quando qui ce n'è uno uguale.

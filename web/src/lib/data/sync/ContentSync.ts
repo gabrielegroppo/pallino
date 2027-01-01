@@ -24,6 +24,7 @@ import {
  *   within the account's limits; a note's text rests 15 s after the last change before it goes;
  * - what was changed elsewhere since goes on nothing (`if_unchanged`): the account answers `conflict` with what it has,
  *   the store joins the two, and the result goes in the next request;
+ * - once, when the server starts saying who made each note and task, that is asked of all there is;
  * - another history of the account (its server restored) starts everything again, once, nothing here touched.
  */
 
@@ -37,6 +38,8 @@ type Store = Pick<
 	| 'reset'
 	| 'startKinds'
 	| 'declarePictures'
+	| 'creatorsUnknown'
+	| 'takeCreators'
 	| 'forAccount'
 	| 'readSpaces'
 	| 'assignSpaces'
@@ -136,6 +139,26 @@ export class ContentSync {
 		return this.running != null;
 	}
 
+	/**
+	 * In step with the account. What is left, once, is who made the notes and tasks that came before the server said it
+	 * ([said]): everything is read again, and only that is taken from it. If it can't be read now, the next sync asks.
+	 */
+	private async synced(key: string, said: boolean): Promise<SyncResult> {
+		if (!(await this.store.creatorsUnknown(said))) return { kind: 'synced' };
+		const epoch = await this.store.epoch();
+		const pages: Pick<SyncDelta, 'notes' | 'tasks'>[] = [];
+		let page: string | null = null;
+		for (let more = true; more; ) {
+			const request: SyncRequest = { since: 0, page, epoch };
+			const read = await this.session.authorized((server, token) => this.api.sync(server, token, request));
+			if (!read.ok) return { kind: 'synced' };
+			pages.push({ notes: read.value.notes.map((n) => ({ ...n, text: null })), tasks: read.value.tasks });
+			({ page, more } = read.value);
+		}
+		await this.store.takeCreators(key, pages);
+		return { kind: 'synced' };
+	}
+
 	private async once(): Promise<SyncResult> {
 		const who = this.session.account;
 		const key = accountKey(who);
@@ -165,12 +188,12 @@ export class ContentSync {
 				} else return { kind: 'failed', error: probe.error };
 			} else {
 				const delta = probe.value;
-				if (delta.revision === since && !delta.more) return { kind: 'synced' };
+				if (delta.revision === since && !delta.more) return this.synced(key, abilities.creators);
 				if (protocol >= 2) {
 					if (!still()) return { kind: 'notSignedIn' };
 					const empty: LocalSpaces = { account: key, spaces: [], deleted: [] };
 					if (!(await this.store.apply(key, empty, [], delta, false))) return { kind: 'failed', error: { kind: 'unreachable' } };
-					if (!delta.more && !(await pending())) return { kind: 'synced' };
+					if (!delta.more && !(await pending())) return this.synced(key, abilities.creators);
 					page = delta.page;
 					roundSince = since;
 				}
@@ -178,6 +201,7 @@ export class ContentSync {
 		}
 		await this.store.forAccount(key);
 		await this.store.startKinds(kinds, abilities.projectIcons, abilities.spaceLooks);
+		await this.store.creatorsUnknown(abilities.creators);
 		if (notesToo && abilities.blobs) await this.store.declarePictures();
 		let local = await this.store.readSpaces();
 		if (local.spaces.some((s) => s.remoteId == null)) {
@@ -306,7 +330,7 @@ export class ContentSync {
 				const tasksLeft = tasksToo && !notesLeft && sendableTasks(await this.store.prepareTasks(), new Set()).length > 0;
 				const projectsLeft = (await this.store.prepareProjects()).some((p) => p.local == null || ids.get(p.local.space) != null);
 				const spacesLeft = (await this.store.readSpaces()).deleted.some((d) => d.pending);
-				if (!projectsLeft && !spacesLeft && !notesLeft && !tasksLeft) return { kind: 'synced' };
+				if (!projectsLeft && !spacesLeft && !notesLeft && !tasksLeft) return this.synced(key, abilities.creators);
 			}
 		}
 		return { kind: 'failed', error: { kind: 'unreachable' } };
