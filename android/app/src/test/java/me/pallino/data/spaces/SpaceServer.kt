@@ -22,7 +22,7 @@ import java.time.Instant
  * [foreign] are another account's. [down] makes it unreachable; [beforeAnswer] runs while an answer travels.
  */
 class SpaceServer(private val clock: Clock) : HttpTransport {
-    data class Stored(val name: String, val palette: Int, val prompt: String, val updatedAt: Instant, val version: Long = 1)
+    data class Stored(val name: String, val palette: Int, val prompt: String, val updatedAt: Instant, val version: Long = 1, val owned: Boolean = true)
 
     val spaces = linkedMapOf<String, Stored>()
     val tombstones = mutableMapOf<String, Instant>()
@@ -89,6 +89,6 @@ class SpaceServer(private val clock: Clock) : HttpTransport {
 
     private fun json(id: String, s: Stored) = buildJsonObject {
         put("id", id); put("name", s.name); put("palette", s.palette); put("prompt", s.prompt); put("version", s.version)
-        put("role", "owner"); put("membership_id", "m-$id"); put("updated_at", s.updatedAt.toString())
+        put("role", if (s.owned) "owner" else "member"); put("membership_id", "m-$id"); put("updated_at", s.updatedAt.toString())
     }
 }

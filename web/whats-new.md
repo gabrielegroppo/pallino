@@ -8,6 +8,10 @@ same format as Android's (`android/app/src/main/assets/whats-new.md`), read by t
 
 ## [Unreleased]
 
+### Spaces
+- Only spaces of your own can be merged: one that someone shares with you stays theirs.
+- Before moving everything to a shared space, Pallino tells you who would see it.
+
 ## [0.31.0] - 2026-12-31
 
 ### On your phone

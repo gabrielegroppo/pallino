@@ -103,7 +103,8 @@ export class SqliteSpaceRepository implements SpaceRepository {
 		const space = spaces.find((s) => s.id === id);
 		if (!space || spaces.length <= 1 || (await this.sharedWithYou(id))) return null;
 		const target = moveTo && moveTo !== id ? spaces.find((s) => s.id === moveTo) : undefined;
-		if (moveTo && !target) return null;
+		// a space someone else shares isn't this account's to pour another into either
+		if (moveTo && (!target || (await this.sharedWithYou(target.id)))) return null;
 		if (target) return this.moveAndDelete(space, target);
 		const [tasks, notes, projects] = await Promise.all([this.store.tasks.current(), this.store.readNotes('n.space_id = ?', [id]), this.store.projects.current()]);
 		const gone = {

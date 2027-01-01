@@ -366,7 +366,8 @@ legge ancora la durata dalle note.
   - due space dell'account con lo stesso nome e ID diversi (`twinNames`): tiene il nome quello con l'ID più basso,
     gli altri prendono un numero e lo inviano. La scelta dipende solo dalla risposta del server, così due telefoni
     decidono uguale e non si rinominano a vicenda. `SpaceNameConflict`, in `meta`, resta da decidere finché l'utente
-    non sceglie (`SpaceConflictDialog`): tenerli entrambi, o unirli con `deleteSpace(moveTo)`;
+    non sceglie (`SpaceConflictDialog`): tenerli entrambi, o unirli con `deleteSpace(moveTo)`. Unire, e spostare tutto in
+    un altro space, vale solo fra space propri (`isAnothers`, in `RoomSpaceRepository`): non da, né in, quello di un altro;
   - poi c'è il sync;
   - infine `RoomSpaceSyncStore.apply` applica la risposta (`mergePlan`) in una transazione: prima le regole
     dell'app (`DataEditor.takeSpace`, `deleteSpace` verso il cestino), poi le righe `space_sync` con gli istanti del

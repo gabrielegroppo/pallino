@@ -200,6 +200,27 @@ class SpaceViewModelTest {
         assertEquals("Only the owner of the space can do this", messages.current.value?.text)
     }
 
+    @Test fun whatIsInASpaceGoesOnlyToOnesOfTheUsers() = runTest {
+        val r = Repositories()
+        r.spaces.spaces.value = r.spaces.spaces.value + Space("Casa", palette = 2, id = SpaceId("casa"))
+        val sharing = FakeSharingRepository().apply { spaces.value = mapOf(SpaceId("casa") to shared) }
+        val model = model(r, UNIVERSITY, sharing)
+        assertEquals(listOf(PERSONAL), model.uiState.value.destinations.map { it.id })
+        // one's own stays a place to go when it is shared
+        sharing.spaces.value = mapOf(SpaceId("casa") to shared, PERSONAL to shared.copy(role = SpaceRole.Owner, membershipId = "m1"))
+        runCurrent()
+        assertEquals(listOf(PERSONAL), model.uiState.value.destinations.map { it.id })
+        assertNull(model.uiState.value.sharing)
+    }
+
+    @Test fun aSpaceThatCouldNotBeDeletedIsSaid() = runTest {
+        val r = Repositories()
+        val model = model(r, UNIVERSITY)
+        r.spaces.spaces.value = r.spaces.spaces.value.filter { it.id == UNIVERSITY }
+        assertFalse(model.delete(null))
+        assertEquals("University couldn't be deleted", messages.current.value?.text)
+    }
+
     @Test fun withoutSharingTheSpaceIsOnlyHere() = runTest {
         val state = model(Repositories(), UNIVERSITY, FakeSharingRepository(available = false)).uiState.value
         assertTrue(!state.sharingAvailable)

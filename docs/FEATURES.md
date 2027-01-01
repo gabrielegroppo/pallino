@@ -790,9 +790,13 @@ Gli **space** sono sincronizzati con l'account: nome, colore e prompt.
   sull'account, e l'app chiede se tenerli entrambi o unirli (il contenuto passa all'altro, che resta, e il secondo va
   nel cestino). Prima di confermare elenca ogni progetto come `Space.Progetto`: *Uni 2.Tesi joins Uni.Tesi* se l'altro
   ne ha già uno con quel nome, *Uni 2.Esami moves to Uni.Esami* altrimenti. Se quello che resta è condiviso, dice anche chi
-  vedrebbe ciò che si sposta (*“Uni” is shared: Anna would see everything you move there*). Lo stesso elenco compare eliminando uno
-  space con *Move and delete*, e il cestino dice di quale space era un progetto. Fa eccezione uno space senza niente dentro, come il *Personal* di un telefono nuovo: non c'è niente da
-  mescolare, quindi prende quello dell'account con il suo nome, colore e prompt, senza chiedere.
+  vedrebbe ciò che si sposta (*“Uni” is shared: Anna would see everything you move there*). Lo stesso elenco, con lo stesso
+  avviso, compare eliminando uno space con *Move and delete*, e il cestino dice di quale space era un progetto.
+- **Si uniscono solo space propri.** Se uno dei due è di un altro account non si può unire, né versarci il proprio eliminandolo
+  con *Move and delete*: la finestra dice solo che restano due. Da uno space altrui si esce; il proprietario che elimina il suo lo
+  toglie a tutti, e la conferma lo dice.
+- Uno space senza niente dentro, invece, si unisce senza chiedere, come il *Personal* di un telefono nuovo: non c'è niente da
+  mescolare, quindi prende quello dell'account con il suo nome, colore e prompt.
 - Poi, per ogni space, vince l'ultima modifica, fatta qui o su un altro dispositivo.
 - Uno space eliminato altrove va nel **cestino** del telefono con il suo contenuto, a meno che qui non sia stato
   modificato dopo; ripristinato, torna anche sull'account.

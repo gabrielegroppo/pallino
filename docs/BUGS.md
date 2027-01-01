@@ -12,7 +12,6 @@ I nomi (C8, U4, I1…) sono quelli di sempre, così i commit che li citano si ri
 | # | Che cosa succede | Dove |
 | --- | --- | --- |
 | **I1** | Un backup fatto da una versione più nuova si importa senza avvisare: ciò che questa non conosce si perde in silenzio | `Backup.read` in `data/Backup.kt` guarda solo `version < 5` |
-| **M1** | Eliminando uno spazio e spostandone il contenuto in uno condiviso, niente dice che gli altri lo vedranno. Per l'unione di due spazi con lo stesso nome ora lo dice; qui manca sul telefono e sul web | `SpaceScreen.kt` (*Move and delete*), `DeleteSpaceDialog.svelte` |
 | **U4** | Nell'editor della task, *Save* con il titolo vuoto chiude e tiene il titolo di prima, senza dire nulla | `save()` in `TaskEditor.kt` |
 | **U5** | Con un intervallo fuori scala (`9999` in *Repeat every*) *Save* non fa nulla: il messaggio c'è, ma può essere fuori schermo | `save()` in `TaskEditor.kt` |
 | **U9** | Completare o eliminare una task con subtask offre solo le due azioni: si annulla toccando fuori o con Back, ma non c'è *Cancel* | `TaskScreen.kt`, `CompleteParentDialog` |

@@ -36,8 +36,9 @@ function repository() {
 	const spaces = new SqliteSpaceRepository(local);
 	return { local, spaces, conflicts: new SyncedSpaceConflicts(local, spaces, async (renamed) => void store.transaction(() => store.spaceSettled(renamed))) };
 }
+const shared = (id: SpaceId, role: SharedSpace['role'], ...members: SharedSpace['members']): SharedSpace => ({ spaceId: id, remoteId: id, role, membershipId: 'm1', owner: 'ada', members, ownLook: false });
 const sharing = (...members: SharedSpace['members']): Flow<SharedSpace[]> => ({
-	subscribe: (f) => (f([{ spaceId: UNI, remoteId: UNI, role: 'owner', membershipId: 'm1', owner: 'ada', members, ownLook: false }]), () => {})
+	subscribe: (f) => (f([shared(UNI, 'owner', ...members)]), () => {})
 });
 const kept = () => readSpaceConflicts(rows<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'space_conflicts'")[0]?.value);
 
@@ -72,7 +73,7 @@ describe('two spaces with one name', () => {
 		const said: string[] = [];
 		const vm = new SpaceConflictViewModel(conflicts, spaces, sharing(), (m) => said.push(m));
 		await expect.poll(() => vm.current?.moves).toEqual([{ project: 'thesis', joins: 'Thesis' }, { project: 'Exams', joins: null }]);
-		expect(vm.current?.others).toEqual([]);
+		expect(vm.current).toMatchObject({ others: [], canMerge: true });
 		await vm.answer(true);
 		expect(said).toEqual(['Merged into “Uni”']);
 		expect((await local.spaces.current()).map((s) => s.name)).toEqual(['Uni']);
@@ -80,6 +81,22 @@ describe('two spaces with one name', () => {
 		expect((await local.tasks.current()).map((t) => [t.title, t.space, t.projectId])).toEqual(expect.arrayContaining([['Chapter one', UNI, 'thesis'], ['Physics', UNI, 'exams']]));
 		expect(kept()).toEqual([]);
 		expect(rows(db, 'SELECT pending FROM space_sync WHERE space_id = ? AND deleted_at IS NOT NULL', [OTHER])).toEqual([{ pending: 1 }]);
+		vm.dispose();
+	});
+
+	it.each([['kept', UNI], ['renamed', OTHER]])('the one %s is someone else’s: they can’t be merged, and it says so', async (_, theirs) => {
+		run(db, [{ sql: "UPDATE space_sync SET role = 'member' WHERE space_id = ?", bind: [theirs] }]);
+		const { local, spaces, conflicts } = repository();
+		const who = new StateFlow([shared(theirs, 'member', { id: 'm0', name: 'Anna', role: 'owner' }, { id: 'm1', name: 'Me', role: 'member' })]);
+		const vm = new SpaceConflictViewModel(conflicts, spaces, who, () => {});
+		await expect.poll(() => vm.current).toMatchObject({ canMerge: false, moves: [], others: [] });
+		const before = await local.tasks.current();
+		// not even asked for directly, nor by deleting one with what is in it moved to the other
+		expect(await spaces.delete(OTHER, UNI)).toBeNull();
+		expect(await conflicts.merge(vm.current!.conflict)).toBe(false);
+		expect((await local.spaces.current()).map((s) => s.name)).toEqual(['Uni', 'Uni 2']);
+		expect(await local.tasks.current()).toEqual(before);
+		expect(rows(db, 'SELECT 1 FROM trash')).toEqual([]);
 		vm.dispose();
 	});
 

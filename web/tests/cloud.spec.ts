@@ -47,11 +47,12 @@ async function register(page: Page, who: string, first: string) {
 	await expect(c.getByText(/In step with your account/)).toBeVisible();
 }
 
-/** A shared “Personal” joined beside one's own: they stay two, and what is one's own isn't moved among the others' unsaid. */
-async function keepBoth(page: Page, other: string) {
+/** Someone else's “Personal” joined beside one's own: they stay two, as what is one's own can't be poured into theirs. */
+async function keepBoth(page: Page) {
 	const twins = page.getByRole('dialog', { name: 'Two spaces called “Personal”' });
-	await expect(twins.getByText(`“Personal” is shared: ${other} would see everything you move there.`)).toBeVisible();
-	await twins.getByRole('button', { name: 'Keep both' }).click();
+	await expect(twins.getByText('They stay two: you can merge only spaces that are yours.')).toBeVisible();
+	await expect(twins.getByRole('button', { name: 'Merge' })).toBeHidden();
+	await twins.getByRole('button', { name: 'OK' }).click();
 	await expect(twins).toBeHidden();
 }
 
@@ -134,7 +135,7 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	await expect(m.getByRole('heading', { name: 'Personal' })).toBeVisible();
 	await m.getByRole('button', { name: /Join “Personal”/ }).click();
 	await expect(m.locator('[data-task]').filter({ hasText: 'Buy bread for everyone' })).toBeVisible();
-	await keepBoth(m, 'Olga Test');
+	await keepBoth(m);
 	const joined = m.getByRole('article', { name: /^Personal/ }).filter({ has: m.getByText(/Owned by @/) });
 	// Another space on this account may have the same name.
 	await m.goto('/spaces');
@@ -184,7 +185,7 @@ test('two people change the same deadline: the second is asked which stays, and 
 	await m.getByRole('button', { name: /Join “Personal”/ }).click();
 	const task = (page: Page, title: string) => page.locator('[data-task]').filter({ hasText: title });
 	await expect(task(m, 'Report')).toBeVisible();
-	await keepBoth(m, 'Olga Test');
+	await keepBoth(m);
 
 	const deadline = async (page: Page, title: string, day: string) => {
 		await task(page, title).getByText(title).click();

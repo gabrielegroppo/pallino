@@ -17,10 +17,16 @@ import me.pallino.ui.theme.Ink
 /**
  * Two spaces made apart have one name. Nothing has mixed, and both stay as they are until the user answers: a tap
  * outside doesn't close it. [moves] says what a merge would do to the projects, [others] who else is in the space kept: what
- * was only the user's would be theirs too, so it is said before.
+ * was only the user's would be theirs too, so it is said before. Without [canMerge] it only says that they are two.
  */
 @Composable
-fun SpaceConflictDialog(conflict: SpaceNameConflict, moves: List<ProjectMove>, others: List<String> = emptyList(), onAction: (SpaceConflictAction) -> Unit) {
+fun SpaceConflictDialog(
+    conflict: SpaceNameConflict,
+    moves: List<ProjectMove>,
+    others: List<String> = emptyList(),
+    canMerge: Boolean = true,
+    onAction: (SpaceConflictAction) -> Unit,
+) {
     AlertDialog(
         onDismissRequest = {},
         title = { Text("Two spaces called “${conflict.keptName}”") },
@@ -28,7 +34,8 @@ fun SpaceConflictDialog(conflict: SpaceNameConflict, moves: List<ProjectMove>, o
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "They were made apart, so they are different spaces, and the second is now called “${conflict.renamedName}”. " +
-                        "Keep both, or merge them: what is in “${conflict.renamedName}” moves to “${conflict.keptName}”.",
+                        if (canMerge) "Keep both, or merge them: what is in “${conflict.renamedName}” moves to “${conflict.keptName}”."
+                        else "They stay two: you can merge only spaces that are yours.",
                 )
                 if (moves.isNotEmpty()) {
                     Text("If you merge:")
@@ -37,8 +44,13 @@ fun SpaceConflictDialog(conflict: SpaceNameConflict, moves: List<ProjectMove>, o
                 if (others.isNotEmpty()) SharedWarning(conflict.keptName, others)
             }
         },
-        confirmButton = { TextButton(onClick = { onAction(SpaceConflictAction.Merge(conflict)) }) { Text("Merge") } },
-        dismissButton = { TextButton(onClick = { onAction(SpaceConflictAction.KeepBoth(conflict)) }) { Text("Keep both") } },
+        confirmButton = {
+            if (canMerge) TextButton(onClick = { onAction(SpaceConflictAction.Merge(conflict)) }) { Text("Merge") }
+            else TextButton(onClick = { onAction(SpaceConflictAction.KeepBoth(conflict)) }) { Text("OK") }
+        },
+        dismissButton = {
+            if (canMerge) TextButton(onClick = { onAction(SpaceConflictAction.KeepBoth(conflict)) }) { Text("Keep both") }
+        },
     )
 }
 

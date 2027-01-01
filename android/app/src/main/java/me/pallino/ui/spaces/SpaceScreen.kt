@@ -575,6 +575,7 @@ fun SpaceScreen(state: SpaceUiState, viewModel: SpaceViewModel, onBack: () -> Un
                         when {
                             !canDelete -> "You need at least one space"
                             state.isEmpty -> "It's empty: its projects go with it"
+                            state.destinations.isEmpty() -> "What's in it goes to the trash with it"
                             else -> "Move what's in it to another space, or delete it all"
                         },
                         color = Ink.Muted, fontSize = 13.sp,
@@ -689,9 +690,10 @@ fun SpaceScreen(state: SpaceUiState, viewModel: SpaceViewModel, onBack: () -> Un
     }
     if (confirmDelete) {
         val empty = state.isEmpty
-        val others = state.spaces.filter { it.id != index }
-        // where its tasks, notes and projects go; null deletes them with the space
-        var moveTo by remember(index) { mutableStateOf<SpaceId?>(others.firstOrNull()?.id) }
+        val others = state.destinations
+        var chosen by remember(index) { mutableStateOf<SpaceId?>(null) }
+        // where its tasks, notes and projects go; null, with no other space of the user's, deletes them with the space
+        val moveTo = others.firstOrNull { it.id == chosen } ?: others.firstOrNull()
         fun delete(target: SpaceId?) {
             confirmDelete = false
             deleted = true
@@ -701,23 +703,26 @@ fun SpaceScreen(state: SpaceUiState, viewModel: SpaceViewModel, onBack: () -> Un
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete ${space.name}?") },
             text = {
-                if (empty) {
-                    Text(
-                        if (projects.isEmpty()) "The space is removed."
-                        else "The space and its projects are removed: " + projects.joinToString { qualifiedProjectName(space.name, it.project.name) } + ".",
-                    )
-                } else {
-                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("It has $tasks open " + (if (tasks == 1) "task" else "tasks") + ", $notes " + (if (notes == 1) "note" else "notes") + " and ${projects.size} " + (if (projects.size == 1) "project" else "projects") + ". Move them to:")
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (state.sharing?.isShared == true) Text("This deletes the space for everyone you share it with.", color = Ink.Danger)
+                    if (empty) {
+                        Text(
+                            if (projects.isEmpty()) "The space is removed."
+                            else "The space and its projects are removed: " + projects.joinToString { qualifiedProjectName(space.name, it.project.name) } + ".",
+                        )
+                    } else {
+                        Text(
+                            "It has $tasks open " + (if (tasks == 1) "task" else "tasks") + ", $notes " + (if (notes == 1) "note" else "notes") + " and ${projects.size} " + (if (projects.size == 1) "project" else "projects") +
+                                if (moveTo != null) ". Move them to:" else ". You have no other space of your own to move them to: they go to the trash with it.",
+                        )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             others.forEach { s ->
-                                val i = s.id
-                                val on = moveTo == i
+                                val on = moveTo?.id == s.id
                                 Row(
                                     Modifier
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(if (on) s.main else s.container)
-                                        .clickable(role = Role.RadioButton) { moveTo = i }
+                                        .clickable(role = Role.RadioButton) { chosen = s.id }
                                         .padding(horizontal = 14.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -727,18 +732,22 @@ fun SpaceScreen(state: SpaceUiState, viewModel: SpaceViewModel, onBack: () -> Un
                                 }
                             }
                         }
-                        others.firstOrNull { it.id == moveTo }?.let { target -> ProjectMoveLines(state.movesTo(target.id), space.name, target.name) }
-                        Text(
-                            "Delete everything instead",
-                            color = Ink.Danger, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { delete(null) }.padding(vertical = 8.dp),
-                        )
+                        if (moveTo != null) {
+                            ProjectMoveLines(state.movesTo(moveTo.id), space.name, moveTo.name)
+                            val seenBy = state.sharings[moveTo.id]?.others.orEmpty().map { it.name }
+                            if (seenBy.isNotEmpty()) SharedWarning(moveTo.name, seenBy)
+                            Text(
+                                "Delete everything instead",
+                                color = Ink.Danger, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { delete(null) }.padding(vertical = 8.dp),
+                            )
+                        }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { delete(if (empty) null else moveTo) }) {
-                    Text(if (empty) "Delete" else "Move and delete", color = Ink.Danger)
+                TextButton(onClick = { delete(if (empty) null else moveTo?.id) }) {
+                    Text(if (empty) "Delete" else if (moveTo == null) "Delete everything" else "Move and delete", color = Ink.Danger)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },

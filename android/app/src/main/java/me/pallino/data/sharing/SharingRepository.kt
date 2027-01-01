@@ -1,7 +1,13 @@
 package me.pallino.data.sharing
 
 import me.pallino.data.SpaceId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * Spaces shared between accounts of the same Pallino Cloud server. What a space is shared with is what the account
@@ -33,3 +39,13 @@ interface SharingRepository {
     /** Takes [member] out of [space], for its owner; what they wrote stays in the space. */
     suspend fun remove(space: SpaceId, member: String): SharingResult<Unit>
 }
+
+/** How each of [spaces] is shared, for those the account knows. */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun SharingRepository.observeSharing(spaces: Flow<List<SpaceId>>): Flow<Map<SpaceId, SpaceSharing>> =
+    spaces.distinctUntilChanged().flatMapLatest { ids ->
+        if (ids.isEmpty()) flowOf(emptyMap())
+        else combine(ids.map { id -> observeSharing(id).map { id to it } }) { all ->
+            all.mapNotNull { (id, sharing) -> sharing?.let { id to it } }.toMap()
+        }
+    }.distinctUntilChanged()
