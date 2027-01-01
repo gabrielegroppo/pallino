@@ -5,6 +5,16 @@ Pallino Web esce con il server, sotto la sua versione (`cloud-vX.Y.Z`): le righe
 
 ## [Unreleased]
 
+### Changed
+
+- **Solo chi possiede due spazi può unirli**: da uno spazio che un altro condivide con te si esce, non si elimina, e niente di tuo
+  ci viene versato dentro. Con due spazi dallo stesso nome, se uno non è tuo Pallino dice che restano due. *Move and delete*
+  propone solo gli spazi tuoi.
+- **In uno spazio che un altro condivide con te puoi spostare altrove solo le note e le task che hai creato tu**; il proprietario può
+  spostarle tutte. Dove non puoi, Pallino lo dice. Quando sposti una tua nota o una tua task, ciò che altri ci hanno collegato
+  resta dov'è.
+- Prima di spostare tutto in uno spazio che condividi, *Move and delete* dice chi lo vedrebbe.
+
 ## [0.31.0] - 2026-12-31
 
 ### Added

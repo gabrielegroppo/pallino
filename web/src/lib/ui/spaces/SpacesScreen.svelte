@@ -14,6 +14,7 @@
 	import SpaceIcon from './SpaceIcon.svelte';
 	import { shell } from '$lib/ui/context';
 	import DeleteSpaceDialog from './DeleteSpaceDialog.svelte';
+	import { othersIn } from './sharedSpaces';
 	import PersonDialog from './PersonDialog.svelte';
 	import SpaceCard from './SpaceCard.svelte';
 	import { SpacesViewModel, openKey } from './SpacesViewModel.svelte';
@@ -149,6 +150,7 @@
 	async function deleteSpace(space: Space, moveTo: SpaceId | null) {
 		const entry = await vm.delete(space.id, moveTo);
 		if (entry != null) toast(`Deleted “${space.name}”`, () => void vm.putBack(entry));
+		else toast(`“${space.name}” wasn’t deleted`);
 	}
 </script>
 
@@ -234,8 +236,9 @@
 	{@const space = deleting}
 	<DeleteSpaceDialog
 		{space}
-		spaces={s.spaces}
+		destinations={s.spaces.filter((x) => x.id !== space.id && sharedOf(x.id)?.role !== 'member')}
 		shared={(sharedOf(space.id)?.members.length ?? 0) > 1}
+		seenBy={(to) => othersIn(sharedOf(to))}
 		plan={(to) => vm.movePlan(space.id, to)}
 		onclose={() => (deleting = null)}
 		ondelete={(moveTo) => {

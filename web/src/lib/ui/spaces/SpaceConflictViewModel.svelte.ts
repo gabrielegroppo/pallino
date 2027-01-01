@@ -2,6 +2,7 @@ import type { SpaceConflict, SpaceConflictRepository } from '$lib/data/spaces/Sp
 import type { SpaceRepository } from '$lib/data/spaces/SpaceRepository';
 import { combine, type Flow } from '$lib/data/Flow';
 import type { SharedSpace } from '$lib/data/sync/local/SqliteSyncStore';
+import { othersIn } from './sharedSpaces';
 
 export interface SpaceConflictUiState {
 	conflict: SpaceConflict;
@@ -9,6 +10,8 @@ export interface SpaceConflictUiState {
 	moves: { project: string; joins: string | null }[];
 	/** Who else is in the one kept: they would see what moves there. */
 	others: string[];
+	/** False when one of the two is another account's: there is nothing to decide, only to know that they are two. */
+	canMerge: boolean;
 }
 
 /** Asks, one at a time, what to do with the spaces the sync found with one name (SpaceConflictViewModel.kt). */
@@ -28,11 +31,12 @@ export class SpaceConflictViewModel {
 	) {
 		let asked = 0;
 		// who is in a space may be known, or change, after the question has come up
-		this.stop = combine(conflicts.observe(), sharing, ([next], all) => ({ next, shared: all.find((s) => s.spaceId === next?.kept) })).subscribe(async ({ next, shared }) => {
+		this.stop = combine(conflicts.observe(), sharing, ([next], all) => ({ next, all })).subscribe(async ({ next, all }) => {
 			const mine = ++asked;
-			const moves = next ? await spaces.movePlan(next.renamed, next.kept) : [];
-			const others = shared ? shared.members.filter((m) => m.id !== shared.membershipId).map((m) => m.name) : [];
-			if (mine === asked) this.next = next ? { conflict: next, moves, others } : null;
+			const canMerge = !all.some((s) => (s.spaceId === next?.kept || s.spaceId === next?.renamed) && s.role === 'member');
+			const moves = next && canMerge ? await spaces.movePlan(next.renamed, next.kept) : [];
+			const others = next && canMerge ? othersIn(all.find((s) => s.spaceId === next.kept)) : [];
+			if (mine === asked) this.next = next ? { conflict: next, moves, others, canMerge } : null;
 		});
 	}
 

@@ -1,5 +1,7 @@
 package me.pallino.data.local
 
+import me.pallino.data.NoteId
+import me.pallino.data.TaskId
 import me.pallino.data.Note
 import me.pallino.data.Persistence
 import me.pallino.data.Place
@@ -37,6 +39,11 @@ class RoomPersistence(
     private fun saved(what: String) = dao.meta("saved_$what") == "1"
 
     private fun markSaved(what: String) = dao.upsertMeta(MetaEntity("saved_$what", "1"))
+
+    override fun isHeld(note: NoteId): Boolean = dao.noteHeld(note.value)
+
+    override fun heldTasks(tasks: Collection<TaskId>): Set<TaskId> =
+        tasks.map { it.value }.chunked(500).flatMap { dao.tasksHeld(it) }.mapTo(HashSet(), ::TaskId)
 
     /** What a save writes: the keys of [before] that [rows] no longer have, and the [rows] that differ from [before]. */
     private inline fun <K, R> diff(before: Map<K, R>, rows: List<R>, key: (R) -> K): Pair<Set<K>, List<R>> {

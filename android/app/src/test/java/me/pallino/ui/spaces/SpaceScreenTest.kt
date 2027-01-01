@@ -7,6 +7,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import me.pallino.data.*
+import me.pallino.data.sharing.FakeSharingRepository
+import me.pallino.data.sharing.SpaceMember
+import me.pallino.data.sharing.SpaceRole
+import me.pallino.data.sharing.SpaceSharing
 import me.pallino.data.spaces.SpaceNameConflict
 import me.pallino.logic.spaces.ProjectMove
 import me.pallino.ui.common.Messages
@@ -28,9 +32,9 @@ class SpaceScreenTest {
     private val spaces = FakeSpaceRepository(listOf(Space("Editor base", 0, "Old prompt", id = id), Space("Personal", 1, id = SpaceId("p"))))
     private var showing by mutableStateOf(true)
 
-    private fun open(projects: List<Project> = emptyList(), tasks: List<Task> = emptyList()) {
+    private fun open(projects: List<Project> = emptyList(), tasks: List<Task> = emptyList(), sharing: FakeSharingRepository? = null) {
         val scope = CoroutineScope(Dispatchers.Main.immediate)
-        val model = SpaceViewModel(id, FakeTaskRepository(tasks), FakeNoteRepository(), spaces, FakeProjectRepository(projects), FakeTrashRepository(), Messages(scope), scope)
+        val model = SpaceViewModel(id, FakeTaskRepository(tasks), FakeNoteRepository(), spaces, FakeProjectRepository(projects), FakeTrashRepository(), Messages(scope), scope, sharing)
         rule.setContent {
             val state by model.uiState.collectAsState()
             if (showing && !state.isLoading) SpaceScreen(state, model, onBack = {})
@@ -134,6 +138,45 @@ class SpaceScreenTest {
         rule.onNodeWithText("“Uni” is shared: Anna and Luca would see everything you move there.").assertExists()
         others = others + "Marta"
         rule.onNodeWithText("“Uni” is shared: 3 other people would see everything you move there.").assertExists()
+    }
+
+    @Test fun theDialogOnlySaysThatTheyAreTwoWhenOneIsSomeoneElses() {
+        val conflict = SpaceNameConflict(SpaceId("a"), "Uni", SpaceId("b"), "Uni 2")
+        val chosen = mutableListOf<SpaceConflictAction>()
+        rule.setContent { SpaceConflictDialog(conflict, emptyList(), canMerge = false) { chosen += it } }
+        rule.onNodeWithText("They stay two: you can merge only spaces that are yours.", substring = true).assertExists()
+        rule.onNodeWithText("Merge").assertDoesNotExist()
+        rule.onNodeWithText("Keep both").assertDoesNotExist()
+        rule.onNodeWithText("OK").performClick()
+        assertEquals(listOf<SpaceConflictAction>(SpaceConflictAction.KeepBoth(conflict)), chosen)
+    }
+
+    private val ada = SpaceMember("m1", "Ada", SpaceRole.Owner)
+    private val anna = SpaceMember("m2", "Anna", SpaceRole.Member)
+    private val mine = SpaceSharing(SpaceRole.Owner, "m1", "ada", listOf(ada, anna))
+    private val theirs = SpaceSharing(SpaceRole.Member, "m2", "ada", listOf(ada, anna))
+
+    @Test fun deletingASpaceOffersOnlyTheUsersOwnAndSaysWhoWouldSee() {
+        spaces.spaces.value = spaces.spaces.value + Space("Casa", 2, id = SpaceId("c"))
+        val sharing = FakeSharingRepository().apply { spaces.value = mapOf(id to mine, SpaceId("p") to mine, SpaceId("c") to theirs) }
+        open(tasks = listOf(Task(TaskId("1"), id, "Keep me here")), sharing = sharing)
+        rule.onNodeWithText("Delete space").performScrollTo().performClick()
+        rule.onNodeWithText("This deletes the space for everyone you share it with.").assertExists()
+        rule.onNodeWithText("“Personal” is shared: Anna would see everything you move there.").assertExists()
+        rule.onNodeWithText("Casa").assertDoesNotExist()
+        rule.onNodeWithText("Move and delete").assertExists()
+    }
+
+    @Test fun withNoOtherSpaceOfTheUsersWhatIsInItCanOnlyBeDeleted() {
+        val sharing = FakeSharingRepository().apply { spaces.value = mapOf(SpaceId("p") to theirs) }
+        open(tasks = listOf(Task(TaskId("1"), id, "Keep me here")), sharing = sharing)
+        rule.onNodeWithText("Delete space").performScrollTo().performClick()
+        rule.onNodeWithText("You have no other space of your own to move them to", substring = true).assertExists()
+        rule.onNodeWithText("for everyone you share it with", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Move and delete").assertDoesNotExist()
+        rule.onNodeWithText("Delete everything").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(SpaceId("p")), spaces.spaces.value.map { it.id })
     }
 
     @Test fun deletingASpaceSaysWhatHappensToItsProjectsForTheChosenSpace() {

@@ -1,6 +1,7 @@
 package me.pallino.data.spaces.local
 
 import me.pallino.data.spaces.withDistinctPalettes
+import me.pallino.data.local.DataDao
 import me.pallino.data.local.RoomStore
 import me.pallino.data.RemovedPerson
 import me.pallino.data.Space
@@ -9,6 +10,9 @@ import me.pallino.data.spaces.AddSpaceResult
 import me.pallino.data.spaces.MAX_SPACES
 import me.pallino.data.spaces.SpaceRepository
 import kotlinx.coroutines.flow.Flow
+
+/** Whether [id] is a space another account shares with this one: a member of it can't delete it, nor pour another into it. */
+internal fun DataDao.isAnothers(id: SpaceId): Boolean = spaceSync(id.value)?.let { it.role == "member" && it.deletedAt == null } == true
 
 /** [SpaceRepository] on the spaces the [RoomStore] keeps. */
 class RoomSpaceRepository(private val data: RoomStore) : SpaceRepository {
@@ -22,8 +26,8 @@ class RoomSpaceRepository(private val data: RoomStore) : SpaceRepository {
     override suspend fun move(from: Int, to: Int) = data.edit { moveSpace(from, to) }
     // a space another account shares here is left, not deleted: its projects would go for everyone in it
     override suspend fun delete(id: SpaceId, moveTo: SpaceId?) = data.editWithSync { editor, dao ->
-        val shared = dao.spaceSync(id.value)?.let { it.role == "member" && it.deletedAt == null } == true
-        if (!shared && editor.deleteSpace(id, moveTo)) editor.trash.first().id else null
+        val own = !dao.isAnothers(id) && (moveTo == null || !dao.isAnothers(moveTo))
+        if (own && editor.deleteSpace(id, moveTo)) editor.trash.first().id else null
     }
     override suspend fun addPerson(space: SpaceId, name: String, role: String) = data.edit { addPerson(space, name, role) }
     override suspend fun editPerson(space: SpaceId, old: String, name: String, role: String) =

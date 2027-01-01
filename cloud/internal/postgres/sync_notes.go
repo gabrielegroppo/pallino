@@ -80,7 +80,8 @@ func (st *syncState) touch(ctx context.Context, tx *sql.Tx, space string, revisi
 //     images its text declares and its space does not hold) is set by sync.go, when the outcome is read again
 //     after the images of the notes that moved were copied.
 //
-// A note moved out of a space the same request deletes leaves it even when its header lost, as it is now.
+// A note moved out of a space the same request deletes leaves it even when its header lost, as it is now. One the caller
+// can't take out of its space (mayLeave) stays there: its header is lost, as one that came late, and its text is decided as ever.
 //
 // Links are not checked here: a project that is not in the note's space is cleared by settleLinks at the end of
 // the request, and the outcome is read again after it.
@@ -131,7 +132,11 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 			out.Deleted = look.gone
 			return out, nil
 		}
-		return createNote(ctx, tx, st, n, at, out)
+		maker, err := makerOf(ctx, tx, st.user, look.gone)
+		if err != nil {
+			return out, err
+		}
+		return createNote(ctx, tx, st, n, at, maker, out)
 	}
 
 	// 5. The header.
@@ -144,6 +149,16 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 	if headerHeld && !sameHeader {
 		headerWins, out.Code = false, cloud.OutcomeConflict
 	}
+	moves := n.SpaceID != cur.SpaceID
+	if moves {
+		may, err := mayLeave(ctx, tx, st.user, cloud.KindNote, n.ID)
+		if err != nil {
+			return out, err
+		}
+		if !may {
+			headerWins, moves = false, false
+		}
+	}
 	switch {
 	case sameHeader:
 	case headerWins:
@@ -152,7 +167,7 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 			n.ID, n.SpaceID, n.ProjectID, string(n.Data), at, st.user); err != nil {
 			return out, err
 		}
-	case n.SpaceID != cur.SpaceID && st.deletingSpaces[cur.SpaceID]:
+	case moves && st.deletingSpaces[cur.SpaceID]:
 		// The edit lost, or was held; the move isn't: it goes as it is now.
 		headerChanged, space = true, n.SpaceID
 		if _, err = tx.ExecContext(ctx, `UPDATE notes SET space_id=$2 WHERE id=$1`, n.ID, n.SpaceID); err != nil {
@@ -227,17 +242,18 @@ func writeNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState
 	return out, nil
 }
 
-// createNote makes a note the server does not hold alive: one it never saw, or one coming back from its tombstone.
-func createNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState, at time.Time, out cloud.SyncOutcome) (cloud.SyncOutcome, error) {
+// createNote makes a note the server does not hold alive, of maker (makerOf): one it never saw, or one coming back from its
+// tombstone.
+func createNote(ctx context.Context, tx *sql.Tx, st *syncState, n cloud.NoteState, at time.Time, maker sql.NullString, out cloud.SyncOutcome) (cloud.SyncOutcome, error) {
 	rev, err := st.w.next(ctx, tx)
 	if err != nil {
 		return out, err
 	}
 	_, textAt := cloud.Decide(0, n.Text.UpdatedAt, cloud.Stored{}, st.now)
 	hash := cloud.TextHash(n.Text.Title, n.Text.Body)
-	if _, err = tx.ExecContext(ctx, `INSERT INTO notes(id,space_id,project_id,updated_at,revision,updated_by,data,title,body,text_updated_at,text_revision,text_hash,text_by,text_accepted_at,blobs)
-VALUES($1,$2,nullif($3,'')::uuid,$4,$5,$6,$7::jsonb,$8,$9,$10,$5,$11,$6,$12,$13::jsonb)`,
-		n.ID, n.SpaceID, n.ProjectID, at, rev, st.user, string(n.Data), n.Text.Title, n.Text.Body, textAt, hash[:], st.now, blobsJSON(n.Text.Blobs)); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO notes(id,space_id,project_id,updated_at,revision,updated_by,data,title,body,text_updated_at,text_revision,text_hash,text_by,text_accepted_at,blobs,created_by)
+VALUES($1,$2,nullif($3,'')::uuid,$4,$5,$6,$7::jsonb,$8,$9,$10,$5,$11,$6,$12,$13::jsonb,$14)`,
+		n.ID, n.SpaceID, n.ProjectID, at, rev, st.user, string(n.Data), n.Text.Title, n.Text.Body, textAt, hash[:], st.now, blobsJSON(n.Text.Blobs), maker); err != nil {
 		return out, err
 	}
 	if _, err = tx.ExecContext(ctx, `DELETE FROM content_tombstones WHERE kind='note' AND id=$1 AND space_id=$2`, n.ID, n.SpaceID); err != nil {
@@ -305,11 +321,7 @@ func deleteNote(ctx context.Context, tx *sql.Tx, st *syncState, d cloud.Deletion
 	if err != nil {
 		return out, err
 	}
-	if _, err = tx.ExecContext(ctx, `DELETE FROM notes WHERE id=$1`, d.ID); err != nil {
-		return out, err
-	}
-	if _, err = tx.ExecContext(ctx, `INSERT INTO content_tombstones(kind,id,space_id,deleted_at,revision) VALUES('note',$1,$2,$3,$4)
-ON CONFLICT (kind,id,space_id) WHERE space_id IS NOT NULL DO UPDATE SET deleted_at=EXCLUDED.deleted_at,revision=EXCLUDED.revision`, d.ID, cur.SpaceID, at, rev); err != nil {
+	if err = bury(ctx, tx, cloud.KindNote, d.ID, at, rev); err != nil {
 		return out, err
 	}
 	if err = st.touch(ctx, tx, cur.SpaceID, rev); err != nil {
@@ -348,18 +360,19 @@ type noteLook struct {
 	hidden bool
 }
 
-// The columns of a note and its text, with updated_by and text.updated_by as memberships of the note's space.
-const noteColumns = `n.id::text,n.space_id::text,coalesce(n.project_id::text,''),n.updated_at,n.revision,coalesce(um.id::text,''),n.data::text,n.text_revision,
+// The columns of a note and its text, with updated_by, created_by and text.updated_by as memberships of the note's space.
+const noteColumns = `n.id::text,n.space_id::text,coalesce(n.project_id::text,''),n.updated_at,n.revision,coalesce(um.id::text,''),coalesce(cm.id::text,''),n.data::text,n.text_revision,
 n.title,n.body,n.text_updated_at,coalesce(tm.id::text,''),n.blobs::text,n.text_hash,n.text_accepted_at,coalesce(n.text_by::text,'')`
 
 const noteJoins = `notes n LEFT JOIN space_memberships um ON um.space_id=n.space_id AND um.user_id=n.updated_by
+LEFT JOIN space_memberships cm ON cm.space_id=n.space_id AND cm.user_id=n.created_by
 LEFT JOIN space_memberships tm ON tm.space_id=n.space_id AND tm.user_id=n.text_by`
 
 func scanNote(row scanner, extra ...any) (*storedNote, error) {
 	n := &storedNote{}
 	n.Text = &cloud.StoredText{}
 	var data, blobs string
-	err := row.Scan(append([]any{&n.ID, &n.SpaceID, &n.ProjectID, &n.UpdatedAt, &n.Revision, &n.UpdatedBy, &data, &n.TextRevision,
+	err := row.Scan(append([]any{&n.ID, &n.SpaceID, &n.ProjectID, &n.UpdatedAt, &n.Revision, &n.UpdatedBy, &n.CreatedBy, &data, &n.TextRevision,
 		&n.Text.Title, &n.Text.Body, &n.Text.UpdatedAt, &n.Text.UpdatedBy, &blobs, &n.hash, &n.acceptedAt, &n.textBy}, extra...)...)
 	if err != nil {
 		return nil, err

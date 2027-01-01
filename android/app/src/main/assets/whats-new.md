@@ -10,7 +10,9 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 - Move a task to another space and its subtasks go with it.
 
 ### Spaces
-- Before merging two spaces, Pallino tells you if others would see what moves.
+- Only spaces of your own can be merged: one that someone shares with you stays theirs.
+- Before moving everything to a shared space, Pallino tells you who would see it.
+- In a space someone shares with you, you can move only what you made; the owner can move anything.
 
 ## [0.36.0] - 2026-12-31
 

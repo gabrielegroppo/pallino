@@ -366,7 +366,8 @@ legge ancora la durata dalle note.
   - due space dell'account con lo stesso nome e ID diversi (`twinNames`): tiene il nome quello con l'ID più basso,
     gli altri prendono un numero e lo inviano. La scelta dipende solo dalla risposta del server, così due telefoni
     decidono uguale e non si rinominano a vicenda. `SpaceNameConflict`, in `meta`, resta da decidere finché l'utente
-    non sceglie (`SpaceConflictDialog`): tenerli entrambi, o unirli con `deleteSpace(moveTo)`;
+    non sceglie (`SpaceConflictDialog`): tenerli entrambi, o unirli con `deleteSpace(moveTo)`. Unire, e spostare tutto in
+    un altro space, vale solo fra space propri (`isAnothers`, in `RoomSpaceRepository`): non da, né in, quello di un altro;
   - poi c'è il sync;
   - infine `RoomSpaceSyncStore.apply` applica la risposta (`mergePlan`) in una transazione: prima le regole
     dell'app (`DataEditor.takeSpace`, `deleteSpace` verso il cestino), poi le righe `space_sync` con gli istanti del
@@ -752,6 +753,20 @@ pagine sia negli esiti, mantenendo quella locale quando il server non ne conosce
 Verifica con `ProjectSyncTest`, `ContentSyncRepositoryTest` e `CloudServerSyncTest` contro Pallino Cloud 0.16.0
 su PostgreSQL 16. Su Pixel 10, API 37, il menu aperto ha ricevuto il cambio di icona. L'icona scelta sul telefono
 è arrivata al server, come la sua rimozione offline dopo il riavvio dell'app e il ritorno della rete.
+
+## Chi può portare via una nota o una task (1° gennaio 2027)
+
+- La regola è del server (`cloud/docs/API.md`, «ID e space»); che cosa fa il sync è in `docs/SYNC.md`. Qui si evita di offrire ciò
+  che l'account annullerebbe.
+- Room 20: `by_another` in `note_sync` e `task_sync`, `AutoMigration` 19→20, falso finché l'account non risponde.
+- `data/sync`: `createdBy` in `RemoteNote` e `RemoteTask`, `ServerCapabilities.creators`, `SpaceWho.byAnother`, `local/Makers`.
+  `ContentSyncStore.creatorsUnknown` e `takeCreators` per la domanda fatta una volta.
+- `DataEditor` chiede a `Persistence.isHeld` e `heldTasks` in `moveNote`, `updateTask` e `setParent`. `NoteRepository` e
+  `TaskRepository` hanno `observeCanMove`, e le due pagine al posto degli altri space dicono perché.
+
+Verifica: `CreatorsSyncTest` con il server finto, `CloudServerSyncTest` contro il server di questo stesso commit su PostgreSQL 16,
+`PallinoDatabaseMigrationTest`, `NoteViewModelTest` e `HabitsScreenTest`. Non provato sull'emulatore: nessun emulatore in questa
+sessione.
 
 ## Due modifiche della stessa task (30 dicembre 2026)
 

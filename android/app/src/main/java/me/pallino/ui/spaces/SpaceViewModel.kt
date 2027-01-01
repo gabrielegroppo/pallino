@@ -37,11 +37,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import me.pallino.data.sharing.Invitation
 import me.pallino.data.sharing.SharingRepository
 import me.pallino.data.sharing.SharingResult
 import me.pallino.data.sharing.SpaceMember
 import me.pallino.data.sharing.SpaceSharing
+import me.pallino.data.sharing.observeSharing
 import me.pallino.ui.sharing.problem
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -80,11 +82,17 @@ data class SpaceUiState(
     val top: List<Ranked> = emptyList(),
     /** Signed in to a server that shares spaces: the space can have members. */
     val sharingAvailable: Boolean = false,
-    /** How the account shares it, as the last sync said; null while it is only on this phone. */
-    val sharing: SpaceSharing? = null,
+    /** How the account shares each space, as the last sync said; those only on this phone aren't here. */
+    val sharings: Map<SpaceId, SpaceSharing> = emptyMap(),
 ) {
+    /** How the account shares it; null while it is only on this phone. */
+    val sharing: SpaceSharing? get() = space?.let { sharings[it.id] }
+
     /** Another account's space, shared with this one: its name, colour and prompt are the owner's, and it is left, not deleted. */
     val isMember: Boolean get() = sharing?.isOwner == false
+
+    /** Where what is in it can go when it is deleted: the user's other spaces. Another account's is for its owner to fill. */
+    val destinations: List<Space> get() = spaces.filter { it.id != space?.id && sharings[it.id]?.isOwner != false }
 
     /** What becomes of this space's projects if what is in it goes to [to]. */
     fun movesTo(to: SpaceId): List<ProjectMove> = projectMoves(allProjects, space?.id ?: NEW_SPACE, to)
@@ -142,13 +150,13 @@ class SpaceViewModel(
 
     private val lists = combine(tasks.observeTasks(), notes.observeNotes(), spaces.observeSpaces(), projects.observeProjects(), ::Lists)
 
-    private data class Shared(val available: Boolean, val sharing: SpaceSharing?)
+    private data class Shared(val available: Boolean, val sharings: Map<SpaceId, SpaceSharing>)
 
-    private val shared = if (sharing == null || isNew) flowOf(Shared(false, null))
-        else combine(sharing.observeAvailable(), sharing.observeSharing(spaceId), ::Shared)
+    private val shared = if (sharing == null || isNew) flowOf(Shared(false, emptyMap()))
+        else combine(sharing.observeAvailable(), sharing.observeSharing(spaces.observeSpaces().map { list -> list.map { it.id } }), ::Shared)
 
     val uiState: StateFlow<SpaceUiState> = combine(lists, draft, shared) { l, d, sh ->
-        state(l, d).copy(sharingAvailable = sh.available, sharing = sh.sharing)
+        state(l, d).copy(sharingAvailable = sh.available, sharings = sh.sharings)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpaceUiState())
 
     private fun state(l: Lists, d: Space?): SpaceUiState {
@@ -264,7 +272,7 @@ class SpaceViewModel(
         val s = uiState.value
         val space = s.space ?: return false
         return appScope.async {
-            val entry = spaces.delete(spaceId, moveTo) ?: return@async false
+            val entry = spaces.delete(spaceId, moveTo) ?: return@async false.also { messages.show("${space.name} couldn't be deleted") }
             val target = s.spaces.firstOrNull { it.id == moveTo }
             deleted(if (target == null || s.isEmpty) "${space.name} deleted" else "${space.name} deleted, everything moved to ${target.name}", entry)
             true

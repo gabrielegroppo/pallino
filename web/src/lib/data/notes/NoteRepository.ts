@@ -31,9 +31,11 @@ export interface NoteRepository {
 	 * note first. Returns the note as saved, null when there is none.
 	 */
 	update(note: Note, before?: Note): Promise<Note | null>;
+	/** Whether note [id] can go to another space: in one somebody else shares, only what you made can. */
+	observeCanMove(id: NoteId): Flow<boolean>;
 	/**
 	 * Moves a note to [space], out of its project, and the tasks linked to it with it (TaskRepository.moveWithNote).
-	 * Returns those as they were, null when there is nothing to move.
+	 * Returns those changed as they were, null when there is nothing to move or it can't leave its space.
 	 */
 	moveToSpace(id: NoteId, space: SpaceId): Promise<Task[] | null>;
 	/** A note archived comes back among the others. */

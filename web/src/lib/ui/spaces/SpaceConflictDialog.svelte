@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Dialog from '$lib/ui/components/Dialog.svelte';
+	import SharedWarning from './SharedWarning.svelte';
 	import type { SpaceConflictUiState } from './SpaceConflictViewModel.svelte';
 
 	/**
@@ -13,7 +14,6 @@
 		onclose
 	}: { asked: SpaceConflictUiState | null; busy: boolean; onanswer: (merge: boolean) => void; onclose: () => void } = $props();
 	const c = $derived(asked?.conflict);
-	const names = (all: string[]) => (all.length > 2 ? `${all.length} other people` : all.join(' and '));
 </script>
 
 <Dialog open={c != null} label={c ? `Two spaces called “${c.keptName}”` : ''} {onclose} width={480} calm>
@@ -21,8 +21,12 @@
 		<div class="box">
 			<h2>Two spaces called “{c.keptName}”</h2>
 			<p>
-				They were made apart, so they are different spaces, and the second is now called “{c.renamedName}”. Keep both, or merge them: what is in
-				“{c.renamedName}” moves to “{c.keptName}”.
+				They were made apart, so they are different spaces, and the second is now called “{c.renamedName}”.
+				{#if asked?.canMerge}
+					Keep both, or merge them: what is in “{c.renamedName}” moves to “{c.keptName}”.
+				{:else}
+					They stay two: you can merge only spaces that are yours.
+				{/if}
 			</p>
 			{#if asked && asked.moves.length > 0}
 				<p id="space-moves">If you merge:</p>
@@ -32,13 +36,14 @@
 					{/each}
 				</ul>
 			{/if}
-			{#if asked && asked.others.length > 0}
-				<!-- what was only yours would be theirs too -->
-				<p class="warning">“{c.keptName}” is shared: {names(asked.others)} would see everything you move there.</p>
-			{/if}
+			<SharedWarning space={c.keptName} others={asked?.others ?? []} />
 			<div class="choices">
-				<button class="other" disabled={busy} onclick={() => onanswer(false)}>Keep both</button>
-				<button disabled={busy} onclick={() => onanswer(true)}>Merge</button>
+				{#if asked?.canMerge}
+					<button class="other" disabled={busy} onclick={() => onanswer(false)}>Keep both</button>
+					<button disabled={busy} onclick={() => onanswer(true)}>Merge</button>
+				{:else}
+					<button disabled={busy} onclick={() => onanswer(false)}>OK</button>
+				{/if}
 			</div>
 		</div>
 	{/if}
@@ -64,10 +69,6 @@
 	}
 	#space-moves {
 		margin-top: 12px;
-	}
-	.warning {
-		margin-top: 12px;
-		color: var(--danger);
 	}
 	ul {
 		margin: 4px 0 0;

@@ -5,6 +5,12 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
+ * In meta: "1" once the account says who made its notes and tasks, and [NoteSyncEntity.byAnother] is known for what came
+ * before it did. Without it, what an answer doesn't say is no answer.
+ */
+internal const val SYNC_CREATORS = "sync_creators"
+
+/**
  * What this phone knows of a note on its Pallino Cloud account (version 13). The id on the account is the note's own:
  * there is no remote id. A note has two parts there, decided apart: its header (space, project, kind, pin, archive,
  * tags) and its text (title and body).
@@ -20,6 +26,9 @@ import androidx.room.PrimaryKey
  * [baseLinks] (version 19): where the account had it at [baseRevision], its space and project by their ids there with a
  * space between (nothing for no project). With [raw] it is the header a change here was made from, which joins it to one
  * made elsewhere; null (a row from before) when [raw] can't be trusted to be that.
+ *
+ * [byAnother] (version 20): the account says somebody else made it, or that nobody knows who did: in a space that is
+ * somebody else's it can't leave. False while the account hasn't said (and for what was made here): the account decides.
  */
 @Entity(tableName = "note_sync")
 data class NoteSyncEntity(
@@ -35,6 +44,7 @@ data class NoteSyncEntity(
     val error: String? = null,
     @ColumnInfo(name = "text_base") val textBase: String? = null,
     @ColumnInfo(name = "base_links") val baseLinks: String? = null,
+    @ColumnInfo(name = "by_another", defaultValue = "0") val byAnother: Boolean = false,
 ) {
     /** The account has had it: deleting it here has to be told. */
     val onAccount: Boolean get() = baseRevision > 0

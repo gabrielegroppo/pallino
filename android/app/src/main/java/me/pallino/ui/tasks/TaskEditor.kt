@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import me.pallino.ui.pool.SpaceMark
 import me.pallino.ui.pool.TopButton
 import me.pallino.ui.pool.clockLabel
+import me.pallino.ui.sharing.CANT_MOVE
 import me.pallino.ui.projects.ProjectIcons
 import me.pallino.ui.theme.*
 import androidx.activity.compose.BackHandler
@@ -98,6 +99,8 @@ fun TaskEditor(
     onCancel: () -> Unit,
     spaces: List<Space>,
     now: LocalDateTime? = null,
+    /** Whether the task can go to another space; if not, its own is the only one shown, with why. */
+    canMove: Boolean = true,
 ) {
     var title by remember { mutableStateOf(task.title) }
     var desc by remember { mutableStateOf(task.desc) }
@@ -193,8 +196,8 @@ fun TaskEditor(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
 
-            Field("Space") {
-                spaces.forEach { s ->
+            Field("Space", note = if (canMove) null else CANT_MOVE) {
+                (if (canMove) spaces else listOf(c)).forEach { s ->
                     Choice(s.name, space == s.id, mark = s) {
                         if (space != s.id) projectId = null
                         space = s.id
@@ -433,10 +436,11 @@ private val DEADLINE_TIMES = listOf("12:00 PM", "6:00 PM", "11:59 PM")
 /** "5:30 PM" → 17 to 30. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Field(label: String, content: @Composable () -> Unit) {
+private fun Field(label: String, note: String? = null, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, color = Ink.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        if (note != null) Text(note, color = Ink.Muted, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 

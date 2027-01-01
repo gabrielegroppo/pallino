@@ -19,9 +19,9 @@ export interface SpaceRepository {
 	setLook(id: SpaceId, palette: number): Promise<boolean>;
 	move(from: number, to: number): Promise<void>;
 	/**
-	 * Removes a space into the trash; the last space can't go. With [moveTo] its tasks, notes and projects go to that
-	 * space instead (a project whose name the other has joins it), as the phone's Move and delete; without, they go
-	 * to the trash with it.
+	 * Removes a space into the trash; the last space can't go, nor one someone else shares. With [moveTo] its tasks, notes
+	 * and projects go to that space instead, one of this account's too (a project whose name the other has joins it), as the
+	 * phone's Move and delete; without, they go to the trash with it.
 	 */
 	delete(id: SpaceId, moveTo?: SpaceId | null): Promise<number | null>;
 	/** What Move and delete does to the projects of [from], into [to]: each joins the one with its name, or moves. */

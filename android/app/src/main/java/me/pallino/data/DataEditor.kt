@@ -1117,25 +1117,31 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
 
     /**
      * Moves a note to [space], out of its project, with the tasks linked to it that were in its space and their subtasks:
-     * Pallino Cloud keeps a link only within a space. A subtask of a task that stays is a task of its own there. Returns
-     * the tasks moved, as they were; null when there is nothing to move.
+     * Pallino Cloud keeps a link only within a space. A subtask of a task that stays is a task of its own there. What can't
+     * leave its space ([Persistence.isHeld]) stays: the note, and then nothing moves, or a task, without its link to what
+     * went. Returns the tasks changed, as they were; null when there is nothing to move.
      */
     fun moveNote(id: NoteId, space: SpaceId): List<Task>? {
         val n = note(id) ?: return null
-        if (n.space == space || spaceOf(space) == null) return null
+        if (n.space == space || spaceOf(space) == null || persistence?.isHeld(id) == true) return null
         val places = outOfProjects(NotePlaces(n.projectId, n.tags, n.body), projects.filter { it.space == n.space })
         updateNote(n.copy(space = space, projectId = null, tags = places.tags))
         val beside = tasks.filter { it.space == n.space }
         val linked = beside.filter { it.noteId == id }.map { it.id }.toSet()
         val moved = beside.filter { it.id in linked || it.parentId in linked }
         if (moved.isEmpty()) return moved
-        val going = moved.map { it.id }.toSet()
+        val held = held(moved)
+        val going = moved.mapNotNull { t -> t.id.takeIf { it !in held } }.toSet()
         tasks.forEachIndexed { i, t ->
             if (t.id in going) tasks[i] = fit(knowWho(t.copy(space = space, projectId = null, parentId = t.parentId?.takeIf { it in going })))
+            else if (t.id in held) tasks[i] = t.copy(noteId = t.noteId?.takeIf { it != id }, parentId = t.parentId?.takeIf { it !in going })
         }
         saveTasks()
         return moved
     }
+
+    /** The tasks of [tasks] that can't leave their space ([Persistence.heldTasks]). */
+    private fun held(tasks: List<Task>): Set<TaskId> = if (tasks.isEmpty()) emptySet() else persistence?.heldTasks(tasks.map { it.id }).orEmpty()
 
     /** Saves a change to a note; a title taken from its text, left as it was, is taken from the new text ([titleFollowingText]). */
     fun updateNote(note: Note) {
@@ -1222,14 +1228,17 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
     }
 
     /**
-     * Saves a change to a task. Moved to another space, it leaves its parent there and all its subtasks go with it; moved to
-     * another project, those that were in its own do ([projectOfSubtask]). Moved to a later day or time, a task started by
-     * hand is to do again, unless the same change starts it.
+     * Saves a change to a task. Moved to another space, it leaves its parent there and its subtasks go with it; moved to
+     * another project, those that were in its own do ([projectOfSubtask]). One that can't leave its space
+     * ([Persistence.heldTasks]) stays where it is, with the rest of the change; such a subtask stays too, on its own. Moved
+     * to a later day or time, a task started by hand is to do again, unless the same change starts it.
      */
-    fun updateTask(task: Task) {
-        val i = tasks.indexOfFirst { it.id == task.id }
+    fun updateTask(change: Task) {
+        val i = tasks.indexOfFirst { it.id == change.id }
         if (i >= 0) {
             val before = tasks[i]
+            val task = if (change.space == before.space || held(listOf(before)).isEmpty()) change
+            else change.copy(space = before.space, projectId = before.projectId, noteId = before.noteId, parentId = before.parentId, who = before.who)
             val dated = if (task.day != before.day && task.recurrence == before.recurrence)
                 task.copy(recurrence = task.recurrence?.copy(anchorDay = null)) else task
             val edited = if (dated.started && before.started && movedLater(before, dated)) dated.copy(started = false) else dated
@@ -1240,8 +1249,13 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
             // renamed: its blocks in the notes say it too
             if (now.title != before.title) retitleTaskBlocks(now.id, now.title)
             if (moved || now.projectId != before.projectId) {
+                val staying = if (moved) held(children(now.id)) else emptySet()
                 tasks.forEachIndexed { j, c ->
                     if (c.parentId != now.id || c.id == now.id || !moved && c.space != now.space) return@forEachIndexed
+                    if (c.id in staying) {
+                        tasks[j] = c.copy(parentId = null)
+                        return@forEachIndexed
+                    }
                     val projectId = projectOfSubtask(c.projectId, before.projectId, now.projectId) { project(it)?.space == now.space }
                     tasks[j] = if (moved) inSpace(c, now.space, projectId) else c.copy(projectId = projectId)
                 }
@@ -1489,7 +1503,8 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
     /**
      * Puts task [childId] under [parentId], or makes it top-level again with null. Subtasks are made by
      * association: a task is written as usual, then attached. It takes the parent's space, its tags on top of its own, and
-     * its project (its own stays when the parent has none). Returns false when that would break the two levels.
+     * its project (its own stays when the parent has none). Returns false when that would break the two levels, or take it
+     * out of a space it can't leave ([Persistence.heldTasks]).
      */
     fun setParent(childId: TaskId, parentId: TaskId?): Boolean {
         val i = tasks.indexOfFirst { it.id == childId }
@@ -1502,6 +1517,7 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
         }
         val parent = task(parentId) ?: return false
         if (parentId == childId || parent.parentId != null || children(childId).isNotEmpty()) return false
+        if (child.space != parent.space && held(listOf(child)).isNotEmpty()) return false
         val under = child.copy(parentId = parentId, projectId = parent.projectId ?: child.projectId, tags = capTags(parent.tags + child.tags))
         tasks[i] = if (child.space == parent.space) under else inSpace(under, parent.space, under.projectId)
         saveTasks()

@@ -18,6 +18,9 @@ export interface SpaceConflictRepository {
 	observe(): Flow<SpaceConflict[]>;
 	/** They stay two spaces, as they are now. */
 	keepBoth(c: SpaceConflict): Promise<void>;
-	/** What is in the renamed space moves to the kept one, and the renamed one goes to the trash. False if it couldn't. */
+	/**
+	 * What is in the renamed space moves to the kept one, and the renamed one goes to the trash. Only for two spaces of this
+	 * account: one that another shares with it is theirs. False if it couldn't.
+	 */
 	merge(c: SpaceConflict): Promise<boolean>;
 }

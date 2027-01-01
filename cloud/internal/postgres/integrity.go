@@ -78,6 +78,38 @@ UPDATE tasks k SET space_id=$2,revision=$3 FROM moving WHERE k.id=moving.id RETU
 	return nil
 }
 
+// contentTable is where the records of a kind are.
+var contentTable = map[cloud.Kind]string{cloud.KindProject: "projects", cloud.KindNote: "notes", cloud.KindTask: "tasks"}
+
+// mayLeave says whether user may take the record id, alive in a space they are in, to another: the owner of the space any, a
+// member the notes and tasks they made themselves (cloud.ActMoveAny). One whose maker isn't known is the owner's to move.
+func mayLeave(ctx context.Context, tx *sql.Tx, user string, kind cloud.Kind, id string) (bool, error) {
+	var role string
+	var made bool
+	err := tx.QueryRowContext(ctx, `SELECT m.role,coalesce(r.created_by=$1,false) FROM `+contentTable[kind]+` r JOIN space_memberships m ON m.space_id=r.space_id AND m.user_id=$1 WHERE r.id=$2`,
+		user, id).Scan(&role, &made)
+	return (made && kind != cloud.KindProject) || cloud.Can(role, cloud.ActMoveAny), err
+}
+
+// makerOf is who a record being written for the first time is of: user, or who had made it when it comes back from its
+// deletion gone. Deleting and restoring what someone else made doesn't make it one's own.
+func makerOf(ctx context.Context, tx *sql.Tx, user string, gone *cloud.ContentDeletion) (sql.NullString, error) {
+	maker := sql.NullString{String: user, Valid: true}
+	if gone == nil {
+		return maker, nil
+	}
+	err := tx.QueryRowContext(ctx, `SELECT created_by::text FROM content_tombstones WHERE kind=$1 AND id=$2 AND revision=$3 LIMIT 1`, string(gone.Kind), gone.ID, gone.Revision).Scan(&maker)
+	return maker, err
+}
+
+// bury deletes the note or the task id: its tombstone stays in the space it was in, with who had made it.
+func bury(ctx context.Context, tx *sql.Tx, kind cloud.Kind, id string, at time.Time, revision int64) error {
+	_, err := tx.ExecContext(ctx, `WITH gone AS (DELETE FROM `+contentTable[kind]+` WHERE id=$2 RETURNING space_id,created_by)
+INSERT INTO content_tombstones(kind,id,space_id,deleted_at,revision,created_by) SELECT $1,$2,space_id,$3,$4,created_by FROM gone
+ON CONFLICT (kind,id,space_id) WHERE space_id IS NOT NULL DO UPDATE SET deleted_at=EXCLUDED.deleted_at,revision=EXCLUDED.revision,created_by=EXCLUDED.created_by`, string(kind), id, at, revision)
+	return err
+}
+
 // leaveTrace records that a record left a space without being deleted: a tombstone of (kind, id) in the space it
 // left, with the given revision and instant. Who is only in that space loses the record; who is also in the space
 // it went to never receives this tombstone (pull.go hides the tombstone of what the caller can see alive). The
@@ -92,13 +124,13 @@ ON CONFLICT (kind,id,space_id) WHERE space_id IS NOT NULL DO UPDATE SET deleted_
 }
 
 // endSpaceContent writes the tombstones of everything in a space that is about to be deleted, before the cascade
-// removes the rows: projects, notes and tasks, each in that space, at the space's deletion time
+// removes the rows: projects, notes and tasks, each in that space with who had made it, at the space's deletion time
 // (nil: the database's now) and with the deletion's revision. What the same request moved elsewhere is no longer
 // in the space and is not touched. deleteSpace (spaces.go) calls it.
 func endSpaceContent(ctx context.Context, tx *sql.Tx, spaceID string, at *time.Time, revision int64) error {
-	for _, table := range []struct{ kind, name string }{{"project", "projects"}, {"note", "notes"}, {"task", "tasks"}} {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO content_tombstones(kind,id,space_id,deleted_at,revision) SELECT $4,id,space_id,coalesce($2::timestamptz,now()),$3 FROM `+table.name+` WHERE space_id=$1
-ON CONFLICT (kind,id,space_id) WHERE space_id IS NOT NULL DO UPDATE SET deleted_at=EXCLUDED.deleted_at,revision=EXCLUDED.revision`, spaceID, at, revision, table.kind); err != nil {
+	for _, kind := range []cloud.Kind{cloud.KindProject, cloud.KindNote, cloud.KindTask} {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO content_tombstones(kind,id,space_id,deleted_at,revision,created_by) SELECT $4,id,space_id,coalesce($2::timestamptz,now()),$3,created_by FROM `+contentTable[kind]+` WHERE space_id=$1
+ON CONFLICT (kind,id,space_id) WHERE space_id IS NOT NULL DO UPDATE SET deleted_at=EXCLUDED.deleted_at,revision=EXCLUDED.revision,created_by=EXCLUDED.created_by`, spaceID, at, revision, string(kind)); err != nil {
 			return err
 		}
 	}

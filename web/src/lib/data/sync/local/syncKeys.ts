@@ -21,6 +21,11 @@ export const PROJECT_ICONS = 'sync_project_icons';
 /** In `meta`: "1" while the account's server lets each member give a space a look of their own (sync.space_looks). */
 export const SPACE_LOOKS = 'sync_space_looks';
 /**
+ * In `meta`: "1" once who made what is here is known, from a server that says it (sync.creators): from then on every
+ * answer has it.
+ */
+export const CREATORS = 'sync_creators';
+/**
  * In `meta`: the looks this account chose for the spaces others share with it, by space: {"<id>": {"palette", "at",
  * "pending"}}; pending until the account has it. The space's row has the palette that is seen, as for any space.
  */
@@ -35,7 +40,7 @@ export const SPACE_CONFLICTS = 'space_conflicts';
 export const TASK_CONFLICTS = 'task_conflicts';
 
 /** Every key of `meta` that is the sync's. */
-export const SYNC_META = [ACCOUNT, CURSOR, INITIALIZED, EPOCH, KINDS, PICTURES, PROJECT_ICONS, SPACE_LOOKS, LOOKS, SPACE_CONFLICTS, TASK_CONFLICTS];
+export const SYNC_META = [ACCOUNT, CURSOR, INITIALIZED, EPOCH, KINDS, PICTURES, PROJECT_ICONS, SPACE_LOOKS, CREATORS, LOOKS, SPACE_CONFLICTS, TASK_CONFLICTS];
 
 /** The bookkeeping tables of the sync. */
 export const SYNC_TABLES = ['space_sync', 'project_sync', 'note_sync', 'task_sync', 'blob_sync'];

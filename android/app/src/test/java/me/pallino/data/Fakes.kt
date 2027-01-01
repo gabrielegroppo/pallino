@@ -108,6 +108,9 @@ class FakeTaskRepository(tasks: List<Task> = emptyList()) : TaskRepository {
     override suspend fun setStarted(id: TaskId, started: Boolean) = change(id) { if (it.done) it else it.copy(started = started) }
     override suspend fun moveToTomorrow(id: TaskId) = change(id) { it.copy(day = LocalDate.now().plusDays(1), started = false) }
     override suspend fun remindAgain(id: TaskId, at: java.time.LocalDateTime) = change(id) { it.copy(reminders = it.reminders + Reminder.At(at)) }
+    /** The tasks that can't leave their space. */
+    val held = MutableStateFlow<Set<TaskId>>(emptySet())
+    override fun observeCanMove(id: TaskId) = held.map { id !in it }
     override suspend fun setParent(child: TaskId, parent: TaskId?): Boolean { change(child) { it.copy(parentId = parent) }; return true }
     override suspend fun attachToNote(task: TaskId, note: NoteId?) = change(task) { it.copy(noteId = note) }
     override suspend fun delete(id: TaskId): Long? { tasks.value = tasks.value.filterNot { it.id == id }; return 1L }
@@ -131,9 +134,12 @@ class FakeNoteRepository(notes: List<Note> = emptyList()) : NoteRepository {
         change(note.id) { now -> me.pallino.logic.notes.titleFollowingText(now, if (from == null) note else me.pallino.logic.notes.joinedNote(from, note, now)) }
         return getNote(note.id)
     }
+    /** The notes that can't leave their space. */
+    val held = MutableStateFlow<Set<NoteId>>(emptySet())
+    override fun observeCanMove(id: NoteId) = held.map { id !in it }
     /** Its tasks are another fake's: they stay. */
     override suspend fun moveToSpace(id: NoteId, space: SpaceId): List<Task>? {
-        if (getNote(id)?.takeIf { it.space != space } == null) return null
+        if (id in held.value || getNote(id)?.takeIf { it.space != space } == null) return null
         change(id) { it.copy(space = space, projectId = null) }
         return emptyList()
     }

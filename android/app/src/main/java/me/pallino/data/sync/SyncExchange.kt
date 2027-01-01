@@ -49,7 +49,7 @@ internal data class NoteRemoval(val id: String, val deletedAt: String, val baseR
 /** A note as the account has it; [text] only when it is newer than what was asked from, or in an outcome that needs it. */
 internal data class RemoteNote(
     val id: String, val spaceId: String, val projectId: String?, val updatedAt: String, val revision: Long,
-    val data: kotlinx.serialization.json.JsonObject, val textRevision: Long, val text: RemoteNoteText?,
+    val data: kotlinx.serialization.json.JsonObject, val textRevision: Long, val text: RemoteNoteText?, val createdBy: String? = null,
 )
 
 internal data class RemoteNoteText(val title: String, val body: String, val updatedAt: String, val blobs: List<NoteBlob> = emptyList())
@@ -75,11 +75,11 @@ internal data class TaskWrite(
 /** A task deleted here that the account has. [ifUnchanged]: see [TaskWrite]. */
 internal data class TaskRemoval(val id: String, val deletedAt: String, val baseRevision: Long, val ifUnchanged: Boolean = false)
 
-/** A task as the account has it. [updatedBy]: the membership, in its space, of who last changed it; null when not known. */
+/** A task as the account has it. [updatedBy]: the membership, in its space, of who last changed it; null when not known. [createdBy]: who made it. */
 internal data class RemoteTask(
     val id: String, val spaceId: String, val projectId: String?, val noteId: String?, val parentId: String?,
     val updatedAt: String, val revision: Long, val data: kotlinx.serialization.json.JsonObject,
-    val updatedBy: String? = null,
+    val updatedBy: String? = null, val createdBy: String? = null,
 )
 
 /** A task the account has as deleted; [spaceId] the space it was in (null for deletions from before protocol 2). */

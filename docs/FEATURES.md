@@ -790,9 +790,13 @@ Gli **space** sono sincronizzati con l'account: nome, colore e prompt.
   sull'account, e l'app chiede se tenerli entrambi o unirli (il contenuto passa all'altro, che resta, e il secondo va
   nel cestino). Prima di confermare elenca ogni progetto come `Space.Progetto`: *Uni 2.Tesi joins Uni.Tesi* se l'altro
   ne ha già uno con quel nome, *Uni 2.Esami moves to Uni.Esami* altrimenti. Se quello che resta è condiviso, dice anche chi
-  vedrebbe ciò che si sposta (*“Uni” is shared: Anna would see everything you move there*). Lo stesso elenco compare eliminando uno
-  space con *Move and delete*, e il cestino dice di quale space era un progetto. Fa eccezione uno space senza niente dentro, come il *Personal* di un telefono nuovo: non c'è niente da
-  mescolare, quindi prende quello dell'account con il suo nome, colore e prompt, senza chiedere.
+  vedrebbe ciò che si sposta (*“Uni” is shared: Anna would see everything you move there*). Lo stesso elenco, con lo stesso
+  avviso, compare eliminando uno space con *Move and delete*, e il cestino dice di quale space era un progetto.
+- **Si uniscono solo space propri.** Se uno dei due è di un altro account non si può unire, né versarci il proprio eliminandolo
+  con *Move and delete*: la finestra dice solo che restano due. Da uno space altrui si esce; il proprietario che elimina il suo lo
+  toglie a tutti, e la conferma lo dice.
+- Uno space senza niente dentro, invece, si unisce senza chiedere, come il *Personal* di un telefono nuovo: non c'è niente da
+  mescolare, quindi prende quello dell'account con il suo nome, colore e prompt.
 - Poi, per ogni space, vince l'ultima modifica, fatta qui o su un altro dispositivo.
 - Uno space eliminato altrove va nel **cestino** del telefono con il suo contenuto, a meno che qui non sia stato
   modificato dopo; ripristinato, torna anche sull'account.
@@ -805,7 +809,9 @@ Gli **space** sono sincronizzati con l'account: nome, colore e prompt.
   someone* mostra un QR code e un link, validi per una persona e sette giorni. Il QR, inquadrato con la fotocamera,
   apre Pallino direttamente su *Join* (`pallino://invite#…`), sul server del proprio account; il link si manda in un
   messaggio, e chi lo riceve entra da Profilo → *Join a shared space* (o aprendo il link). Tutti vedono e cambiano i progetti; nome, colore e prompt sono
-  dell'owner, che può togliere chi vuole; un membro può uscire. Chi esce o viene tolto perde lo space dal telefono;
+  dell'owner, che può togliere chi vuole; un membro può uscire. L'owner può anche spostare in un altro space qualunque nota o
+  task; un membro solo quelle che ha creato lui. Per le altre la scelta dello space lo dice, e ciò che è di altri resta dov'è
+  anche quando si sposta la nota o la task a cui era collegato. Chi esce o viene tolto perde lo space dal telefono;
   task e note che aveva solo lì vanno nel suo cestino.
 - Anche le **note** (template compresi) vanno sull'account e tornano, negli space propri e in quelli
   condivisi. Fissarne una non rimanda il suo testo; il testo parte qualche secondo dopo che si smette di scrivere. Se

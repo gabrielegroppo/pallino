@@ -74,6 +74,8 @@ export interface RemoteNote {
 	textRevision: number;
 	/** Only when newer than what was asked from, or in an outcome that needs it. */
 	text: RemoteNoteText | null;
+	/** The membership, in its space, of who made it; null when not known. */
+	createdBy?: string | null;
 }
 
 /** Something the account has as deleted; [spaceId] the space it was in (null for deletions from before protocol 2). */
@@ -105,6 +107,8 @@ export type RemoteTask = Omit<TaskWrite, 'baseRevision' | 'ifUnchanged'> & {
 	revision: number;
 	/** The membership, in its space, of who last changed it; null when not known. */
 	updatedBy?: string | null;
+	/** As the note's. */
+	createdBy?: string | null;
 };
 
 /** [icon] null leaves the choice here alone (a server or a project from before icons); "" takes it off. */

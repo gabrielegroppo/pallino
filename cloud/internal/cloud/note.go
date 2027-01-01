@@ -58,6 +58,9 @@ type Note struct {
 	// UpdatedBy is the membership, in the note's space, of who last changed the header; empty when they are no
 	// longer a member.
 	UpdatedBy string
+	// CreatedBy is the membership, in the note's space, of who made it; empty when they are no longer a member, or when
+	// it isn't known (migration 019).
+	CreatedBy string
 	Data      []byte
 	// TextRevision is the revision of the last change of the text: what a client sends back as its text's base.
 	TextRevision int64

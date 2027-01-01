@@ -27,6 +27,15 @@ Tests, docs, refactors and CI get no line.
 - `deploy/db` backs up the images of notes too, every day, encrypted, to the same places as the database, and
   `restore-images.sh` checks and puts them back. **On a host that has it already**: copy the new files and run `setup.sh` and
   `databasus.py setup` (`docs/RUNBOOK.md`, «Aggiungere il backup delle immagini»). Nothing changes until then.
+- Notes and tasks say who made them: `created_by` in `POST /v1/sync`, a membership of their space like `updated_by`.
+  `sync.creators` in `/v1/capabilities` announces it. It is `null` for what was already in a space with more than one member.
+
+### Changed
+
+- A member takes out of somebody else's space only the notes and tasks they made; its owner takes out any. A move that isn't
+  allowed is settled as a change that lost: the record comes back as it is. A project, which takes along everything in it, is
+  moved to another space only by the owner. Everything else a member could do stays. Earlier clients get their copy back.
+- Migration `019`: who made each note, task and deletion. It adds three columns; the previous version still runs on it.
 
 ### Security
 

@@ -40,8 +40,11 @@ type syncCapabilitiesDTO struct {
 	SpaceLooks bool `json:"space_looks"`
 	// IfUnchanged is true: a write of a note or a task may ask not to be decided by time (if_unchanged), and is told
 	// "conflict" when somebody else wrote since. An earlier server refuses the field.
-	IfUnchanged bool      `json:"if_unchanged"`
-	Limits      limitsDTO `json:"limits"`
+	IfUnchanged bool `json:"if_unchanged"`
+	// Creators is true: a note and a task say who made them (created_by), and only their maker or the owner of their
+	// space takes them to another (migration 019). An earlier server has no such field, and lets any member move them.
+	Creators bool      `json:"creators"`
+	Limits   limitsDTO `json:"limits"`
 }
 
 // limitsDTO is cloud.Limits as it travels. Sizes are bytes, lengths are Unicode code points.

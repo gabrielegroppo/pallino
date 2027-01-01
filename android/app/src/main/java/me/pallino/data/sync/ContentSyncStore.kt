@@ -31,6 +31,15 @@ internal interface ContentSyncStore {
     suspend fun startKinds(kinds: Set<String>, projectIcons: Boolean)
 
     /**
+     * Whether who made the notes and tasks already here has still to be asked, now that the server says it ([said]): they
+     * came before it did, and don't come again on their own. Never so when none of them is in somebody else's space.
+     */
+    suspend fun creatorsUnknown(said: Boolean): Boolean
+
+    /** Takes from [pages], everything [account] has, who made what is here, and nothing else: the cursor stays. */
+    suspend fun takeCreators(account: String, pages: List<SyncDelta>)
+
+    /**
      * The note changes to send, each with its ids on the account; notes never sent get their bookkeeping, and an id the
      * account can't take a UUID, first. A text changed after [quietSince] waits (someone may be writing it); a note whose
      * space isn't on the account yet waits too.

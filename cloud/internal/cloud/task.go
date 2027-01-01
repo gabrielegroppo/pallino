@@ -33,6 +33,8 @@ type Task struct {
 	// UpdatedBy is the membership, in the task's space, of who last changed it; empty when they are no longer a
 	// member.
 	UpdatedBy string
+	// CreatedBy is the membership, in the task's space, of who made it: see Note.
+	CreatedBy string
 	Data      []byte
 }
 

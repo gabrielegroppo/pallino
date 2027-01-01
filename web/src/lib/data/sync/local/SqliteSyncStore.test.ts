@@ -384,6 +384,48 @@ describe('a project’s icon', () => {
 	});
 });
 
+describe('who made what, in a space someone else shares', () => {
+	const guest = () => delta().spaces.spaces.map((s) => ({ ...s, owned: false, sharing: { ...s.sharing!, members: [{ id: ANNA, name: 'Anna', role: 'owner' }, { id: ME, name: 'Ada', role: 'member' }] } }));
+	const spaces = () => ({ ...delta().spaces, spaces: guest() });
+	const unknown = (said = true) => store.transaction(() => store.creatorsUnknown(said)).value;
+	const another = () => Object.fromEntries(rows<{ id: string; by: number }>(db, 'SELECT note_id AS id, by_another AS by FROM note_sync UNION ALL SELECT task_id, by_another FROM task_sync').map((r) => [r.id, r.by]));
+	/** The notes and tasks of two people, as an answer brings them. */
+	const both = (more: Partial<SyncDelta> = {}) =>
+		delta({ spaces: spaces(), notes: [remoteNote({ createdBy: ANNA })], tasks: [remoteTask({ createdBy: ME.toUpperCase() }), remoteTask({ id: T2, createdBy: null })], ...more });
+
+	it('comes with each from an account that says it; not known, it counts as somebody else’s', () => {
+		// what was here before is asked, once
+		apply(both());
+		expect(another()).toEqual({ [N1]: 0, [T1]: 0, [T2]: 0 });
+		expect(unknown()).toBe(true);
+		store.transaction(() => store.takeCreators('http://cloud|another', [both()]));
+		expect(unknown()).toBe(true);
+		store.transaction(() => store.takeCreators(ACCOUNT, [both()]));
+		expect(another()).toEqual({ [N1]: 1, [T1]: 0, [T2]: 1 });
+		expect(unknown()).toBe(false);
+		// from now on every answer has it
+		apply(both({ notes: [remoteNote({ revision: 7, createdBy: ME })], tasks: [remoteTask({ revision: 7, createdBy: ANNA })] }));
+		expect(another()).toEqual({ [N1]: 0, [T1]: 1, [T2]: 1 });
+	});
+
+	it('an account that doesn’t say holds nothing, and is asked when it does', () => {
+		expect(unknown(false)).toBe(false);
+		apply(both());
+		expect(another()).toEqual({ [N1]: 0, [T1]: 0, [T2]: 0 });
+		store.transaction(() => store.takeCreators(ACCOUNT, [both()]));
+		expect(unknown(false)).toBe(false);
+		expect(unknown()).toBe(true);
+	});
+
+	it('with only spaces of its own there is nothing to ask; out of the account it is forgotten', () => {
+		apply(delta({ notes: [remoteNote({ createdBy: ANNA })] }));
+		expect(unknown()).toBe(false);
+		expect(rows(db, "SELECT value FROM meta WHERE key = 'sync_creators'")).toEqual([{ value: '1' }]);
+		store.transaction(() => store.forget());
+		expect(rows(db, "SELECT value FROM meta WHERE key = 'sync_creators'")).toEqual([]);
+	});
+});
+
 describe('the look of a space someone else shares', () => {
 	const KINDS = ['project', 'note', 'task'];
 	/** Casa as another account shares it with this one. */

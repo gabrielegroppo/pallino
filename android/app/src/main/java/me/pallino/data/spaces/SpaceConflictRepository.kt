@@ -13,6 +13,9 @@ interface SpaceConflictRepository {
     /** They stay two spaces, as they are now. */
     suspend fun keepBoth(conflict: SpaceNameConflict)
 
-    /** What is in the renamed space moves to the kept one, and the renamed one goes to the trash. False if it couldn't. */
+    /**
+     * What is in the renamed space moves to the kept one, and the renamed one goes to the trash. Only for two spaces of this
+     * account: one that another shares with it is theirs. False if it couldn't.
+     */
     suspend fun merge(conflict: SpaceNameConflict): Boolean
 }

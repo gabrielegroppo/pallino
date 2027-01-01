@@ -7,6 +7,7 @@
 	import Icon from '$lib/ui/components/Icon.svelte';
 	import { phone } from '$lib/ui/phone.svelte';
 	import SmallMenu, { type SmallChoice } from '$lib/ui/pool/SmallMenu.svelte';
+	import { CANT_MOVE } from '$lib/ui/spaces/sharedSpaces';
 	import SpaceIcon from '$lib/ui/spaces/SpaceIcon.svelte';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
 
@@ -17,6 +18,7 @@
 	let {
 		space,
 		spaces,
+		canMove,
 		projects,
 		project,
 		locked,
@@ -32,6 +34,8 @@
 		space: Space | null;
 		/** Every one, to move it to another. */
 		spaces: Space[];
+		/** Whether it can go to another: somebody else's note, in a space they share, stays there. */
+		canMove: boolean;
 		/** Those of its space. */
 		projects: Project[];
 		project: Project | null;
@@ -53,7 +57,7 @@
 	const name = $derived(project ? `#${projectSlug(project.name)}` : null);
 
 	const spaceChoices = $derived(
-		spaces.map(
+		(canMove ? spaces : spaces.filter((s) => s.id === space?.id)).map(
 			(to): SmallChoice => ({
 				label: to.name,
 				space: to,
@@ -151,7 +155,7 @@
 
 {#if picking}
 	{#key picking.what}
-		<SmallMenu anchor={picking.anchor} label={picking.what === 'space' ? 'Space' : 'Project'} keys={picking.keys} {choices} onclose={() => (picking = null)} />
+		<SmallMenu anchor={picking.anchor} label={picking.what === 'space' ? 'Space' : 'Project'} keys={picking.keys} {choices} note={!canMove && choices.some((c) => c.space) ? CANT_MOVE : undefined} onclose={() => (picking = null)} />
 	{/key}
 {/if}
 <ContextMenu menu={more} onclose={() => (more = null)} />

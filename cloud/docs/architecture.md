@@ -20,7 +20,8 @@ tabelle qui sotto la colonna «Stato» dice `fatto`, con ciò che una fase ha de
 - HTTP con `net/http`, SQL esplicito con `database/sql` e `pgx`, password Argon2id. Nessun ORM, framework HTTP,
   broker di messaggi o CRDT. Le dipendenze dirette restano `pgx/v5` e `golang.org/x/crypto`.
 - **Il contenuto appartiene allo space.** Progetti, note, task e immagini stanno in uno space; chi ha una membership
-  li vede e li modifica. L'autorizzazione è una sola domanda: l'account è membro di questo space?
+  li vede e li modifica. L'autorizzazione è una sola domanda: l'account è membro di questo space? Un'eccezione: da uno space
+  altrui esce solo ciò che si è creato (`created_by`, `mayLeave` in `integrity.go`), perché per gli altri è un'eliminazione.
 - **Offline-first.** Una scrittura locale riuscita non significa sincronizzata; una modifica altrui si vede dopo una
   sincronizzazione, non in tempo reale. SSE e FCM sono avvisi senza contenuti: il cursore resta il recupero
   autorevole, e il server funziona con entrambi spenti.
@@ -167,7 +168,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `sync_projects.go` | Scritture (nome e icona), eliminazioni, unione per nome e alias dei progetti | fatto |
 | `sync_notes.go` | Scritture ed eliminazioni delle note; intestazione e testo decisi a parte; `keepVersion` | fatto |
 | `sync_tasks.go` | Scritture ed eliminazioni delle task; `dataFault`: il `data` che `jsonb` non conserva | fatto |
-| `integrity.go` | I collegamenti: ciò che segue un progetto, ciò che resta quando un bersaglio sparisce, `settleLinks`, tracce di chi cambia space | fatto |
+| `integrity.go` | I collegamenti: ciò che segue un progetto, ciò che resta quando un bersaglio sparisce, `settleLinks`, tracce di chi cambia space; chi può portare fuori un record (`mayLeave`) e chi lo ha creato (`makerOf`, `bury`) | fatto |
 | `pull.go` | Che cosa vede un account e che cosa è nuovo per lui; il giro ordinato per tappa; l'istantanea degli space | fatto |
 | `notes.go` | Leggere e ripristinare le versioni | fatto |
 | `blobs.go` | Quale space ha quale immagine; quota; immagini inutilizzate e impronte rilasciate; `missingBlobs`, `copyBlobRefs` | fatto |
@@ -188,7 +189,7 @@ richiede di leggere righe sta in `postgres`, nella transazione dell'operazione; 
 | `internal/recovery/message.html` | Il messaggio in HTML, con l'icona presa da `PUBLIC_URL/icons/icon-192.png` (app web) | fatto |
 | `internal/mail/smtp.go` | `SMTP`: un messaggio di testo e HTML via SMTP, con STARTTLS o TLS dal primo byte; `off` solo senza password | fatto |
 | `internal/webapp/webapp.go` | `New`: la build di Pallino Web (`WEB_DIR`), file com'è e `index.html` per ogni altro percorso, cache e intestazioni, niente file nascosti; `Routes`: `/v1/` e `/health/` all'API, il resto all'app; `HSTS`: con un `PUBLIC_URL` https, `Strict-Transport-Security` su ogni risposta | fatto |
-| `migrations/*.sql` | Lo schema, una migrazione per file, incorporate nel binario | fatto fino a `018` |
+| `migrations/*.sql` | Lo schema, una migrazione per file, incorporate nel binario | fatto fino a `019` |
 
 ## 4. Due modi di chiamare lo store
 

@@ -376,6 +376,38 @@ class SpaceSyncTest {
         assertFalse(pending())
     }
 
+    @Test fun aSpaceIsNotMergedIntoSomeoneElses() = runBlocking {
+        val local = twoUnis(HIGHEST)
+        // another account's keeps its name, whatever the ids: what is here would go to it
+        server.spaces[HIGHEST] = server.spaces.getValue(HIGHEST).copy(owned = false)
+        sync.sync()
+        later()
+        sync.sync()
+        val conflict = conflicts.observeConflicts().first().single()
+        assertEquals(SpaceNameConflict(SpaceId(HIGHEST), "Uni", local, "Uni 2"), conflict)
+        assertFalse(conflicts.merge(conflict))
+        // nor by deleting it with what is in it moved there; into one's own, it goes
+        assertNull(spaces.delete(local, SpaceId(HIGHEST)))
+        assertEquals(setOf("Personal", "Uni", "Uni 2"), here().map { it.name }.toSet())
+        assertEquals(setOf(local), data.edit { tasks.map { it.space }.toSet() })
+        assertTrue(trash.observeTrash().first().isEmpty())
+        assertFalse(pending())
+        val own = here().single { it.name == "Personal" }.id
+        assertNotNull(spaces.delete(local, own))
+        assertEquals(setOf(own), data.edit { tasks.map { it.space }.toSet() })
+    }
+
+    @Test fun twoSpacesOfOthersAreNotMerged() = runBlocking {
+        server.spaces[LOWEST] = SpaceServer.Stored("Uni", 2, "", Instant.parse("2026-11-01T09:00:00Z"), owned = false)
+        server.spaces[HIGHEST] = SpaceServer.Stored("Uni", 3, "", Instant.parse("2026-11-01T09:00:00Z"), owned = false)
+        sync.sync()
+        data.edit { addTask(Task(TaskId.new(), SpaceId(HIGHEST), "Theirs")) }
+        assertFalse(conflicts.merge(conflicts.observeConflicts().first().single()))
+        assertEquals(setOf("Personal", "Uni", "Uni 2"), here().map { it.name }.toSet())
+        assertEquals(setOf(SpaceId(HIGHEST)), data.edit { tasks.map { it.space }.toSet() })
+        assertTrue(conflicts.observeConflicts().first().isEmpty())
+    }
+
     @Test fun aSpaceTheUserRenamedHasDecided() = runBlocking {
         twoUnis()
         sync.sync()

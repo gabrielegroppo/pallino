@@ -52,6 +52,14 @@ class ReminderAlarmsTest {
     /** The tasks are written beside the app's repositories, which hear of them a moment later (Room's invalidation tracker): waits until [count] are there. */
     private fun heard(count: Int) = waitFor { runBlocking { (context as PallinoApp).container.tasks.getTasks() }.size == count }
 
+    /**
+     * As if the reminders had been checked five minutes ago. Written over what is there, not after clearing it: the app, which
+     * watches the preferences the tests change, would put the present moment in its place.
+     */
+    private fun checkedFiveMinutesAgo() {
+        context.getSharedPreferences("reminders", Context.MODE_PRIVATE).edit().putLong("checkedUntil", now.minusMinutes(5).millis()).commit()
+    }
+
     @Before
     fun setUp() {
         (context as PallinoApp).container // starts watching the reminders
@@ -127,8 +135,7 @@ class ReminderAlarmsTest {
         runBlocking { ReminderAlarms.fireDue(context, now.atZone(ZoneId.systemDefault())) }
         assertTrue(notifications.isEmpty()) // off by default
         store.summaryAt = at.toLocalTime()
-        context.getSharedPreferences("reminders", Context.MODE_PRIVATE).edit().clear().commit()
-        runBlocking { ReminderAlarms.reschedule(context, now.minusMinutes(5).atZone(ZoneId.systemDefault())) }
+        checkedFiveMinutesAgo()
         runBlocking { ReminderAlarms.fireDue(context, now.atZone(ZoneId.systemDefault())) }
         if (at.toLocalDate() == now.toLocalDate()) {
             assertEquals("Today: 1 task", shadowOf(notifications.single()).contentTitle)
@@ -143,8 +150,7 @@ class ReminderAlarmsTest {
         heard(1)
         store.summaryAt = at.toLocalTime()
         store.eveningAt = at.toLocalTime()
-        context.getSharedPreferences("reminders", Context.MODE_PRIVATE).edit().clear().commit()
-        runBlocking { ReminderAlarms.reschedule(context, now.minusMinutes(5).atZone(ZoneId.systemDefault())) }
+        checkedFiveMinutesAgo()
         runBlocking { ReminderAlarms.fireDue(context, now.atZone(ZoneId.systemDefault())) }
         val titles = notifications.map { shadowOf(it).contentTitle.toString() }.toSet()
         assertEquals(setOf("Today: 1 task", "Still open today: 1 task"), titles)

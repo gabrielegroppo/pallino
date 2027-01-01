@@ -11,7 +11,8 @@ import (
 // subtasks and deletions.
 //
 // What an account sees. A record is visible to an account when the account is a member of the record's space;
-// nothing else gives access, and the creator of a record has no more right to it than any member.
+// nothing else gives access. Who made a note or a task doesn't see more of it than any member: it only lets them take it
+// to another space (mayLeave, integrity.go).
 //
 // What is new for an account. A record's revision AS THE CALLER SEES IT is the greater of the row's revision and
 // the revision of the caller's membership in the row's space:

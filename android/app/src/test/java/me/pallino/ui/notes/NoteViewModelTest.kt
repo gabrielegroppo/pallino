@@ -34,6 +34,7 @@ import org.junit.After
 import me.pallino.logic.autoTitle
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -341,5 +342,20 @@ class NoteViewModelTest {
         messages.act(messages.current.value!!.id)
         runCurrent()
         assertEquals(Triple(PERSONAL, party.id, "- a cake"), notes.notes.value.single().let { Triple(it.space, it.projectId, it.body) })
+    }
+
+    @Test fun aNoteSomebodyElseMadeInTheirSpaceStaysThere() = runTest {
+        val notes = FakeNoteRepository(listOf(dinner)).apply { held.value = setOf(dinner.id) }
+        val messages = Messages(backgroundScope)
+        val model = model(notes, compute = StandardTestDispatcher(testScheduler), messages = messages)
+        runCurrent()
+        assertFalse(model.uiState.value.canMove)
+        model.onAction(NoteAction.SpacePicked(UNIVERSITY))
+        runCurrent()
+        assertEquals(PERSONAL, notes.notes.value.single().space)
+        assertEquals(null, messages.current.value)
+        notes.held.value = emptySet()
+        runCurrent()
+        assertTrue(model.uiState.value.canMove)
     }
 }

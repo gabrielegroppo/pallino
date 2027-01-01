@@ -17,7 +17,7 @@ import androidx.room.PrimaryKey
  * spaces between (nothing for none); null while not known. The two join a change here to one made elsewhere. [who]: what the `who` of [raw] was taken as here (a person's name,
  * "me", or empty), so that a task nobody here reassigned sends its `who` back as it came, even after the member was
  * renamed or left. [error]: why the account refused it as it is (an `invalid` outcome's reason); it isn't sent again
- * until it changes.
+ * until it changes. [byAnother] (version 20): see [NoteSyncEntity].
  */
 @Entity(tableName = "task_sync")
 data class TaskSyncEntity(
@@ -30,6 +30,7 @@ data class TaskSyncEntity(
     val who: String? = null,
     val error: String? = null,
     @ColumnInfo(name = "base_links") val baseLinks: String? = null,
+    @ColumnInfo(name = "by_another", defaultValue = "0") val byAnother: Boolean = false,
 ) {
     /** The account has had it: deleting it here has to be told. */
     val onAccount: Boolean get() = baseRevision > 0

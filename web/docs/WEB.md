@@ -79,10 +79,15 @@ archiviata ha *Take out of the archive* nel suo menu. `type` e `archived` restan
 - **Foto profilo** (`ui/you/profilePhoto.svelte.ts`): il quadrato al centro, 256 px, in `localStorage` per averla dal primo
   fotogramma.
 - **Due spazi con lo stesso nome** (`SyncedSpaceConflicts`, `SpaceConflictDialog`): il sync li tiene separati e si chiede se
-  unirli. Unire è eliminare lo spazio rinominato spostandone il contenuto. Se lo spazio che resta è condiviso, la domanda dice
-  chi vedrebbe quello che si sposta.
+  unirli. Unire è eliminare lo spazio rinominato spostandone il contenuto, e vale solo fra spazi propri (`sharedWithYou`): se uno
+  è di un altro, la finestra dice che restano due. Se lo spazio che resta è condiviso, la domanda dice chi vedrebbe quello che si
+  sposta (`SharedWarning`), come quella di *Move and delete*.
 - **Una task che cambia spazio** porta le sue subtask: quelle che erano nel suo progetto prendono quello che ha nel nuovo
   spazio, le altre restano senza, perché un progetto è di uno spazio solo (`SubtaskProject.kt` nel core).
+
+- **Da uno spazio altrui esce solo ciò che hai creato** (`data/local/held.ts`, `by_another` dal sync, come sul telefono: la regola
+  è in `docs/SYNC.md`). Il menu di una nota e i dettagli di una task dicono perché non si può, e i repository lo impediscono
+  comunque; le task di altri collegate a una nota che si sposta restano, senza il collegamento.
 
 ### L'aspetto di uno spazio condiviso
 

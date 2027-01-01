@@ -124,6 +124,9 @@ internal object TaskSyncRows {
         val spaceRemote = dao.spaceSync().filter { it.deletedAt == null && it.remoteId != null }.associate { it.spaceId to it.remoteId!! }
         val projectRemote = projectIds.entries.associate { (remote, id) -> id to remote!! }
         val nobody = SpaceWho(null, emptyList())
+        val makers = Makers(dao)
+        // who made each is known from any answer that has it, whatever becomes of the rest
+        incoming.forEach { r -> rows[r.id]?.let { row -> makers.row(r, row).takeIf { it != row }?.let { written[r.id] = it } } }
         var blocked: Long? = null
         /** [data] as it was on the account, or went there, at [links]; its person as [seen] here. */
         fun versionOf(data: JsonObject, links: RecordLinks, seen: String) =
@@ -170,7 +173,7 @@ internal object TaskSyncRows {
             val noteHere = r.noteId != null && r.noteId in notesHere
             // what it points to comes in the next round, before it (cloud/docs/API.md, «Il giro di pull»)
             if (!outcome && r.revision > delta.until && ((parentId != null && !parentHere) || (r.noteId != null && !noteHere))) return
-            val now = (row ?: TaskSyncEntity(r.id, updatedAt = r.updatedAt)).copy(
+            val now = makers.row(r, row).copy(
                 baseRevision = maxOf(row?.baseRevision ?: 0, r.revision), raw = r.data.toString(), who = whoHere, error = null, baseLinks = links.ofTask(),
             )
             if (waiting?.deletedAt != null) {

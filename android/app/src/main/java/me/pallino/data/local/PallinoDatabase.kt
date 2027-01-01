@@ -33,8 +33,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     // notes in the spaces on the account (blob_sync); 16: the icon of a project (projects.icon); 17: the notes of the
     // types that went, lists and bookmarks, are notes (notes.type, the same column: NotesOfOldTypes); 18: the text a
     // note's was changed from, while it waits to go to the account (note_sync.text_base); 19: where the account had a note or a task
-    // at the revision known here (note_sync.base_links, task_sync.base_links: LinksOnTheAccount)
-    version = 19,
+    // at the revision known here (note_sync.base_links, task_sync.base_links: LinksOnTheAccount); 20: whether somebody
+    // else made a note or a task of the account (note_sync.by_another, task_sync.by_another)
+    version = 20,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
@@ -44,7 +45,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15),
         AutoMigration(from = 15, to = 16, spec = PallinoDatabase.SuggestProjectIcons::class),
         AutoMigration(from = 16, to = 17, spec = PallinoDatabase.NotesOfOldTypes::class), AutoMigration(from = 17, to = 18),
-        AutoMigration(from = 18, to = 19, spec = PallinoDatabase.LinksOnTheAccount::class),
+        AutoMigration(from = 18, to = 19, spec = PallinoDatabase.LinksOnTheAccount::class), AutoMigration(from = 19, to = 20),
     ],
 )
 abstract class PallinoDatabase : RoomDatabase() {

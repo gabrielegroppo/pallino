@@ -2,33 +2,39 @@
 	import type { SpaceId } from '$lib/data/ids';
 	import type { Space } from '$lib/data/spaces/Space';
 	import Dialog from '$lib/ui/components/Dialog.svelte';
+	import SharedWarning from './SharedWarning.svelte';
 	import SpaceIcon from './SpaceIcon.svelte';
 
 	/**
 	 * Deleting a space, as on the phone: its tasks, notes and projects move to another space (each project joining the
-	 * one with its name there, listed before it happens), or go to the trash with it.
+	 * one with its name there, listed before it happens), or go to the trash with it. Only a space of this account's can take
+	 * them: another's is for its owner to fill.
 	 */
 	let {
 		space,
-		spaces,
+		destinations,
 		shared = false,
+		seenBy,
 		plan,
 		ondelete,
 		onclose
 	}: {
 		space: Space;
-		spaces: Space[];
+		/** The other spaces of this account's. */
+		destinations: Space[];
 		/** Shared with others: it goes for them too. */
 		shared?: boolean;
+		/** Who else is in a space: they would see what moves there. */
+		seenBy: (to: SpaceId) => string[];
 		plan: (to: SpaceId) => Promise<{ project: string; joins: string | null }[]>;
 		ondelete: (moveTo: SpaceId | null) => void;
 		onclose: () => void;
 	} = $props();
 
-	const others = $derived(spaces.filter((s) => s.id !== space.id));
-	let action = $state<'move' | 'trash'>('move');
+	let wanted = $state<'move' | 'trash'>('move');
+	const action = $derived(destinations.length > 0 ? wanted : 'trash');
 	let moveTo = $state<SpaceId>();
-	const target = $derived(moveTo == null ? others[0] : others.find((s) => s.id === moveTo));
+	const target = $derived(moveTo == null ? destinations[0] : destinations.find((s) => s.id === moveTo));
 	let lines = $state.raw<{ project: string; joins: string | null }[] | null>(null);
 	let failed = $state(false);
 
@@ -53,14 +59,18 @@
 		{#if shared}<p class="warning">This deletes the space for everyone you share it with.</p>{/if}
 		<fieldset>
 			<legend>What should happen to its tasks, notes and projects?</legend>
-			<label>
-				<input type="radio" name="contents" value="move" bind:group={action} />
-				Move to another space
-			</label>
+			{#if destinations.length > 0}
+				<label>
+					<input type="radio" name="contents" value="move" checked={action === 'move'} onchange={() => (wanted = 'move')} />
+					Move to another space
+				</label>
+			{:else}
+				<p class="none">You have no other space of your own to move them to.</p>
+			{/if}
 			{#if action === 'move'}
 				<div class="destination">
 					<select aria-label="Move its tasks, notes and projects to" bind:value={moveTo}>
-						{#each others as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+						{#each destinations as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
 					</select>
 					{#if failed}
 						<p role="alert" class="warning">Couldn’t load the projects. Try again.</p>
@@ -71,10 +81,11 @@
 							{/each}
 						</ul>
 					{/if}
+					{#if target}<SharedWarning space={target.name} others={seenBy(target.id)} />{/if}
 				</div>
 			{/if}
 			<label class="trash">
-				<input type="radio" name="contents" value="trash" bind:group={action} />
+				<input type="radio" name="contents" value="trash" checked={action === 'trash'} onchange={() => (wanted = 'trash')} />
 				<span>Send to Trash<small>You can restore the space and its contents for 30 days.</small></span>
 			</label>
 		</fieldset>
@@ -107,6 +118,10 @@
 	.warning {
 		margin: 8px 0 0;
 		color: var(--danger);
+	}
+	.none {
+		margin: 0 0 12px;
+		font-size: 15px;
 	}
 	fieldset {
 		min-width: 0;

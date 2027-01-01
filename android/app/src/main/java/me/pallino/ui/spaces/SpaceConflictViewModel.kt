@@ -8,6 +8,7 @@ import me.pallino.AppContainer
 import me.pallino.data.SpaceId
 import me.pallino.data.projects.ProjectRepository
 import me.pallino.data.sharing.SharingRepository
+import me.pallino.data.sharing.SpaceSharing
 import me.pallino.data.spaces.SpaceConflictRepository
 import me.pallino.data.spaces.SpaceNameConflict
 import me.pallino.logic.spaces.ProjectMove
@@ -28,12 +29,14 @@ import kotlinx.coroutines.launch
 
 /**
  * The next two spaces with one name for the user to decide about, or null, and what a merge would do: to the projects, and
- * who else is in the one kept ([others], their names), who would see what moves there.
+ * who else is in the one kept ([others], their names), who would see what moves there. Without [canMerge] one of the two is
+ * another account's: there is nothing to decide, only to know that they are two.
  */
 data class SpaceConflictUiState(
     val conflict: SpaceNameConflict? = null,
     val moves: List<ProjectMove> = emptyList(),
     val others: List<String> = emptyList(),
+    val canMerge: Boolean = true,
 )
 
 sealed interface SpaceConflictAction {
@@ -53,14 +56,14 @@ class SpaceConflictViewModel(
     val uiState: StateFlow<SpaceConflictUiState> = conflicts.observeConflicts().map { it.firstOrNull() }.distinctUntilChanged()
         .flatMapLatest { next ->
             if (next == null) flowOf(SpaceConflictUiState())
-            else combine(projects.observeProjects(), othersIn(next.kept)) { list, others ->
-                SpaceConflictUiState(next, projectMoves(list, next.renamed, next.kept), others)
+            else combine(projects.observeProjects(), sharingOf(next.kept), sharingOf(next.renamed)) { list, kept, renamed ->
+                if (kept?.isOwner == false || renamed?.isOwner == false) SpaceConflictUiState(next, canMerge = false)
+                else SpaceConflictUiState(next, projectMoves(list, next.renamed, next.kept), kept?.others.orEmpty().map { it.name })
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpaceConflictUiState())
 
-    private fun othersIn(space: SpaceId): Flow<List<String>> =
-        sharing?.observeSharing(space)?.map { s -> s?.others.orEmpty().map { it.name } } ?: flowOf(emptyList())
+    private fun sharingOf(space: SpaceId): Flow<SpaceSharing?> = sharing?.observeSharing(space) ?: flowOf(null)
 
     fun onAction(action: SpaceConflictAction) {
         appScope.launch {

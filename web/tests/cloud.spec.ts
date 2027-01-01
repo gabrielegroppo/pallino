@@ -47,11 +47,12 @@ async function register(page: Page, who: string, first: string) {
 	await expect(c.getByText(/In step with your account/)).toBeVisible();
 }
 
-/** A shared “Personal” joined beside one's own: they stay two, and what is one's own isn't moved among the others' unsaid. */
-async function keepBoth(page: Page, other: string) {
+/** Someone else's “Personal” joined beside one's own: they stay two, as what is one's own can't be poured into theirs. */
+async function keepBoth(page: Page) {
 	const twins = page.getByRole('dialog', { name: 'Two spaces called “Personal”' });
-	await expect(twins.getByText(`“Personal” is shared: ${other} would see everything you move there.`)).toBeVisible();
-	await twins.getByRole('button', { name: 'Keep both' }).click();
+	await expect(twins.getByText('They stay two: you can merge only spaces that are yours.')).toBeVisible();
+	await expect(twins.getByRole('button', { name: 'Merge' })).toBeHidden();
+	await twins.getByRole('button', { name: 'OK' }).click();
 	await expect(twins).toBeHidden();
 }
 
@@ -107,6 +108,13 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	await startEmpty(o, 'Olga');
 	await register(o, owner, 'Olga');
 	await addTask(o, 'Buy bread for everyone');
+	// its text rests 15 s before it goes: the member looks at it last
+	await o.goto(`/notes?today=${TODAY}`);
+	const add = await openAdd(o);
+	await add.getByRole('radio', { name: 'Note' }).click();
+	await add.getByRole('textbox', { name: 'Note text' }).fill('# Rules of the house');
+	await add.getByRole('button', { name: 'Save note' }).click();
+	await expect(o.getByRole('article', { name: 'Rules of the house' })).toBeVisible();
 	await o.goto('/profile');
 	await expect(cloud(o).getByText(/In step with your account/)).toBeVisible();
 	await (await openSpace(o, 'Personal')).getByRole('button', { name: 'Invite…' }).click();
@@ -134,7 +142,7 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	await expect(m.getByRole('heading', { name: 'Personal' })).toBeVisible();
 	await m.getByRole('button', { name: /Join “Personal”/ }).click();
 	await expect(m.locator('[data-task]').filter({ hasText: 'Buy bread for everyone' })).toBeVisible();
-	await keepBoth(m, 'Olga Test');
+	await keepBoth(m);
 	const joined = m.getByRole('article', { name: /^Personal/ }).filter({ has: m.getByText(/Owned by @/) });
 	// Another space on this account may have the same name.
 	await m.goto('/spaces');
@@ -165,6 +173,26 @@ test('a space shared by link: the other account joins, and sees what is in it', 
 	// a member neither renames nor deletes the owner's space
 	await expect(joined.getByLabel('Space name')).toBeDisabled();
 	await expect(joined.getByRole('button', { name: /^Delete Personal/ })).toHaveCount(0);
+	// nor takes out of it what somebody else made; what is their own, anywhere
+	const stays = 'Only the person who made it, or the owner of the space, can move it to another space.';
+	const where = async (title: string) => {
+		await m.goto(`/tasks?today=${TODAY}`);
+		await m.locator('[data-task]').filter({ hasText: title }).getByText(title).click();
+		const task = m.getByRole('article', { name: title });
+		await task.getByRole('button', { name: 'Details' }).click();
+		return task;
+	};
+	const hers = await where('Buy bread for everyone');
+	await expect(hers.getByRole('combobox', { name: 'Space' })).toBeDisabled();
+	await expect(hers.getByText(stays)).toBeVisible();
+	const own = await where('Of Marta alone');
+	await expect(own.getByRole('combobox', { name: 'Space' })).toBeEnabled();
+	await expect(own.getByText(stays)).toHaveCount(0);
+	await m.goto(`/notes?today=${TODAY}`);
+	await m.getByRole('link', { name: /Rules of the house/ }).click({ timeout: 45_000 });
+	await m.getByRole('button', { name: /^Space: Personal/ }).click();
+	await expect(m.getByRole('menu', { name: 'Space' }).getByRole('menuitemradio')).toHaveCount(1);
+	await expect(m.getByRole('menu', { name: 'Space' }).getByText(stays)).toBeVisible();
 });
 
 test('two people change the same deadline: the second is asked which stays, and may put it off', async ({ browser }) => {
@@ -184,7 +212,7 @@ test('two people change the same deadline: the second is asked which stays, and 
 	await m.getByRole('button', { name: /Join “Personal”/ }).click();
 	const task = (page: Page, title: string) => page.locator('[data-task]').filter({ hasText: title });
 	await expect(task(m, 'Report')).toBeVisible();
-	await keepBoth(m, 'Olga Test');
+	await keepBoth(m);
 
 	const deadline = async (page: Page, title: string, day: string) => {
 		await task(page, title).getByText(title).click();

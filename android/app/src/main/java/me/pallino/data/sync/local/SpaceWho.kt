@@ -43,6 +43,9 @@ internal class SpaceWho(private val membership: String?, private val members: Li
         if (membership.isNullOrEmpty() || this.membership == null || membership.equals(this.membership, ignoreCase = true)) null
         else members.firstOrNull { it.id.equals(membership, ignoreCase = true) }?.name.orEmpty()
 
+    /** Whether what [maker] made is somebody else's, or nobody's known; null while this account's membership isn't known. */
+    fun byAnother(maker: String?): Boolean? = membership?.let { !it.equals(maker, ignoreCase = true) }
+
     /** Whether others are in the space now. */
     val shared: Boolean get() = members.any { it.role != SpaceMembersCodec.LEFT && !it.id.equals(membership, ignoreCase = true) }
 

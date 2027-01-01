@@ -7,6 +7,7 @@ import me.pallino.data.local.MetaEntity
 import me.pallino.data.local.RoomStore
 import me.pallino.data.local.SpaceMembersCodec
 import me.pallino.data.local.SpaceSyncEntity
+import me.pallino.data.local.SYNC_CREATORS
 import me.pallino.data.local.SYNC_PROJECT_ICONS
 import me.pallino.data.spaces.LocalDeletion
 import me.pallino.data.spaces.LocalSpace
@@ -43,6 +44,7 @@ internal class RoomSpaceSyncStore(
             dao.deleteMeta("sync_pictures")
             dao.deleteMeta("sync_kinds")
             dao.deleteMeta(SYNC_PROJECT_ICONS)
+            dao.deleteMeta(SYNC_CREATORS)
             dao.deleteMeta("sync_revision")
             dao.deleteMeta("sync_initialized")
             dao.deleteMeta("sync_epoch")
@@ -63,6 +65,7 @@ internal class RoomSpaceSyncStore(
         dao.deleteMeta("sync_pictures")
         dao.deleteMeta("sync_kinds")
         dao.deleteMeta(SYNC_PROJECT_ICONS)
+        dao.deleteMeta(SYNC_CREATORS)
         dao.deleteMeta("sync_revision")
         dao.deleteMeta("sync_initialized")
         dao.deleteMeta("sync_epoch")

@@ -78,6 +78,16 @@ class SpaceConflictViewModelTest {
         assertEquals(SpaceConflictUiState(work), model.uiState.value)
     }
 
+    @Test fun aSpaceOfAnotherAccountCannotBeMerged() = runTest {
+        val members = listOf(SpaceMember("m1", "Ada", SpaceRole.Owner), SpaceMember("m2", "Anna", SpaceRole.Member))
+        val projects = listOf(Project(ProjectId("x"), SpaceId("b"), "Exams"))
+        // whichever of the two it is
+        for (theirs in listOf("a", "b")) {
+            val sharing = FakeSharingRepository().apply { spaces.value = mapOf(SpaceId(theirs) to SpaceSharing(SpaceRole.Member, "m2", "ada", members)) }
+            assertEquals(theirs, SpaceConflictUiState(uni, canMerge = false), model(FakeSpaceConflictRepository(listOf(uni)), projects, sharing).uiState.value)
+        }
+    }
+
     @Test fun nobodyElseInASpaceOfOnesOwn() = runTest {
         val alone = SpaceSharing(SpaceRole.Owner, "m1", "ada", listOf(SpaceMember("m1", "Ada", SpaceRole.Owner)))
         val sharing = FakeSharingRepository().apply { spaces.value = mapOf(SpaceId("a") to alone) }

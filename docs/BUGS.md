@@ -12,7 +12,6 @@ I nomi (C8, U4, I1…) sono quelli di sempre, così i commit che li citano si ri
 | # | Che cosa succede | Dove |
 | --- | --- | --- |
 | **I1** | Un backup fatto da una versione più nuova si importa senza avvisare: ciò che questa non conosce si perde in silenzio | `Backup.read` in `data/Backup.kt` guarda solo `version < 5` |
-| **M1** | Eliminando uno spazio e spostandone il contenuto in uno condiviso, niente dice che gli altri lo vedranno. Per l'unione di due spazi con lo stesso nome ora lo dice; qui manca sul telefono e sul web | `SpaceScreen.kt` (*Move and delete*), `DeleteSpaceDialog.svelte` |
 | **U4** | Nell'editor della task, *Save* con il titolo vuoto chiude e tiene il titolo di prima, senza dire nulla | `save()` in `TaskEditor.kt` |
 | **U5** | Con un intervallo fuori scala (`9999` in *Repeat every*) *Save* non fa nulla: il messaggio c'è, ma può essere fuori schermo | `save()` in `TaskEditor.kt` |
 | **U9** | Completare o eliminare una task con subtask offre solo le due azioni: si annulla toccando fuori o con Back, ma non c'è *Cancel* | `TaskScreen.kt`, `CompleteParentDialog` |
@@ -24,6 +23,11 @@ I nomi (C8, U4, I1…) sono quelli di sempre, così i commit che li citano si ri
   tolto insieme da app, web e protocollo, a tappe (skill `semver`, *expand, migrate, contract*).
 - **Date che Add non legge**, e restano nel titolo: `Dec 25` (ma `25 Dec` e `December 25` sì) e `on the 15th`, senza il mese.
   Le regole sono in `PlainWords.kt` e `plainWords.ts`.
+
+- **Un backup che entra nello spazio di un altro.** L'importazione unisce gli spazi per nome, su Android e sul web: se ne hai uno
+  condiviso da un altro con lo stesso nome, il contenuto del backup finisce lì e lo vedono tutti. Unire due spazi così non è più
+  permesso; per il backup va deciso se farne uno nuovo (*Uni 2*) o chiedere. `DataEditor.importBackup` e
+  `web/src/lib/data/transfer/ImportBackup.ts`.
 
 ## Da riprovare sul dispositivo
 

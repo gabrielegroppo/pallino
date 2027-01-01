@@ -19,6 +19,7 @@
 	import { phone } from '$lib/ui/phone.svelte';
 	import LineField from '$lib/ui/pool/LineField.svelte';
 	import TaskBox from '$lib/ui/pool/TaskBox.svelte';
+	import { CANT_MOVE } from '$lib/ui/spaces/sharedSpaces';
 	import { spaceStyle } from '$lib/ui/theme/palettes';
 	import { conflictStory } from './conflictWords';
 	import { TaskEdit } from './TaskEdit.svelte';
@@ -57,6 +58,9 @@
 	const unsettled = $derived(conflicts.of(t.id));
 
 	let picking = $state(false);
+	let canMove = $state(true);
+	// svelte-ignore state_referenced_locally (as above)
+	onDestroy(app.tasks.observeCanMove(t.id).subscribe((v) => (canMove = v)));
 	let details = $state(false);
 	let subtask = $state('');
 
@@ -298,10 +302,11 @@
 				</select></label
 			>
 			<label
-				>Space<select value={t.space} onchange={(e) => patch({ space: e.currentTarget.value as SpaceId, projectId: null, parentId: null, noteId: null })}>
+				>Space<select value={t.space} disabled={!canMove} onchange={(e) => patch({ space: e.currentTarget.value as SpaceId, projectId: null, parentId: null, noteId: null })}>
 					{#each pool.spaces as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
 				</select></label
 			>
+			{#if !canMove}<p class="wide said">{CANT_MOVE}</p>{/if}
 			{#if subtasks.length === 0}
 				<label
 					>Subtask of<select value={t.parentId ?? ''} onchange={(e) => patch({ parentId: (e.currentTarget.value || null) as TaskId | null })}>
@@ -527,7 +532,7 @@
 		resize: none;
 		line-height: 1.45;
 	}
-	.details input:disabled {
+	.details :is(input, select):disabled {
 		opacity: 0.5;
 	}
 	.check {

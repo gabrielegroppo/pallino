@@ -20,7 +20,8 @@ class RoomSpaceConflictRepository(private val data: RoomStore) : SpaceConflictRe
     }
 
     override suspend fun merge(conflict: SpaceNameConflict): Boolean = data.editWithSync { editor, dao ->
-        val merged = editor.deleteSpace(conflict.renamed, conflict.kept)
+        val own = !dao.isAnothers(conflict.renamed) && !dao.isAnothers(conflict.kept)
+        val merged = own && editor.deleteSpace(conflict.renamed, conflict.kept)
         saveConflicts(dao, readConflicts(dao.meta(SPACE_CONFLICTS)) - conflict)
         merged
     }

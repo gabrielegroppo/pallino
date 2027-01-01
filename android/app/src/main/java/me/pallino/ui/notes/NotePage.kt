@@ -358,7 +358,7 @@ fun NoteDetailScreen(
     Box(Modifier.fillMaxSize().background(h.bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             NoteTop(
-                c, state.spaces, state.projects, state.project, note.archived, locked = !editing, ::menu, onBack,
+                c, state.spaces, state.canMove, state.projects, state.project, note.archived, locked = !editing, ::menu, onBack,
                 onSpace = { settle(); onAction(NoteAction.SpacePicked(it)) }, onProject = { settle(); onAction(NoteAction.ProjectPicked(it)) }, onNewProject = { naming = true },
                 onLock = { lock(editing) },
                 onMenu = ::settle,

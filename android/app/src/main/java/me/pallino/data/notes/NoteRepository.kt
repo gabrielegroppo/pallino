@@ -66,9 +66,16 @@ interface NoteRepository {
 
     /**
      * Moves a note to [space], out of its project. The tasks linked to it that were in its space go with it, with their
-     * subtasks: a link holds within one space. Returns them as they were, or null when there is nothing to move.
+     * subtasks: a link holds within one space. One that can't leave the space ([observeCanMove]) stays, without the link.
+     * Returns the tasks it changed, as they were, or null when there is nothing to move, or the note can't.
      */
     suspend fun moveToSpace(id: NoteId, space: SpaceId): List<Task>?
+
+    /**
+     * Whether the note can go to another space: in a space shared by somebody else, only what you made can. The owner of a
+     * space takes anything out of it.
+     */
+    fun observeCanMove(id: NoteId): Flow<Boolean>
 
     /** Settles a note after editing: the #tags written become its tags and stay in the text, an &project its project. */
     suspend fun commit(id: NoteId)

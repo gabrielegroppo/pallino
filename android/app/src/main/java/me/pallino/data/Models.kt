@@ -235,4 +235,11 @@ interface Persistence {
     fun saveTrash(trash: List<Trashed>) {
         // nothing to keep it in: the trash lives in memory only
     }
+    /**
+     * Whether a note, as saved, can't leave its space: somebody else made it in a space of somebody else's. Whoever made
+     * it takes it where they want, and the space's owner anything in it.
+     */
+    fun isHeld(note: NoteId): Boolean = false
+    /** The tasks of [tasks] that can't leave their space, as [isHeld]. */
+    fun heldTasks(tasks: Collection<TaskId>): Set<TaskId> = emptySet()
 }

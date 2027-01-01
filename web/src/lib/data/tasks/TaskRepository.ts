@@ -18,13 +18,19 @@ export interface TaskRepository {
 	 * by name there (you, when it names nobody), its tags capped. Returns it as saved.
 	 */
 	add(task: NewTask, projectToken?: string | null): Promise<Task>;
-	/** Saves a change to a task; its subtasks in its project follow it to a new one. */
+	/** Whether task [id] can go to another space: in one somebody else shares, only what you made can. */
+	observeCanMove(id: TaskId): Flow<boolean>;
+	/**
+	 * Saves a change to a task; its subtasks in its project follow it to a new one. One that can't leave its space stays
+	 * there, with the rest of the change; such a subtask stays too, on its own, when the task goes.
+	 */
 	update(task: Task): Promise<void>;
 	/** Ticks a task (a habit moves to its next date instead), or unticks it. */
 	toggle(id: TaskId): Promise<void>;
 	/**
 	 * The tasks linked to [note] that are in space [from] go to [to] with their subtasks, out of their projects: a link
-	 * holds within one space. Returns them as they were, to put back with [restore].
+	 * holds within one space. One that can't leave its space stays, without its link to what went. Returns those changed as
+	 * they were, to put back with [restore].
 	 */
 	moveWithNote(note: NoteId, from: SpaceId, to: SpaceId): Promise<Task[]>;
 	/** Ticks a task and everything below it. */
@@ -35,7 +41,7 @@ export interface TaskRepository {
 	setStarted(id: TaskId, started: boolean): Promise<void>;
 	/** Moves a task to tomorrow: the day after its own, or after today when it was overdue or had no date. */
 	moveToTomorrow(id: TaskId): Promise<void>;
-	/** Puts [child] under [parent], or makes it top-level with null; false when that would break the two levels. */
+	/** Puts [child] under [parent], or makes it top-level with null; false when that would break the two levels, or take it out of a space it can't leave. */
 	setParent(child: TaskId, parent: TaskId | null): Promise<boolean>;
 	/** Attaches a task to a note, or detaches it with null. */
 	attachToNote(task: TaskId, note: NoteId | null): Promise<void>;

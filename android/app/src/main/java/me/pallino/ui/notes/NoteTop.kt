@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -47,6 +48,7 @@ import me.pallino.ui.AppIcons
 import me.pallino.ui.pool.SpaceMark
 import me.pallino.ui.pool.TopButton
 import me.pallino.ui.theme.Ink
+import me.pallino.ui.sharing.CANT_MOVE
 import me.pallino.ui.theme.container
 import me.pallino.ui.theme.ink
 
@@ -58,12 +60,12 @@ internal class NoteMenuItem(val label: String, val icon: ImageVector, val danger
  */
 @Composable
 internal fun NoteTop(
-    space: Space, spaces: List<Space>, projects: List<Project>, project: Project?, archived: Boolean, locked: Boolean, menu: () -> List<NoteMenuItem>,
+    space: Space, spaces: List<Space>, canMove: Boolean, projects: List<Project>, project: Project?, archived: Boolean, locked: Boolean, menu: () -> List<NoteMenuItem>,
     onBack: () -> Unit, onSpace: (SpaceId) -> Unit, onProject: (ProjectId?) -> Unit, onNewProject: () -> Unit, onLock: () -> Unit, onMenu: () -> Unit,
     openTasks: Int, onTasks: (() -> Unit)?,
 ) = Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
     TopButton(AppIcons.Back, "Back", onBack)
-    Box(Modifier.weight(1f)) { NotePlace(space, spaces, projects, project, archived, onSpace, onProject, onNewProject) }
+    Box(Modifier.weight(1f)) { NotePlace(space, spaces, canMove, projects, project, archived, onSpace, onProject, onNewProject) }
     if (onTasks != null) Row(
         Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onTasks)
             .semantics { contentDescription = "Linked tasks"; stateDescription = "$openTasks open" }
@@ -90,9 +92,9 @@ internal fun NoteTop(
     }
 }
 
-/** Where a note is: its project in the colours of its space, or the space. A tap has the spaces and the projects of this one, to change either. */
+/** Where a note is: its project in the colours of its space, or the space. A tap has the spaces and the projects of this one, to change either; one that can't move has only its own space, and why. */
 @Composable
-private fun NotePlace(space: Space, spaces: List<Space>, projects: List<Project>, project: Project?, archived: Boolean, onSpace: (SpaceId) -> Unit, onProject: (ProjectId?) -> Unit, onNew: () -> Unit) {
+private fun NotePlace(space: Space, spaces: List<Space>, canMove: Boolean, projects: List<Project>, project: Project?, archived: Boolean, onSpace: (SpaceId) -> Unit, onProject: (ProjectId?) -> Unit, onNew: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     fun pick(change: () -> Unit) { open = false; change() }
     Row(
@@ -118,7 +120,8 @@ private fun NotePlace(space: Space, spaces: List<Space>, projects: List<Project>
     }
     DropdownMenu(open, { open = false }, containerColor = Ink.Elevated, shape = RoundedCornerShape(16.dp)) {
         if (spaces.size > 1) {
-            spaces.forEach { s -> PlaceItem(s.name, s.id == space.id, s.ink, mark = { SpaceMark(s, 18.dp) }) { pick { if (s.id != space.id) onSpace(s.id) } } }
+            (if (canMove) spaces else listOf(space)).forEach { s -> PlaceItem(s.name, s.id == space.id, s.ink, mark = { SpaceMark(s, 18.dp) }) { pick { if (s.id != space.id) onSpace(s.id) } } }
+            if (!canMove) Text(CANT_MOVE, color = Ink.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.widthIn(max = 260.dp).padding(start = 12.dp, end = 12.dp, bottom = 10.dp))
             HorizontalDivider(color = Ink.Line)
         }
         if (projects.isNotEmpty()) PlaceItem("No project", project == null, Ink.Text) { pick { if (project != null) onProject(null) } }
