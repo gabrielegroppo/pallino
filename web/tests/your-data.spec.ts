@@ -176,7 +176,10 @@ test('What’s new opens by itself once after an update, and from where the vers
 	await page.evaluate(() => localStorage.setItem('pallino.news', 'the one before'));
 	await page.reload();
 	await expect(news).toBeVisible();
-	await expect(news.getByRole('heading', { name: 'Backup' })).toBeVisible();
+	// the newest is open, whatever it is about
+	const [, newest] = readFileSync('whats-new.md', 'utf8').split(/^## \[.*$/m);
+	await expect(news.getByRole('heading', { name: /^### (.+)$/m.exec(newest)![1] })).toBeVisible();
+	await expect(news.getByText(/^- (.+)$/m.exec(newest)![1])).toBeVisible();
 	await news.getByText('0.29.0').click();
 	await expect(news.getByText('A ring around your initials says if you are connected.')).toBeVisible();
 	await news.getByRole('button', { name: 'Got it' }).click();
