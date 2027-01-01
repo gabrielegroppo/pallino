@@ -19,6 +19,11 @@ Tests, docs, refactors and CI get no line.
 
 ## [Unreleased]
 
+### Fixed
+
+- A task moved to another space takes its subtasks with it: they used to stay behind, and the next sync made them tasks of their
+  own. A task made a subtask of one in another space goes to that space too. As on the web.
+
 ## [0.36.0] - 2026-12-31
 
 ### Added

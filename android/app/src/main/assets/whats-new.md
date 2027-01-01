@@ -6,6 +6,9 @@ knows (`iconOf`, in `ui/news`). `scripts/release.sh start` gives `[Unreleased]` 
 
 ## [Unreleased]
 
+### Tasks
+- Move a task to another space and its subtasks go with it.
+
 ## [0.36.0] - 2026-12-31
 
 ### Tasks

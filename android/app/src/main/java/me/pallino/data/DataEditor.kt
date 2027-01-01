@@ -1041,11 +1041,19 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
     private fun fit(task: Task) = fitTask(task, ::currentDay) { project(it)?.space }
     private fun fit(note: Note) = fitNote(note) { project(it)?.space }
 
+    /**
+     * [t] in [space], in [projectId] if it is one of its own: a project, a note and the people are only of their space, so
+     * a note left behind is no longer linked, and who it is for is one of the people there.
+     */
+    private fun inSpace(t: Task, space: SpaceId, projectId: ProjectId?) =
+        fit(knowWho(t.copy(space = space, projectId = projectId, noteId = t.noteId?.takeIf { note(it)?.space == space })))
+
     // ---------------------------------------------------------------- tasks and notes
 
-    /** Adds a task and returns it with its new id: yours, when it doesn't say who it is for. */
+    /** Adds a task and returns it with its new id: yours, when it doesn't say who it is for. A subtask is of its parent's space. */
     fun addTask(task: Task): Task {
-        val t = fit(knowWho(task.copy(id = TaskId.new(), who = task.who.ifBlank { ME })))
+        val space = task.parentId?.let(::task)?.space ?: task.space
+        val t = fit(knowWho(task.copy(id = TaskId.new(), space = space, who = task.who.ifBlank { ME })))
         tasks.add(0, t)
         saveTasks()
         return t
@@ -1214,8 +1222,9 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
     }
 
     /**
-     * Saves a change to a task. Its subtasks in its space that were in its project follow it to the new one. Moved to a
-     * later day or time, a task started by hand is to do again, unless the same change starts it.
+     * Saves a change to a task. Moved to another space, it leaves its parent there and all its subtasks go with it; moved to
+     * another project, those that were in its own do ([projectOfSubtask]). Moved to a later day or time, a task started by
+     * hand is to do again, unless the same change starts it.
      */
     fun updateTask(task: Task) {
         val i = tasks.indexOfFirst { it.id == task.id }
@@ -1224,13 +1233,17 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
             val dated = if (task.day != before.day && task.recurrence == before.recurrence)
                 task.copy(recurrence = task.recurrence?.copy(anchorDay = null)) else task
             val edited = if (dated.started && before.started && movedLater(before, dated)) dated.copy(started = false) else dated
-            val now = fit(knowWho(edited))
+            val moved = edited.space != before.space
+            // a subtask moved on its own is a task of its own there
+            val now = fit(knowWho(if (moved) edited.copy(parentId = edited.parentId?.takeIf { task(it)?.space == edited.space }) else edited))
             tasks[i] = now
             // renamed: its blocks in the notes say it too
             if (now.title != before.title) retitleTaskBlocks(now.id, now.title)
-            if (now.projectId != before.projectId) {
+            if (moved || now.projectId != before.projectId) {
                 tasks.forEachIndexed { j, c ->
-                    if (c.parentId == now.id && c.space == now.space) tasks[j] = c.copy(projectId = projectOfSubtask(c.projectId, before.projectId, now.projectId) { project(it)?.space == c.space })
+                    if (c.parentId != now.id || c.id == now.id || !moved && c.space != now.space) return@forEachIndexed
+                    val projectId = projectOfSubtask(c.projectId, before.projectId, now.projectId) { project(it)?.space == now.space }
+                    tasks[j] = if (moved) inSpace(c, now.space, projectId) else c.copy(projectId = projectId)
                 }
             }
         }
@@ -1475,8 +1488,8 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
 
     /**
      * Puts task [childId] under [parentId], or makes it top-level again with null. Subtasks are made by
-     * association: a task is written as usual, then attached. It takes the parent's tags on top of its own, and the
-     * parent's project (its own stays when the parent has none). Returns false when that would break the two levels.
+     * association: a task is written as usual, then attached. It takes the parent's space, its tags on top of its own, and
+     * its project (its own stays when the parent has none). Returns false when that would break the two levels.
      */
     fun setParent(childId: TaskId, parentId: TaskId?): Boolean {
         val i = tasks.indexOfFirst { it.id == childId }
@@ -1489,10 +1502,8 @@ class DataEditor(private val persistence: Persistence? = null, internal val cloc
         }
         val parent = task(parentId) ?: return false
         if (parentId == childId || parent.parentId != null || children(childId).isNotEmpty()) return false
-        tasks[i] = child.copy(
-            parentId = parentId, projectId = parent.projectId?.takeIf { parent.space == child.space } ?: child.projectId,
-            tags = capTags(parent.tags + child.tags),
-        )
+        val under = child.copy(parentId = parentId, projectId = parent.projectId ?: child.projectId, tags = capTags(parent.tags + child.tags))
+        tasks[i] = if (child.space == parent.space) under else inSpace(under, parent.space, under.projectId)
         saveTasks()
         return true
     }
